@@ -28,11 +28,19 @@ export interface AiSettledResult {
   readonly spatialDeltas: readonly AiSpatialDelta[]
 }
 
+export interface CaptureRegion {
+  readonly x: number
+  readonly y: number
+  readonly width: number
+  readonly height: number
+}
+
 export interface CaptureEvent {
   kind: 'capture'
   requestId: string
   stickerId?: string
   path?: string
+  region?: CaptureRegion
 }
 
 export type WorkspaceChange =

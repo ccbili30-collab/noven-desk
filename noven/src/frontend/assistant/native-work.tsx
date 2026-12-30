@@ -10,7 +10,7 @@ import { notifyUndo } from '../ui/interact.tsx'
 import { shareWorkSpots } from './work-spots.ts'
 import { useOperation } from './work-operation.ts'
 import { WorkProblem,type ProblemLocation } from './work-problem.tsx'
-import { issueText, words, workVerbs, studioCopy as copy } from './words.ts'
+import { issueText, words, workVerbs, studioCopy as copy, isScreenshotName } from './words.ts'
 import type { nativeRoom } from './native-room.ts'
 import { currentFile,workOn } from './work-targets.ts'
 import { markTargets } from './native-targets.ts'
@@ -25,6 +25,14 @@ function describePaths(action:string, paths:string[]) {
   return [action,paths[0]?.split('/').at(-1),more].filter(Boolean).join(' ')
 }
 
+function describePicture(paths:string[], done = false) {
+  const file = paths[0]?.split('/').at(-1)
+  const verb = isScreenshotName(file)
+    ? (done ? copy.seenScreenshot : copy.inspectScreenshot)
+    : (done ? copy.seenPicture : copy.inspectPicture)
+  return describePaths(verb, paths)
+}
+
 function description(work:Work, cue:ReturnType<typeof useOperation>) {
   if (work.stopping) return workVerbs.stopping
   if (work.waiting) return words.question
@@ -32,11 +40,14 @@ function description(work:Work, cue:ReturnType<typeof useOperation>) {
     if (work.phase) return workVerbs[work.phase]
     const step = work.step
     if (!step || step.failed) {
-      if (cue?.action==='read' && cue.outcome==='completed' && work.read?.id===cue.id)
-        return describePaths(copy.justRead,work.read.paths)
+      if ((cue?.action==='read' || cue?.action==='picture') && cue.outcome==='completed' && work.read?.id===cue.id)
+        return work.read.media === 'image' || cue.action === 'picture'
+          ? describePicture(work.read.paths, true)
+          : describePaths(copy.justRead,work.read.paths)
       return cue?.label ?? words.waiting
     }
     if(step.desk)return copy[step.desk]
+    if(step.media === 'image' || cue?.action === 'picture') return describePicture(step.paths)
     return describePaths(cue?.id===step.id ? cue.label : copy[step.action],step.paths)
   }
   if(work.end) return copy[work.end]

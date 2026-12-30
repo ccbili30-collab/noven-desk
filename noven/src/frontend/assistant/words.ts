@@ -139,6 +139,8 @@ export const studioCopy = document.documentElement.lang.startsWith('zh') ? {
   rejected:'已保留原样',
   adopted:'卡面已保存',
   looking:'正在查看画布',placing:'正在摆放贴纸',
+  inspectPicture:'正在查看图片',inspectScreenshot:'正在查看截图',
+  seenPicture:'已查看图片',seenScreenshot:'已查看截图',
   watchEditing:'跟随编辑', editHere:'接手编辑', plain:'原文', formatted:'阅读', inFolder:'收起正文，查看所在画布', checkedRange:'仅核对选段', line:'第 {n} 行',review:'查看请求', read:'正在读', write:'正在改', tool:'正在操作', failed:'未能完成', stopped:'已停止', unknown:'结果待核对',
   history:'仅显示当时的改动，当前原稿版本未核对。',mark:'对照', allow:'待确认', active:'处理中', compare:'对照改动', before:'改动前',after:'改动后', more:'完整记录见对话', current:'打开原稿', next:'继续修改',
   opened:'查看对话', dismiss:'收起改动', changed:'已改动', reply:'查看回复',
@@ -155,6 +157,8 @@ export const studioCopy = document.documentElement.lang.startsWith('zh') ? {
   rejected:'Kept original',
   adopted:'Face saved',
   looking:'Inspecting canvas',placing:'Arranging stickers',
+  inspectPicture:'Inspecting image',inspectScreenshot:'Inspecting screenshot',
+  seenPicture:'Viewed image',seenScreenshot:'Viewed screenshot',
   watchEditing:'Follow edits', editHere:'Edit file', plain:'Source', formatted:'Read', inFolder:'Close the file and show its folder', checkedRange:'Verified passage only', line:'Line {n}',review:'Review request', read:'Reading', write:'Editing', tool:'Working', failed:'Not completed', stopped:'Stopped', unknown:'Check result',
   history:'Historical change only. The current original could not be verified.',mark:'Compare', allow:'Review', active:'Working', compare:'Compare changes', before:'Before', after:'After',more:'See the conversation for the full record',
   current:'Open original',next:'Keep editing',opened:'Open conversation',dismiss:'Dismiss changes',changed:'Edited',
@@ -191,3 +195,6 @@ export const issueText=document.documentElement.lang.startsWith('zh')?{
 }
 
 export const shortConfirmation = (text:string) => /^(好的?|收到|已完成|已保存|改好了|完成了|可以|OK|Done)[。.!！]?$/iu.test(text.trim())
+
+export const isScreenshotName = (name: string | undefined) =>
+  !!name && /(?:screenshot|screen[-_\s]?shot|capture|snap|截图|截屏)/i.test(name)

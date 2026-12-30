@@ -6,6 +6,7 @@ export type Target = {
   fileId: string
   active: boolean
   light: 'read' | 'write' | 'tool' | 'changed' | 'saved' | 'seen' | 'failed'
+  media?: 'image'
   proposal: FileChange['lines'] | undefined
 }
 
@@ -28,7 +29,12 @@ export function workOn(work: Work, target: Target) {
 
 export function destinations(work: Work, entries: ReadonlyMap<string, WorkspaceEntry>, since = Infinity) {
   const targets = new Map<string, Target>()
-  const include = (path: string, light: Target['light'], proposal?: Target['proposal']) => {
+  const include = (
+    path: string,
+    light: Target['light'],
+    proposal?: Target['proposal'],
+    media?: Target['media']
+  ) => {
     // A closed folder stays closed. Its mark belongs to the folder but opens the file.
     for (let key = path; key; key = key.substring(0, key.lastIndexOf('/'))) {
       const row = entries.get(key)
@@ -39,6 +45,7 @@ export function destinations(work: Work, entries: ReadonlyMap<string, WorkspaceE
           light,
           active: light === 'read' || light === 'write' || light === 'tool',
           fileId: row.fileId,
+          ...(key === path && media ? { media } : {}),
           proposal: key === path ? proposal : undefined,
         })
     }
@@ -48,7 +55,12 @@ export function destinations(work: Work, entries: ReadonlyMap<string, WorkspaceE
     for (const original of step.originals ?? []) {
       const { path, file } = original
       if (step.paths.includes(path) && sameFile(file, entries.get(path)))
-        include(path, done ? 'seen' : step.action, step.proposals?.find((row) => row.path === path)?.lines)
+        include(
+          path,
+          done ? 'seen' : step.action,
+          step.proposals?.find((row) => row.path === path)?.lines,
+          step.media
+        )
     }
   }
   const failed=work.step

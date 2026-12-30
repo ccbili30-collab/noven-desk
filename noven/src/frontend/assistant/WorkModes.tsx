@@ -187,12 +187,19 @@ export function WorkThreads({entry:e,index,narrow,manage,remove,root,children}:S
     if(step==='choose'||step==='assistants')place.current?.querySelector<HTMLElement>('.nv-split button')?.focus()
   },[step,making,place])
   const carry=useShelfTransfer(place,step)
-  const plus=(bot:boolean)=>!narrow && <ActionButton action={bot?'addBot':'addWorld'} hit={28}
-    onClick={event=>{carry(event.currentTarget);e.change(bot?'assistants':'project')}}/>
+  const plus=(bot:boolean)=>{
+    const opened = bot ? step==='assistants' : making
+    return !narrow && <ActionButton action={bot?'addBot':'addWorld'} hit={28} aria-expanded={opened}
+      onClick={event=>{
+        if(opened){e.change(undefined);return}
+        carry(event.currentTarget)
+        e.change(bot?'assistants':'project')
+      }}/>
+  }
   return <div ref={place} className="nv-shelf" data-step={step}>
     {agent && local && current && children(folders(keyOf(current)))}
     <CreateProjectAction t={t} narrow={narrow} active={!!step} open={step==='choose'}
-      onClick={()=>e.change('choose')}
+      onClick={()=>e.change(step ? undefined : 'choose')}
       onChoose={(section,button)=>{carry(button);e.change(section)}}/>
     <nav className="nv-work-threads" onClickCapture={remember} aria-label={t('create.library')}>
       {!narrow && <div data-entry-zone="" className="nv-shelf-group" data-slot="assistants">

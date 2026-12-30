@@ -24606,21 +24606,28 @@ index 8e8d2bdaf2d438ceb8105419563d6fc1fef71a8f..3a98e4eca7149aee06d4d3ad72784cdb
            ) : (
              <>
 diff --git a/src/renderer/src/components/settings/navigation/SettingsSidebar.tsx b/src/renderer/src/components/settings/navigation/SettingsSidebar.tsx
-index b1572a6c83d47ee3ef74091c755f4b23ca7403e4..969bc8babff9ccff7b4c7c36732ae71d6b0b23b2 100644
+index b1572a6c83d47ee3ef74091c755f4b23ca7403e4..a081e277380cd9f5c4c35612ec6911d38dd6a2d0 100644
 --- a/src/renderer/src/components/settings/navigation/SettingsSidebar.tsx
 +++ b/src/renderer/src/components/settings/navigation/SettingsSidebar.tsx
-@@ -1,6 +1,9 @@
+@@ -1,5 +1,9 @@
  import type { KeyboardEvent, RefObject } from 'react'
 -import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
--import { ArrowLeft } from 'lucide-react'
 +import { StudioVisit } from '@/studio/StudioLinks'
 +import { useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react'
 +import { useStudioCopy } from '@/studio/locales'
 +import { groupStudioSettings } from '@/studio/settings'
-+import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react'
++import { StudioSettingsGroups } from '@/studio/StudioSettingsGroups'
+ import { ArrowLeft } from 'lucide-react'
  import { Button } from '../../ui/button'
  import type { SettingsNavSection, SettingsNavInstallStatus } from './settings-navigation-types'
- import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
+@@ -11,7 +15,6 @@ import type { SettingsSetupGuideProgress } from '../setup-guide/settings-setup-g
+ import { useTranslate } from '@/i18n/use-translate'
+ import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
+ import { useAppStoreKey } from '@/store/use-app-store-keys'
+-import { BotAvatar } from '../../bots/BotAvatar'
+ import {
+   rankSettingsSearchResults,
+   SETTINGS_SEARCH_RESULT_LIMIT,
 @@ -78,13 +81,12 @@ export function SettingsSidebar({
    activeCheckout,
    revealRequestTick = 0,
@@ -24674,7 +24681,7 @@ index b1572a6c83d47ee3ef74091c755f4b23ca7403e4..969bc8babff9ccff7b4c7c36732ae71d
            </span>
          </Button>
        </div>
-@@ -299,60 +301,80 @@ export function SettingsSidebar({
+@@ -299,60 +301,30 @@ export function SettingsSidebar({
            )}
          >
            <div className="space-y-5 ps-3 pe-[max(0px,calc(0.75rem_-_100cqi_+_100%))]">
@@ -24689,32 +24696,7 @@ index b1572a6c83d47ee3ef74091c755f4b23ca7403e4..969bc8babff9ccff7b4c7c36732ae71d
 -                    .map((section) => {
 -                      const Icon = section.icon
 -                      const isActive = activeSectionId === section.id
-+            {generalGroups.map((group) => {
-+              const foldable = group.id === 'engineer' || group.id === 'extended'
-+              const selected = group.sections.some((s) => s.id === activeSectionId)
-+              const visible = !foldable || (expanded[group.id] ?? selected)
-+              return (
-+                <div key={group.id} className="space-y-1" data-studio-group={group.id}>
-+                  {foldable ? (
-+                    <Button
-+                      variant="ghost"
-+                      size="sm"
-+                      aria-expanded={!!visible}
-+                      className="w-full justify-start"
-+                      onClick={() => expand((current) => ({ ...current, [group.id]: !visible }))}
-+                    >
-+                      {visible ? <ChevronDown /> : <ChevronRight />}
-+                      {group.title}
-+                    </Button>
-+                  ) : (
-+                    <p className="px-3 text-xs font-medium text-worktree-sidebar-foreground/65">
-+                      {group.title}
-+                    </p>
-+                  )}
-+                  {visible && (
-+                    <div>
-+                      {group.sections
-
+-
 -                      return (
 -                        <button
 -                          key={section.id}
@@ -24735,33 +24717,7 @@ index b1572a6c83d47ee3ef74091c755f4b23ca7403e4..969bc8babff9ccff7b4c7c36732ae71d
 -                              className={cn(
 -                                'size-4 shrink-0',
 -                                !isActive && 'text-worktree-sidebar-foreground/65'
-+                        .map((section) => {
-+                          const Icon = section.icon
-+                          const isActive = activeSectionId === section.id
-+
-+                          return (
-+                            <button
-+                              key={section.id}
-+                              aria-current={isActive ? 'page' : undefined}
-+                              data-current={isActive ? 'true' : undefined}
-+                              onPointerEnter={() => onPreloadSection?.(section.id)}
-+                              onFocus={() => onPreloadSection?.(section.id)}
-+                              onClick={() => onSelectSection(section.id)}
-+                              className={navItemClassName(isActive)}
-+                            >
-+                              {section.bot ? (
-+                                <BotAvatar
-+                                  bot={section.bot}
-+                                  className="size-4 rounded-[4px] text-3xs"
-+                                />
-+                              ) : (
-+                                <Icon
-+                                  className={cn(
-+                                    'size-4 shrink-0',
-+                                    !isActive && 'text-worktree-sidebar-foreground/65'
-+                                  )}
-+                                />
-                               )}
+-                              )}
 -                            />
 -                          )}
 -                          <span className="min-w-0 wrap-anywhere">{section.title}</span>
@@ -24780,33 +24736,37 @@ index b1572a6c83d47ee3ef74091c755f4b23ca7403e4..969bc8babff9ccff7b4c7c36732ae71d
 -                        </button>
 -                      )
 -                    })}
-+                              <span className="min-w-0 wrap-anywhere">{section.title}</span>
-+                              {section.id === 'workspace-cleanup' ? (
-+                                <WorkspaceCleanupNavProgress />
-+                              ) : null}
-+                              {isVisibleInstallStatus(section.installStatus) ? (
-+                                <span className={installStatusClassName}>
-+                                  {installStatusLabel(section.installStatus)}
-+                                </span>
-+                              ) : section.badge ? (
-+                                <span className="ml-auto shrink-0 rounded-md bg-worktree-sidebar-foreground/5 px-1.5 text-3xs font-medium leading-4 text-worktree-sidebar-foreground/70">
-+                                  {section.badge}
-+                                </span>
-+                              ) : null}
-+                            </button>
-+                          )
-+                        })}
-+                    </div>
-+                  )}
-                 </div>
+-                </div>
 -              </div>
 -            ))}
-+              )
-+            })}
++            <StudioSettingsGroups
++              groups={generalGroups}
++              activeSectionId={activeSectionId}
++              expanded={expanded}
++              onToggle={(key, next) => expand((current) => ({ ...current, [key]: next }))}
++              botInstancesLabel={copy.botInstances}
++              navItemClassName={navItemClassName}
++              onSelectSection={onSelectSection}
++              onPreloadSection={onPreloadSection}
++              renderExtras={(section) => (
++                <>
++                  {section.id === 'workspace-cleanup' ? <WorkspaceCleanupNavProgress /> : null}
++                  {isVisibleInstallStatus(section.installStatus) ? (
++                    <span className={installStatusClassName}>
++                      {installStatusLabel(section.installStatus)}
++                    </span>
++                  ) : section.badge ? (
++                    <span className="ml-auto shrink-0 rounded-md bg-worktree-sidebar-foreground/5 px-1.5 text-3xs font-medium leading-4 text-worktree-sidebar-foreground/70">
++                      {section.badge}
++                    </span>
++                  ) : null}
++                </>
++              )}
++            />
 
              <div className="space-y-1">
                <p className="px-3 text-xs font-medium text-worktree-sidebar-foreground/65">
-@@ -388,7 +410,7 @@ export function SettingsSidebar({
+@@ -388,7 +360,7 @@ export function SettingsSidebar({
          <SettingsSidebarFooter
            count={repoSections.length}
            activeSectionId={activeSectionId}
@@ -30851,12 +30811,11 @@ index d65af6ec13ffb39925dd0b6e8587bf3f5a6f5e34..e950a31137dcc676da0ce65d40e47b87
    }
 diff --git a/src/renderer/src/studio/AssistantPlace.tsx b/src/renderer/src/studio/AssistantPlace.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..b28f58673cb83ab84691345e038740684fcfe46b
+index 0000000000000000000000000000000000000000..cb853b3b07ffb0a9de96c8ad2238f2f3e7ce4f6c
 --- /dev/null
 +++ b/src/renderer/src/studio/AssistantPlace.tsx
-@@ -0,0 +1,286 @@
+@@ -0,0 +1,298 @@
 +import {
-+  BellRing,
 +  Check,
 +  ChevronDown,
 +  FolderClosed,
@@ -31071,10 +31030,10 @@ index 0000000000000000000000000000000000000000..b28f58673cb83ab84691345e03874068
 +  return (
 +    <div
 +      data-studio-bar=""
-+      className="flex h-[var(--studio-header)] shrink-0 items-center gap-1 border-b px-2"
++      className="[app-region:drag] [&_button]:[app-region:no-drag] flex h-[var(--studio-header)] shrink-0 items-center gap-1 border-b border-border px-2"
 +    >
 +      {canRename ? (
-+        <div className="flex min-w-0 items-center gap-1">
++        <div className="[app-region:no-drag] flex min-w-0 items-center gap-1">
 +          <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
 +          <BotNameInlineEdit
 +            bot={singleBot}
@@ -31110,12 +31069,25 @@ index 0000000000000000000000000000000000000000..b28f58673cb83ab84691345e03874068
 +      <div className="ml-auto flex shrink-0 items-center gap-1">
 +        <Button
 +          size="sm"
-+          variant={needsAttention ? 'default' : 'ghost'}
++          variant="ghost"
++          className={
++            needsAttention
++              ? 'h-7 gap-1.5 rounded-full border border-status-warning-border bg-status-warning-background px-2.5 text-xs font-medium text-status-warning-foreground hover:bg-status-warning-background/80'
++              : undefined
++          }
 +          aria-pressed={activityOpen}
 +          data-assistant-activity=""
++          data-needs-attention={needsAttention ? 'true' : undefined}
 +          onClick={toggleActivity}
 +        >
-+          {needsAttention ? <BellRing aria-hidden /> : <ListChecks aria-hidden />}
++          {needsAttention ? (
++            <span
++              className="size-1.5 shrink-0 rounded-full bg-status-warning-foreground"
++              aria-hidden
++            />
++          ) : (
++            <ListChecks aria-hidden />
++          )}
 +          <span>
 +            {needsAttention
 +              ? botNeedsYou > 0
@@ -31384,10 +31356,10 @@ index 0000000000000000000000000000000000000000..13c80dd556c5d70abe58112ba45c556b
 +}
 diff --git a/src/renderer/src/studio/FollowPage.tsx b/src/renderer/src/studio/FollowPage.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..82765ec09ae1f62213aeaef759b32358c85fd854
+index 0000000000000000000000000000000000000000..a2f223f48047994d87b950a078d0e3aa2e23d8d7
 --- /dev/null
 +++ b/src/renderer/src/studio/FollowPage.tsx
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,169 @@
 +import { useEffect, useMemo, useRef, useState } from 'react'
 +import { Check, CircleAlert, FileText, FolderOpen, Search, Terminal, Wrench } from 'lucide-react'
 +import { motionPreference } from '../../../../../../noven/src/controls/motion/timing'
@@ -31410,8 +31382,7 @@ index 0000000000000000000000000000000000000000..82765ec09ae1f62213aeaef759b32358
 +  settled,
 +  visible,
 +  frozen,
-+  concise,
-+  pause: _pause
++  concise
 +}: {
 +  root: string
 +  pose: TipPose
@@ -31421,7 +31392,6 @@ index 0000000000000000000000000000000000000000..82765ec09ae1f62213aeaef759b32358
 +  visible: boolean
 +  frozen: boolean
 +  concise: boolean
-+  pause: () => void
 +}) {
 +  const labels = useStudioCopy().watch
 +  const surface = useRef<HTMLDivElement>(null),
@@ -31480,7 +31450,7 @@ index 0000000000000000000000000000000000000000..82765ec09ae1f62213aeaef759b32358
 +      data-applied={applied}
 +      data-outcome={outcome}
 +    >
-+      <header className="flex min-h-11 shrink-0 items-center gap-2 border-b py-2 px-5">
++      <header className="flex min-h-11 shrink-0 items-center gap-2 border-b border-border py-2 px-5">
 +        <Icon className="size-4 shrink-0 text-ring" />
 +        <div className="min-w-0 flex-1">
 +          <div className="flex items-baseline gap-2">
@@ -31516,7 +31486,7 @@ index 0000000000000000000000000000000000000000..82765ec09ae1f62213aeaef759b32358
 +        </span>
 +      </header>
 +      {path && (read || change) && lines.length > 0 && outcome === 'completed' && (
-+        <div className="shrink-0 border-b px-5 py-1.5 text-xs text-muted-foreground">
++        <div className="shrink-0 bg-muted/40 px-5 py-1.5 text-xs text-muted-foreground">
 +          {labels.changedEarlier}
 +        </div>
 +      )}
@@ -32750,10 +32720,10 @@ index 0000000000000000000000000000000000000000..2357eb49b78909dac2e68cba44bcf52f
 +}
 diff --git a/src/renderer/src/studio/QuickFind.tsx b/src/renderer/src/studio/QuickFind.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..9760fd1f016506580bb7786e56e25e6634a02c2f
+index 0000000000000000000000000000000000000000..950d4e708daa37b5bdf99cb70716a115c5e89950
 --- /dev/null
 +++ b/src/renderer/src/studio/QuickFind.tsx
-@@ -0,0 +1,399 @@
+@@ -0,0 +1,398 @@
 +import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 +import { ArchiveRestore, File, Folder, History, MessageSquare, Search, X } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
@@ -32962,7 +32932,6 @@ index 0000000000000000000000000000000000000000..9760fd1f016506580bb7786e56e25e66
 +          !here.remoteProject &&
 +          here.connection === link
 +        ) {
-+          here.stopFollowing()
 +          if (here.full) {
 +            here.showCanvas()
 +          }
@@ -35943,10 +35912,10 @@ index 0000000000000000000000000000000000000000..bec50e9775f3008be7d8b43457e193d7
 +}
 diff --git a/src/renderer/src/studio/StudioAction.tsx b/src/renderer/src/studio/StudioAction.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..9ebcb934116f896800a730fb1e4f430b65f4dad3
+index 0000000000000000000000000000000000000000..2f43e8d2cd9d12ef51f10729cea419697d9de28b
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioAction.tsx
-@@ -0,0 +1,349 @@
+@@ -0,0 +1,343 @@
 +import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 +import { createPortal } from 'react-dom'
 +import {
@@ -36051,7 +36020,6 @@ index 0000000000000000000000000000000000000000..9ebcb934116f896800a730fb1e4f430b
 +  still: boolean
 +  hasTip: boolean
 +  replay: boolean
-+  pause: () => void
 +  artifact: Artifact
 +}
 +
@@ -36067,7 +36035,6 @@ index 0000000000000000000000000000000000000000..9ebcb934116f896800a730fb1e4f430b
 +  still,
 +  hasTip,
 +  replay,
-+  pause: _pause,
 +  artifact
 +}: ActionProps) {
 +  const labels = useStudioCopy().watch
@@ -36248,11 +36215,7 @@ index 0000000000000000000000000000000000000000..9ebcb934116f896800a730fb1e4f430b
 +            )}
 +          </header>
 +          {!assigned && (
-+            <div
-+              className="stage-body scrollbar-sleek"
-+              tabIndex={0}
-+              title={held ? undefined : labels.pause}
-+            >
++            <div className="stage-body scrollbar-sleek" tabIndex={0}>
 +              <StageResult view={view} src={src} inspect={held} artifact={artifact} />
 +            </div>
 +          )}
@@ -37417,10 +37380,10 @@ index 0000000000000000000000000000000000000000..0d0440b50f72d7f18c3265b77ae22265
 +}
 diff --git a/src/renderer/src/studio/StudioFiles.tsx b/src/renderer/src/studio/StudioFiles.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..aebdd9122b047c879d2054d2121b7a8e7736b2d9
+index 0000000000000000000000000000000000000000..c23f481a0bf37ed288330c80461054fbd78fcbb1
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioFiles.tsx
-@@ -0,0 +1,331 @@
+@@ -0,0 +1,330 @@
 +import { getKnownExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
 +import { useAppStore } from '@/store/index'
 +import type { NativeChatFileLinkContext } from '@/components/native-chat/links/actions/native-chat-file-link-context'
@@ -37514,7 +37477,6 @@ index 0000000000000000000000000000000000000000..aebdd9122b047c879d2054d2121b7a8e
 +      if (!canVisit(project, connection, session, tree, tab)) {
 +        return
 +      }
-+      room.stopFollowing()
 +      select((n) => n + 1)
 +      if (room.full || room.small) {
 +        room.showCanvas()
@@ -37997,10 +37959,10 @@ index 0000000000000000000000000000000000000000..7b5bedfcddfbfadbfa4c8adf54498299
 +}
 diff --git a/src/renderer/src/studio/StudioFollow.tsx b/src/renderer/src/studio/StudioFollow.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..2a9d52fc280323f25235dfd9005ba814060ef09c
+index 0000000000000000000000000000000000000000..cd319af49cf5e9beb628f2cae5585dcf6b070efa
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioFollow.tsx
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,313 @@
 +import { ArrowRight, ChevronDown, FastForward, Pause, Play, RotateCcw, X } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
 +import { RunPlayback, useRunActive, usePlaybackRuns } from './RunPictures'
@@ -38139,7 +38101,6 @@ index 0000000000000000000000000000000000000000..2a9d52fc280323f25235dfd9005ba814
 +              still={held || still === id || (lateResult && !view.screen)}
 +              hasTip
 +              replay={replaying || held}
-+              pause={pause}
 +              artifact={artifact}
 +            />
 +          )}
@@ -38186,7 +38147,6 @@ index 0000000000000000000000000000000000000000..2a9d52fc280323f25235dfd9005ba814
 +                visible={visible}
 +                frozen={!!frozen?.paused || retired}
 +                concise={!!auto}
-+                pause={pause}
 +              />
 +            </div>
 +          )}
@@ -39079,24 +39039,12 @@ index 0000000000000000000000000000000000000000..ee30ce38fa34c40ac0a21c97c028419c
 +}
 diff --git a/src/renderer/src/studio/StudioNavigation.tsx b/src/renderer/src/studio/StudioNavigation.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..a79c45c847851154f687513bf385915691687462
+index 0000000000000000000000000000000000000000..013b7ef5ef87e5b56036c7df49e2d3b7e73796d0
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioNavigation.tsx
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,75 @@
 +import type { ReactNode } from 'react'
-+import {
-+  Search,
-+  ListTodo,
-+  Layers,
-+  Wrench,
-+  Clock,
-+  Package,
-+  Sparkles,
-+  Smartphone,
-+  MoreHorizontal,
-+  GitBranch,
-+  Settings2
-+} from 'lucide-react'
++import { MoreHorizontal, GitBranch, Settings2 } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
 +import {
 +  DropdownMenu,
@@ -39105,7 +39053,6 @@ index 0000000000000000000000000000000000000000..a79c45c847851154f687513bf3859156
 +  DropdownMenuSeparator,
 +  DropdownMenuTrigger
 +} from '@/components/ui/dropdown-menu'
-+import { activateRailDestination } from '@/components/app-rail/app-rail-destinations'
 +
 +import type { AppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
 +
@@ -39131,48 +39078,12 @@ index 0000000000000000000000000000000000000000..a79c45c847851154f687513bf3859156
 +      <DropdownMenuContent align="end">
 +        {children}
 +        {versions && (
-+          <>
-+            <DropdownMenuItem onSelect={versions}>
-+              <GitBranch />
-+              {copy.manageVersions}
-+            </DropdownMenuItem>
-+            <DropdownMenuSeparator />
-+          </>
-+        )}
-+        {(
-+          [
-+            ['tasks', ListTodo, copy.tasks],
-+            ['automations', Clock, copy.automations],
-+            ['artifacts', Layers, copy.artifacts],
-+            ['skills', Sparkles, copy.skills],
-+            ['plugins', Package, copy.plugins],
-+            ['mobile', Smartphone, copy.mobilePage]
-+          ] as const
-+        ).map(([id, Icon, text]) => (
-+          <DropdownMenuItem key={id} onSelect={() => activateRailDestination(id)}>
-+            <Icon />
-+            {text}
++          <DropdownMenuItem onSelect={versions}>
++            <GitBranch />
++            {copy.manageVersions}
 +          </DropdownMenuItem>
-+        ))}
-+        <DropdownMenuSeparator />
-+        <DropdownMenuItem
-+          onSelect={() => {
-+            appStoreActions.openSettingsTarget({ pane: 'bots', repoId: null })
-+            appStoreActions.openSettingsPage()
-+          }}
-+        >
-+          <Wrench />
-+          {copy.bots}
-+        </DropdownMenuItem>
-+        <DropdownMenuItem
-+          onSelect={() => {
-+            appStoreActions.openSettingsTarget({ pane: 'session-history', repoId: null })
-+            appStoreActions.openSettingsPage()
-+          }}
-+        >
-+          <Search />
-+          {copy.search}
-+        </DropdownMenuItem>
++        )}
++        {(children || versions) && <DropdownMenuSeparator />}
 +        <DropdownMenuItem onSelect={() => appStoreActions.openSettingsPage()}>
 +          <Settings2 />
 +          {copy.settings}
@@ -39455,6 +39366,157 @@ index 0000000000000000000000000000000000000000..76850f4d52381bd0b91e3aff626c31ac
 +    layer,
 +    { way: value.way, home: value.home, tip: { x: tip.x, y: tip.y }, at: value.at },
 +    () => sendSeat(panel)
++  )
++}
+diff --git a/src/renderer/src/studio/StudioSettingsGroups.tsx b/src/renderer/src/studio/StudioSettingsGroups.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..79c861c17190b3b71b54200f8a76bba9485b9396
+--- /dev/null
++++ b/src/renderer/src/studio/StudioSettingsGroups.tsx
+@@ -0,0 +1,145 @@
++import type { ReactNode } from 'react'
++import { ChevronDown, ChevronRight } from 'lucide-react'
++import { Button } from '@/components/ui/button'
++import { cn } from '@/lib/class-names'
++import { BotAvatar } from '@/components/bots/BotAvatar'
++import type {
++  SettingsNavIcon,
++  SettingsNavSection
++} from '@/components/settings/navigation/settings-navigation-types'
++
++type StudioSection = {
++  id: string
++  title: string
++  icon: SettingsNavIcon
++  bot?: SettingsNavSection['bot']
++}
++
++type StudioGroup<T extends StudioSection> = {
++  id: string
++  title: string
++  sections: T[]
++}
++
++export function StudioSettingsGroups<T extends StudioSection>({
++  groups,
++  activeSectionId,
++  expanded,
++  onToggle,
++  botInstancesLabel,
++  navItemClassName,
++  onSelectSection,
++  onPreloadSection,
++  renderExtras
++}: {
++  groups: readonly StudioGroup<T>[]
++  activeSectionId: string
++  expanded: Record<string, boolean>
++  onToggle: (key: string, next: boolean) => void
++  botInstancesLabel: string
++  navItemClassName: (active: boolean) => string
++  onSelectSection: (sectionId: string) => void
++  onPreloadSection?: ((sectionId: string) => void) | undefined
++  renderExtras: (section: T) => ReactNode
++}) {
++  const renderSection = (section: T, nested = false) => {
++    const Icon = section.icon
++    const isActive = activeSectionId === section.id
++    return (
++      <button
++        key={section.id}
++        aria-current={isActive ? 'page' : undefined}
++        data-current={isActive ? 'true' : undefined}
++        onPointerEnter={() => onPreloadSection?.(section.id)}
++        onFocus={() => onPreloadSection?.(section.id)}
++        onClick={() => onSelectSection(section.id)}
++        className={cn(navItemClassName(isActive), nested && 'pl-7')}
++      >
++        {section.bot ? (
++          <BotAvatar bot={section.bot} className="size-4 rounded-[4px] text-3xs" />
++        ) : (
++          <Icon
++            className={cn('size-4 shrink-0', !isActive && 'text-worktree-sidebar-foreground/65')}
++          />
++        )}
++        <span className="min-w-0 wrap-anywhere">{section.title}</span>
++        {renderExtras(section)}
++      </button>
++    )
++  }
++
++  return (
++    <>
++      {groups.map((group) => {
++        const foldable = group.id === 'system'
++        const selected = group.sections.some((s) => s.id === activeSectionId)
++        const visible = !foldable || (expanded[group.id] ?? selected)
++        const botSections =
++          group.id === 'assistants' ? group.sections.filter((s) => Boolean(s.bot)) : []
++        const mainSections =
++          botSections.length > 0 ? group.sections.filter((s) => !s.bot) : group.sections
++        const botActive = botSections.some((s) => s.id === activeSectionId)
++        const botsVisible = expanded['assistants:bots'] ?? botActive
++        const botBlock =
++          botSections.length > 0 ? (
++            <div data-studio-bot-instances="">
++              <button
++                type="button"
++                aria-expanded={botsVisible}
++                onClick={() => onToggle('assistants:bots', !botsVisible)}
++                className={cn(
++                  navItemClassName(false),
++                  'pl-5 text-xs text-worktree-sidebar-foreground/70'
++                )}
++              >
++                {botsVisible ? (
++                  <ChevronDown className="size-3.5 shrink-0" />
++                ) : (
++                  <ChevronRight className="size-3.5 shrink-0" />
++                )}
++                <span className="min-w-0 truncate">{botInstancesLabel}</span>
++                <span className="ml-auto text-3xs tabular-nums text-worktree-sidebar-foreground/60">
++                  {botSections.length}
++                </span>
++              </button>
++              {botsVisible && (
++                <div>{botSections.map((botSection) => renderSection(botSection, true))}</div>
++              )}
++            </div>
++          ) : null
++        const hasBotsEntry = mainSections.some((s) => s.id === 'bots')
++        return (
++          <div key={group.id} className="space-y-1" data-studio-group={group.id}>
++            {foldable ? (
++              <Button
++                variant="ghost"
++                size="sm"
++                aria-expanded={!!visible}
++                className="w-full justify-start"
++                onClick={() => onToggle(group.id, !visible)}
++              >
++                {visible ? <ChevronDown /> : <ChevronRight />}
++                {group.title}
++              </Button>
++            ) : (
++              <p className="px-3 text-xs font-medium text-worktree-sidebar-foreground/65">
++                {group.title}
++              </p>
++            )}
++            {visible && (
++              <div>
++                {mainSections.map((section) => (
++                  <div key={section.id}>
++                    {renderSection(section)}
++                    {section.id === 'bots' ? botBlock : null}
++                  </div>
++                ))}
++                {!hasBotsEntry ? botBlock : null}
++              </div>
++            )}
++          </div>
++        )
++      })}
++    </>
 +  )
 +}
 diff --git a/src/renderer/src/studio/StudioSettingsProjects.tsx b/src/renderer/src/studio/StudioSettingsProjects.tsx
@@ -43145,7 +43207,7 @@ index 0000000000000000000000000000000000000000..de2252220cc5a73fbba4096dfb848aa4
 +}
 diff --git a/src/renderer/src/studio/activity.ts b/src/renderer/src/studio/activity.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..3ab82a8535dcc173af0b16b93a882328b52354ac
+index 0000000000000000000000000000000000000000..816e86d56a647891fa8c0122e169524da1011b19
 --- /dev/null
 +++ b/src/renderer/src/studio/activity.ts
 @@ -0,0 +1,305 @@
@@ -43157,7 +43219,7 @@ index 0000000000000000000000000000000000000000..3ab82a8535dcc173af0b16b93a882328
 +import { deskAction } from './desk-action'
 +import { boundedLines, changes, confirmedDiff, proposals } from './edits'
 +import type { FileChange, Work, WorkStep } from '../../../../../../noven/src/protocol/studio-work'
-+export type { Work } from '../../../../../../noven/src/protocol/studio-work'
++export type { Work }
 +import { isRootAgentJournalItem } from '../../../shared/agent-session/journal/agent-session-journal-producer'
 +import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 +import { agentJournalToolCallLifecycle } from '../../../shared/agent-session/journal/agent-journal-tool-call-lifecycle'
@@ -43198,7 +43260,7 @@ index 0000000000000000000000000000000000000000..3ab82a8535dcc173af0b16b93a882328
 +    }
 +    laterDesk.add(desk)
 +  }
-+  const isRead = event?.action === 'read'
++  const isRead = event?.action === 'read' || event?.action === 'picture'
 +  const finishedRead = isRead && lifecycle === 'completed' && !item.recovered
 +  if (
 +    !finishedRead &&
@@ -43215,19 +43277,19 @@ index 0000000000000000000000000000000000000000..3ab82a8535dcc173af0b16b93a882328
 +  if (
 +    lifecycle === 'failed' &&
 +    paths.length &&
-+    ((isRead && paths.every((path) => laterReads.has(path))) ||
++    ((isRead && paths.every((p) => laterReads.has(p))) ||
 +      (isWritingTool(tool.name) &&
-+        paths.every((path) => result.edits.some((edit) => edit.path === path && edit.at >= at))))
++        paths.every((p) => result.edits.some((e) => e.path === p && e.at >= at))))
 +  ) {
 +    return
 +  }
-+  const action =
-+    paths.length && isWritingTool(tool.name) ? 'write' : paths.length && isRead ? 'read' : 'tool'
 +  const step: WorkStep = {
 +    ...(item.agentId !== undefined ? { agent: item.agentId } : {}),
++    ...(event?.action === 'picture' ? { media: 'image' as const } : {}),
 +    id: item.itemId,
 +    paths,
-+    action,
++    action:
++      paths.length && isWritingTool(tool.name) ? 'write' : paths.length && isRead ? 'read' : 'tool',
 +    failed: lifecycle === 'failed',
 +    at: item.recovered ? 0 : at
 +  }
@@ -43261,7 +43323,7 @@ index 0000000000000000000000000000000000000000..3ab82a8535dcc173af0b16b93a882328
 +  } else {
 +    return
 +  }
-+  if (action === 'write' && lifecycle === 'running' && !item.recovered && !result.end) {
++  if (step.action === 'write' && lifecycle === 'running' && !item.recovered && !result.end) {
 +    step.proposals = proposals(root, tool.name, tool.input, paths)
 +  }
 +}
@@ -45140,10 +45202,10 @@ index 0000000000000000000000000000000000000000..ef9e4b281ac0f3859f490ebf82be4bb3
 +}
 diff --git a/src/renderer/src/studio/follow.css b/src/renderer/src/studio/follow.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..c6094c921d8e91948c685bb259cfe0ea22f2fabd
+index 0000000000000000000000000000000000000000..4f9c55d1b3e9be9229fe856907583497cd877b61
 --- /dev/null
 +++ b/src/renderer/src/studio/follow.css
-@@ -0,0 +1,956 @@
+@@ -0,0 +1,971 @@
 +@import '../../../../../../noven/src/controls/motion/work-glyph.css';
 +@import './stage.css';
 +@import './work-windows.css';
@@ -45395,6 +45457,23 @@ index 0000000000000000000000000000000000000000..c6094c921d8e91948c685bb259cfe0ea
 +  pointer-events: none;
 +  -webkit-app-region: no-drag;
 +}
++[data-studio-status]:has(.watch-controls):not(:has([data-studio-rest])) {
++  left: calc((100% + var(--studio-nav)) / 2);
++  right: auto;
++  transform: translateX(-50%);
++  width: max-content;
++  max-width: calc(100% - var(--studio-nav) - 24px);
++  background: var(--background);
++  border: 1px solid var(--border);
++  border-radius: var(--radius-full, 999px);
++  box-shadow: var(--shadow-md);
++  pointer-events: auto;
++}
++[data-studio-space='dock'] [data-studio-status]:has(.watch-controls):not(:has([data-studio-rest])) {
++  left: calc(var(--studio-left) + (100% - var(--studio-left) - var(--studio-after)) / 2);
++  right: auto;
++  max-width: calc(100% - var(--studio-left) - var(--studio-after) - 24px);
++}
 +[data-studio-status]:has([data-studio-rest]) {
 +  position: relative;
 +  inset: auto;
@@ -45455,7 +45534,7 @@ index 0000000000000000000000000000000000000000..c6094c921d8e91948c685bb259cfe0ea
 +[data-studio-rest='edge'] > [data-studio-read] {
 +  min-width: 1.75rem;
 +}
-+[data-studio-space='edge'] .watch-output {
++[data-studio-status] .watch-output {
 +  position: absolute;
 +  bottom: calc(100% + 8px);
 +  left: 50%;
@@ -45499,11 +45578,9 @@ index 0000000000000000000000000000000000000000..c6094c921d8e91948c685bb259cfe0ea
 +  align-items: center;
 +  gap: 2px;
 +  padding: 4px;
-+  max-width: calc(100% - 16px);
-+  border: 1px solid var(--border);
-+  background: var(--background);
++  max-width: 100%;
++  background: transparent;
 +  border-radius: var(--radius-full, 999px);
-+  box-shadow: var(--shadow-md);
 +}
 +.watch-controls > button {
 +  border-radius: inherit;
@@ -46102,7 +46179,7 @@ index 0000000000000000000000000000000000000000..c6094c921d8e91948c685bb259cfe0ea
 +}
 diff --git a/src/renderer/src/studio/follow.ts b/src/renderer/src/studio/follow.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d484a02d8cea545f0af6e602ca02a71d42285509
+index 0000000000000000000000000000000000000000..2c7f5e6d873d476fc2744be558657e00c28c1177
 --- /dev/null
 +++ b/src/renderer/src/studio/follow.ts
 @@ -0,0 +1,306 @@
@@ -46127,10 +46204,7 @@ index 0000000000000000000000000000000000000000..d484a02d8cea545f0af6e602ca02a71d
 +  screenResult,
 +  deskResult
 +} from './work-result'
-+import {
-+  normalizeToolInput,
-+  toolFilePath
-+} from '../../../shared/native-chat/tools/native-chat-tool-summary'
++import { normalizeToolInput } from '../../../shared/native-chat/tools/native-chat-tool-summary'
 +import {
 +  MAX_EDIT_CHARS,
 +  MAX_EDIT_LINES,
@@ -46138,7 +46212,7 @@ index 0000000000000000000000000000000000000000..d484a02d8cea545f0af6e602ca02a71d
 +  type NativeChatEditFile
 +} from '../../../shared/native-chat/tools/native-chat-edit-model'
 +import type { FileChange } from '../../../../../../noven/src/protocol/studio-work'
-+import { commandPath, projectPath } from './work-targets'
++import { commandPath, mediaToolFilePath, projectPath } from './work-targets'
 +type Line = FileChange['lines'][number]
 +function editLines(file: NativeChatEditFile): Line[] {
 +  let privateBlock = false
@@ -46235,7 +46309,10 @@ index 0000000000000000000000000000000000000000..d484a02d8cea545f0af6e602ca02a71d
 +      : undefined
 +  const entry = picture?.type === 'image-ref' ? picture.path : undefined
 +  const target =
-+    file?.path ?? entry ?? toolFilePath(input) ?? (textField(data?.directory) || intent?.source)
++    file?.path ??
++    entry ??
++    mediaToolFilePath(input) ??
++    (textField(data?.directory) || intent?.source)
 +  const path = tool?.mcpIdentity
 +    ? null
 +    : command
@@ -46272,7 +46349,7 @@ index 0000000000000000000000000000000000000000..d484a02d8cea545f0af6e602ca02a71d
 +  const { sources, partial } =
 +    action === 'web' || action === 'browse' ? webResult(tool, raw) : { sources: [], partial: false }
 +  const inline = action === 'illustrate' && picture?.type === 'image-ref' ? picture.url : undefined
-+  const photo = entry ?? (action === 'picture' ? toolFilePath(input) : null)
++  const photo = entry ?? (action === 'picture' ? mediaToolFilePath(input) : null)
 +  const images = [
 +    ...new Set([...(tool?.outputImagePaths ?? []), ...(photo ? [photo] : [])])
 +  ].filter(
@@ -50549,10 +50626,10 @@ index 0000000000000000000000000000000000000000..933adc515fac68fc6f5185f7a9d8b084
 +}
 diff --git a/src/renderer/src/studio/preview/PreviewWorkspace.tsx b/src/renderer/src/studio/preview/PreviewWorkspace.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..e93740979d43203976de451e7d17c98e6f044bf2
+index 0000000000000000000000000000000000000000..3ec37cbf2523cd2fa3e0537cbdaccff58ba251d2
 --- /dev/null
 +++ b/src/renderer/src/studio/preview/PreviewWorkspace.tsx
-@@ -0,0 +1,295 @@
+@@ -0,0 +1,294 @@
 +import {
 +  useMemo,
 +  useLayoutEffect,
@@ -50689,7 +50766,6 @@ index 0000000000000000000000000000000000000000..e93740979d43203976de451e7d17c98e
 +    }
 +  })
 +  const openFile = useLatestHandler(() => {
-+    room.stopFollowing()
 +    hide()
 +  })
 +  useLayoutEffect(
@@ -53454,10 +53530,10 @@ index 0000000000000000000000000000000000000000..2812c6d7c71dbd8702fce68b1df1a408
 +}
 diff --git a/src/renderer/src/studio/quick-find.css b/src/renderer/src/studio/quick-find.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..8f9b10fc820decd4271e65b1908b09921df8bfbb
+index 0000000000000000000000000000000000000000..3181cac9faeee152d30582bdb37d5c31a065efdb
 --- /dev/null
 +++ b/src/renderer/src/studio/quick-find.css
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,127 @@
 +[data-studio-finder-backdrop][data-nd-overlay] {
 +  position: fixed;
 +  inset: 0;
@@ -53481,7 +53557,7 @@ index 0000000000000000000000000000000000000000..8f9b10fc820decd4271e65b1908b0992
 +  color: var(--foreground);
 +  border: 1px solid var(--border);
 +  box-shadow: var(--shadow-lg);
-+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
++  font-family: var(--nv-font-sans, inherit);
 +  animation: stage-result var(--nv-dur-glide) var(--nv-ease-out) backwards;
 +}
 +[data-studio-finder] [data-find-field] {
@@ -53510,11 +53586,13 @@ index 0000000000000000000000000000000000000000..8f9b10fc820decd4271e65b1908b0992
 +  display: flex;
 +  flex-wrap: wrap;
 +  align-items: center;
-+  justify-content: space-between;
++  justify-content: flex-start;
++  gap: 4px;
 +}
 +[data-find-tabs] button {
-+  height: 27px;
-+  padding: 0 5px;
++  height: 30px;
++  padding: 0 10px;
++  border-radius: 8px;
 +  font-size: 12px;
 +  color: var(--muted-foreground);
 +}
@@ -56319,10 +56397,10 @@ index 0000000000000000000000000000000000000000..c6ed677ed29d36494ac5f19f698fe8de
 +}
 diff --git a/src/renderer/src/studio/settings-copy.ts b/src/renderer/src/studio/settings-copy.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..cee042adf48d90560c92da476a2d28662854a29f
+index 0000000000000000000000000000000000000000..ec3a80742f0cc14f30361430437b1e5f7e6e2d1f
 --- /dev/null
 +++ b/src/renderer/src/studio/settings-copy.ts
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,132 @@
 +/** Names shared by the settings sidebar, configuration pages and credits. */
 +export const settingsZH = {
 +  checkLocalDraft: '还没确认本机草稿已备份',
@@ -56350,6 +56428,12 @@ index 0000000000000000000000000000000000000000..cee042adf48d90560c92da476a2d2866
 +  creditThanks: '诺文使用了 Orca（欧卡）项目的开源成果。感谢欧卡项目的作者及所有贡献者。', // @nd-allow: 开源鸣谢文本
 +  creditLicense: 'MIT 许可协议原文',
 +  daily: '工作台',
++  groupAppearance: '外观与动效',
++  groupWorkbench: '工作台与监工',
++  groupAssistants: '助手与远程',
++  groupHistory: '历史与空间',
++  groupSystem: '更新与开源鸣谢',
++  botInstances: '已创建的助手',
 +  buildName: '诺文',
 +  buildSource: '开发版',
 +  botHome: '助手目录',
@@ -56417,6 +56501,12 @@ index 0000000000000000000000000000000000000000..cee042adf48d90560c92da476a2d2866
 +  restoreCanvas: 'Remember the last desk',
 +  lineNumbers: 'Show line numbers',
 +  daily: 'Workspace',
++  groupAppearance: 'Appearance & motion',
++  groupWorkbench: 'Workbench & oversight',
++  groupAssistants: 'Assistants & remote',
++  groupHistory: 'History & workspace',
++  groupSystem: 'Updates & open source',
++  botInstances: 'Created assistants',
 +  buildName: 'Noven Desk',
 +  buildSource: 'Development',
 +  botHome: 'Assistant folder',
@@ -56445,10 +56535,10 @@ index 0000000000000000000000000000000000000000..cee042adf48d90560c92da476a2d2866
 +}
 diff --git a/src/renderer/src/studio/settings.ts b/src/renderer/src/studio/settings.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..be346f853ffdaa6d9bb77c86c4c673d9f095be79
+index 0000000000000000000000000000000000000000..d7ac89f95677066fbaede3b886ccf2805af5b25b
 --- /dev/null
 +++ b/src/renderer/src/studio/settings.ts
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,75 @@
 +import type { useStudioCopy } from './locales'
 +
 +type Copy = ReturnType<typeof useStudioCopy>
@@ -56478,44 +56568,51 @@ index 0000000000000000000000000000000000000000..be346f853ffdaa6d9bb77c86c4c673d9
 +    }
 +    return { id, title, sections: items }
 +  }
-+  const common = take('daily', copy.daily, [
-+    'general',
++  const appearance = take('appearance', copy.groupAppearance, [
 +    'appearance',
 +    'chat',
-+    'session-history',
 +    'input',
 +    'notifications',
 +    'shortcuts'
 +  ])
-+  const assistants = take('assistant', copy.assistant, [
++  const workbench = take('workbench', copy.groupWorkbench, [
++    'general',
++    'automations',
++    'tasks',
++    'orchestration',
++    'git',
++    'terminal'
++  ])
++  const assistants = take('assistants', copy.groupAssistants, [
++    'bots',
++    ...sections.filter((s) => s.bot).map((s) => s.id),
 +    'agents',
 +    'accounts',
 +    'voice',
 +    'computer-use',
-+    'bots',
-+    ...sections.filter((s) => s.bot).map((s) => s.id)
++    'mcp-servers',
++    'mobile',
++    'servers',
++    'ssh',
++    'orca-account'
 +  ])
-+  const access = take('access', copy.access, ['mobile', 'servers', 'orca-account', 'privacy'])
-+  const extended = take('extended', copy.extended, [
-+    'automations',
++  const history = take('history', copy.groupHistory, [
++    'session-history',
++    'workspace-cleanup',
 +    'artifacts',
-+    'tasks',
-+    'stats',
 +    'share-skills',
 +    'shared-links',
++    'stats'
++  ])
++  // Include remaining system, privacy, integration, and unknown upstream capabilities here.
++  const system = take('system', copy.groupSystem, [
++    'privacy',
++    'developer-permissions',
 +    'integrations',
 +    'plugins',
-+    'orchestration',
-+    'browser'
++    ...pending.keys()
 +  ])
-+  // Include unknown upstream capabilities in the searchable advanced group until they have a home.
-+  return [
-+    common,
-+    assistants,
-+    access,
-+    extended,
-+    take('engineer', copy.engineer, [...pending.keys()])
-+  ].filter((g) => g.sections.length)
++  return [appearance, workbench, assistants, history, system].filter((g) => g.sections.length)
 +}
 diff --git a/src/renderer/src/studio/shelf-places.ts b/src/renderer/src/studio/shelf-places.ts
 new file mode 100644
@@ -65368,10 +65465,10 @@ index 0000000000000000000000000000000000000000..04b53c600eadcc092ea8009e24e94d01
 +}
 diff --git a/src/renderer/src/studio/watch-copy.ts b/src/renderer/src/studio/watch-copy.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..9b5e0c7ddac54c7acb67802b6e3a690f32d2e582
+index 0000000000000000000000000000000000000000..8eacadd52b8f5c96e5badfaebe10f651b4d1b3da
 --- /dev/null
 +++ b/src/renderer/src/studio/watch-copy.ts
-@@ -0,0 +1,258 @@
+@@ -0,0 +1,259 @@
 +import { deskGuidance } from '../../../../../../noven/src/protocol/desk-issues'
 +import { studioVerbs } from '../../../../../../noven/src/protocol/studio-verbs'
 +
@@ -65507,6 +65604,7 @@ index 0000000000000000000000000000000000000000..9b5e0c7ddac54c7acb67802b6e3a690f
 +  crewRead: '{n} 位助手正在读文件',
 +  crewWrite: '{n} 位助手正在编辑',
 +  picture: '这一步返回的画面',
++  inspectScreenshot: '查看截图',
 +  noPicture: '没有保留这次的画面',
 +  seenPhoto: '当时显示的预览',
 +  chatPhoto: '当前预览',
@@ -65632,10 +65730,10 @@ index 0000000000000000000000000000000000000000..9b5e0c7ddac54c7acb67802b6e3a690f
 +}
 diff --git a/src/renderer/src/studio/watch-en.ts b/src/renderer/src/studio/watch-en.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f025bcd161dc06b69818a5bc423ed89337314eb
+index 0000000000000000000000000000000000000000..eb976d892a4bfa5d47b40f848bd79f942179a79d
 --- /dev/null
 +++ b/src/renderer/src/studio/watch-en.ts
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,260 @@
 +import type { watchZH } from './watch-copy'
 +import { deskGuidance } from '../../../../../../noven/src/protocol/desk-issues'
 +import { studioVerbs } from '../../../../../../noven/src/protocol/studio-verbs'
@@ -65773,6 +65871,7 @@ index 0000000000000000000000000000000000000000..5f025bcd161dc06b69818a5bc423ed89
 +  crewRead: '{n} assistants reading files',
 +  crewWrite: '{n} assistants editing',
 +  picture: 'Image from this step',
++  inspectScreenshot: 'View screenshot',
 +  noPicture: 'No image was retained for this step',
 +  seenPhoto: 'Preview shown then',
 +  chatPhoto: 'Current preview',
@@ -66502,10 +66601,10 @@ index 0000000000000000000000000000000000000000..b55f264cde032ea70b0d1d727f2477af
 +}
 diff --git a/src/renderer/src/studio/work-event.ts b/src/renderer/src/studio/work-event.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..124f283d9ffe558ad9838c7fbad54cf03e7b164c
+index 0000000000000000000000000000000000000000..045faa40c31c02de2d73324b24475abef97411b2
 --- /dev/null
 +++ b/src/renderer/src/studio/work-event.ts
-@@ -0,0 +1,242 @@
+@@ -0,0 +1,253 @@
 +import { screenResult } from './work-result'
 +import { itemBlocks } from '../../../shared/agent-session/view/structured-agent-session-item-blocks'
 +import {
@@ -66526,9 +66625,17 @@ index 0000000000000000000000000000000000000000..124f283d9ffe558ad9838c7fbad54cf0
 +  isImageOperation,
 +  isGeneratedImageOperation
 +} from '../../../shared/native-chat/transcript/images/native-chat-generated-image'
++import { mediaToolFilePath } from './work-targets'
 +import { commandDisplay } from './work-command'
 +import { commandExit, isShellCall } from './work-command-exit'
 +import { studioAction } from './desk-action'
++
++const IMAGE_FILE_RE = /\.(?:png|jpe?g|webp|gif|avif|bmp|heic|heif)$/i
++
++/** Match image extensions so read_file/view_image on artwork enters the visual inspect path. */
++export function isImageFilePath(path: string | null | undefined): boolean {
++  return typeof path === 'string' && IMAGE_FILE_RE.test(path.trim())
++}
 +
 +// Classification names the invocation. Outcomes and locations require separate evidence.
 +const verbs = new Map<string, WorkEvent['action']>()
@@ -66559,7 +66666,7 @@ index 0000000000000000000000000000000000000000..124f283d9ffe558ad9838c7fbad54cf0
 +register('capture', 'screenshot capture_screen take_screenshot')
 +register('browse', 'webfetch web_fetch fetch_url open_url open_page open browse browser_navigate')
 +register('web', 'web_search websearch search_web internet_search web_run')
-+register('picture', 'view_image imageview image_view open_image')
++register('picture', 'view_image viewimage imageview image_view open_image read_image inspect_image')
 +register('illustrate', 'generate_image image_generation imagegen')
 +register(
 +  'history',
@@ -66627,10 +66734,13 @@ index 0000000000000000000000000000000000000000..124f283d9ffe558ad9838c7fbad54cf0
 +  ) {
 +    return 'tool'
 +  }
++  if (verb === 'read' && isImageFilePath(mediaToolFilePath(item.input))) {
++    return 'picture'
++  }
 +  if (verb === 'execute') {
 +    const { intent, requests } = commandDisplay(item.input)
 +    if (intent) {
-+      return intent.action
++      return intent.action === 'read' && isImageFilePath(intent.source) ? 'picture' : intent.action
 +    }
 +    const first = requests[0]
 +    if (
@@ -66650,7 +66760,7 @@ index 0000000000000000000000000000000000000000..124f283d9ffe558ad9838c7fbad54cf0
 +        'preview'
 +      ].includes(first.action)
 +    ) {
-+      return first.action
++      return first.action === 'read' && isImageFilePath(first.source) ? 'picture' : first.action
 +    }
 +    return verb
 +  }
@@ -67420,10 +67530,10 @@ index 0000000000000000000000000000000000000000..e0eca13594ff7cf6912193a9e8e62697
 +export const active = { ...status, working: true }
 diff --git a/src/renderer/src/studio/work-status.ts b/src/renderer/src/studio/work-status.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..206f1261183fa303e2af243be780f07ab7585cba
+index 0000000000000000000000000000000000000000..746d49b71509a51271e867cae6035d4a129cb6a9
 --- /dev/null
 +++ b/src/renderer/src/studio/work-status.ts
-@@ -0,0 +1,256 @@
+@@ -0,0 +1,278 @@
 +import { operationName } from './preview/operation'
 +import type { View } from './follow-scene'
 +import type { useStudioCopy } from './locales'
@@ -67432,6 +67542,12 @@ index 0000000000000000000000000000000000000000..206f1261183fa303e2af243be780f07a
 +type Copy = Pick<ReturnType<typeof useStudioCopy>, 'watch' | 'waiting' | 'working'>
 +
 +type StatusEvent = NonNullable<Work['events']>[number]
++
++const SCREENSHOT_NAME_RE = /(?:screenshot|screen[-_\s]?shot|capture|snap|截图|截屏)/i
++
++function pictureVerb(copy: Copy['watch'], file: string | undefined) {
++  return file && SCREENSHOT_NAME_RE.test(file) ? copy.inspectScreenshot : copy.verbs.picture
++}
 +
 +export function workTime(at: number, date = false) {
 +  if (!at || !Number.isFinite(at)) {
@@ -67544,7 +67660,12 @@ index 0000000000000000000000000000000000000000..206f1261183fa303e2af243be780f07a
 +      .join(' · ')
 +  }
 +  if (step && !step.failed) {
-+    const action = current?.action ?? step.desk ?? step.action
++    const action =
++      current?.action ?? step.desk ?? (step.media === 'image' ? 'picture' : step.action)
++    if (action === 'picture') {
++      const verb = copy.watch.verbs.running.replace('{action}', pictureVerb(copy.watch, file))
++      return [verb, file].filter(Boolean).join(' ')
++    }
 +    const label = eventLabel(copy.watch, { action, outcome: 'running' })
 +    return [label, file].filter(Boolean).join(' · ')
 +  }
@@ -67559,6 +67680,10 @@ index 0000000000000000000000000000000000000000..206f1261183fa303e2af243be780f07a
 +    return [copy.watch.changed, written.path.split('/').at(-1)].join(' · ')
 +  }
 +  const name = latest.id === work.read?.id ? work.read.paths[0]?.split('/').at(-1) : undefined
++  if (latest.action === 'picture') {
++    const verb = copy.watch.verbs[latest.outcome].replace('{action}', pictureVerb(copy.watch, name))
++    return [verb, name].filter(Boolean).join(' ')
++  }
 +  return [eventLabel(copy.watch, latest), name].filter(Boolean).join(' · ')
 +}
 +
@@ -67590,9 +67715,16 @@ index 0000000000000000000000000000000000000000..206f1261183fa303e2af243be780f07a
 +  const name =
 +    view.query ||
 +    view.path?.split('/').at(-1) ||
++    (view.action === 'picture' ? view.images[0]?.split(/[\\/]/).at(-1) : undefined) ||
 +    shot ||
 +    view.command.slice(0, 90) ||
 +    (view.action === 'tool' ? view.name : undefined)
++  if (view.action === 'picture') {
++    const baseVerb = pictureVerb(copy, name)
++    const verb =
++      view.outcome === 'running' ? copy.verbs.running.replace('{action}', baseVerb) : baseVerb
++    return [verb, name].filter(Boolean).join(' ')
++  }
 +  const line = view.action === 'read' ? view.lines[0]?.line : undefined
 +  return [copy.verbs[view.action], name, line ? copy.range.replace('{lines}', String(line)) : '']
 +    .filter(Boolean)
@@ -67979,10 +68111,10 @@ index 0000000000000000000000000000000000000000..28b08c458cac20ed699410b46b3de4f3
 +}
 diff --git a/src/renderer/src/studio/work-targets.ts b/src/renderer/src/studio/work-targets.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d343c4024bde0d10b8ebfec18592353a565bcd0f
+index 0000000000000000000000000000000000000000..8a23ed26667c058eb46e0cf6280be34899a83f27
 --- /dev/null
 +++ b/src/renderer/src/studio/work-targets.ts
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,106 @@
 +import { commandDisplay } from './work-command'
 +import { safe } from './work-result'
 +import {
@@ -68040,6 +68172,21 @@ index 0000000000000000000000000000000000000000..d343c4024bde0d10b8ebfec18592353a
 +  return recorded && path !== projectPath(root, recorded, { cwd }) ? null : path
 +}
 +
++/** Extract file path including image_path / imagePath / Path used by view_image and read_file tools. */
++export function mediaToolFilePath(input: unknown): string | null {
++  const direct = toolFilePath(input)
++  if (direct) {
++    return direct
++  }
++  const data = normalizeToolInput(input)
++  if (!data || typeof data !== 'object' || Array.isArray(data)) {
++    return null
++  }
++  const record = data as Record<string, unknown>
++  const candidate = record.image_path ?? record.imagePath ?? record.Path
++  return typeof candidate === 'string' && candidate.length > 0 ? candidate : null
++}
++
 +/** Use the same checked location for the live cursor and the replay. */
 +export function targets(root: string, input: unknown) {
 +  const data = normalizeToolInput(input)
@@ -68059,7 +68206,7 @@ index 0000000000000000000000000000000000000000..d343c4024bde0d10b8ebfec18592353a
 +  }
 +  const paths = new Set<string>()
 +  const add = (value: unknown) => {
-+    const path = projectPath(root, toolFilePath(value), input)
++    const path = projectPath(root, mediaToolFilePath(value), input)
 +    if (path) {
 +      paths.add(path)
 +    }

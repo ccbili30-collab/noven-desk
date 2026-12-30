@@ -34,8 +34,8 @@ button:disabled { cursor: default; }
 .nv-handle, .nv-wordmark, .nv-window-tabs, .nv-assistant-slot { display: flex; align-items: center; }
 .nv-side { padding-top: 8px; }
 [data-mac-window] .nv-side { padding-top: 36px; }
-.nv-handle { flex: none; width: 100%; height: 44px; padding: 0 9px; gap: 8px; justify-content: flex-start; position: relative; }
-.nv-assistant-slot { flex: none; width: 100%; height: 44px; padding: 0 9px; justify-content: flex-start; }
+.nv-handle { flex: none; width: auto; height: 44px; margin-inline: -4px; padding: 0; gap: 8px; justify-content: flex-start; position: relative; }
+.nv-assistant-slot { flex: none; width: auto; height: 44px; margin-inline: -4px; padding: 0; justify-content: flex-start; }
 .nv-window:not([data-narrow]) .nv-side {background-image:linear-gradient(180deg,color-mix(in srgb,var(--nv-accent) 4%,transparent),transparent 26%,transparent 85%,color-mix(in srgb,var(--nv-accent) 3%,transparent))}
 .nv-wordmark {
   justify-content: center; flex: none; width: 44px; height: 44px; padding: 0;

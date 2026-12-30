@@ -68,10 +68,12 @@ export function markTargets(
         if (pointers && !target.active && target.light !== 'seen') continue
         if (pointers || target.light === 'seen') {
           card.dataset.work = target.light
+          if (target.media) card.dataset.workMedia = target.media
           live.set(card, {
             target,
             remove: () => {
               delete card.dataset.work
+              delete card.dataset.workMedia
             }
           })
           continue
@@ -90,6 +92,7 @@ export function markTargets(
         })
         head.insertBefore(button, head.querySelector('.st-live-btn,.st-more'))
         card.dataset.work = target.light
+        if (target.media) card.dataset.workMedia = target.media
         const note = snippet(doc, target)
         if (note) card.append(note)
         live.set(card, {
@@ -97,6 +100,7 @@ export function markTargets(
           button,
           remove: () => {
             delete card.dataset.work
+            delete card.dataset.workMedia
             button.remove()
             note?.remove()
           }

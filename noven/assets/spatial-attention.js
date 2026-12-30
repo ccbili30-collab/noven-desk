@@ -372,12 +372,52 @@
   };
   // Native live capture bridge: responds to `NOVEN_SPATIAL_CAPTURE_LIVE` from host MCP
   // so agents can inspect the user's open canvas/stickers directly without launching Chrome.
+  let captureFlashTimer = 0;
+  const flashCaptureViewfinder = (rawRect, label) => {
+    const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (!vw || !vh) return;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const left = clamp(Math.round(rawRect.left), 2, Math.max(2, vw - 24));
+    const top = clamp(Math.round(rawRect.top), 2, Math.max(2, vh - 24));
+    const width = clamp(Math.round(rawRect.width), 24, Math.max(24, vw - left - 2));
+    const height = clamp(Math.round(rawRect.height), 24, Math.max(24, vh - top - 2));
+    if (captureFlashTimer) {
+      clearTimeout(captureFlashTimer);
+      captureFlashTimer = 0;
+    }
+    document.querySelector('[data-noven-capture-frame]')?.remove();
+    const frame = document.createElement('div');
+    frame.className = 'nv-capture-viewfinder';
+    frame.setAttribute('data-nd-overlay', '');
+    frame.setAttribute('data-noven-capture-frame', '');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.left = left + 'px';
+    frame.style.top = top + 'px';
+    frame.style.width = width + 'px';
+    frame.style.height = height + 'px';
+    for (let i = 0; i < 4; i++) frame.appendChild(document.createElement('i'));
+    if (label) {
+      const tag = document.createElement('span');
+      tag.className = 'nv-capture-viewfinder-label';
+      tag.textContent = String(label).slice(0, 64);
+      frame.appendChild(tag);
+    }
+    // Never steal focus or interrupt pointer/text selection.
+    document.body.appendChild(frame);
+    captureFlashTimer = setTimeout(() => {
+      captureFlashTimer = 0;
+      frame.remove();
+    }, 900);
+  };
+
   window.addEventListener('message', (ev) => {
     if (ev.origin !== window.location.origin || ev.source !== window.parent) return;
     if (!ev.data || ev.data.type !== 'NOVEN_SPATIAL_CAPTURE_LIVE' || !ev.data.requestId) return;
     const requestId = ev.data.requestId;
     const wantId = ev.data.stickerId || '';
     const wantPath = ev.data.path || '';
+    const wantRegion = ev.data.region && typeof ev.data.region === 'object' ? ev.data.region : null;
 
     const captureImageFromEl = async el => {
       const frame = el.querySelector('iframe.html-thumb-frame');
@@ -426,6 +466,28 @@
       const mhTitle = document.getElementById('mh-title')?.textContent?.trim() || '';
       const mhLogo = document.getElementById('mh-logo');
       const activeCap = document.querySelector('.capsule.active')?.textContent?.trim() || '';
+
+      // Flash an in-place, non-interactive mint viewfinder on the captured target/region.
+      if (wantRegion && Number.isFinite(wantRegion.x) && Number.isFinite(wantRegion.y) &&
+          Number.isFinite(wantRegion.width) && Number.isFinite(wantRegion.height) &&
+          wantRegion.width > 0 && wantRegion.height > 0) {
+        flashCaptureViewfinder(
+          { left: wantRegion.x, top: wantRegion.y, width: wantRegion.width, height: wantRegion.height },
+          `${Math.round(wantRegion.width)} × ${Math.round(wantRegion.height)}`
+        );
+      } else if (target?.el) {
+        const box = target.el.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) {
+          flashCaptureViewfinder(box, target.title || target.path.split('/').pop() || activeCap || '画布取景');
+        }
+      } else {
+        const stage = document.getElementById('stage-wrap') || document.documentElement;
+        const box = stage.getBoundingClientRect();
+        flashCaptureViewfinder(
+          { left: box.left + 8, top: box.top + 8, width: Math.max(24, box.width - 16), height: Math.max(24, box.height - 16) },
+          activeCap || '当前画布'
+        );
+      }
 
       window.parent.postMessage({
         type: 'NOVEN_SPATIAL_CAPTURE_RESULT',

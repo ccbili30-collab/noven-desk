@@ -100,7 +100,7 @@ export function workPresence(
     seen.clear()
     if (!key) started = undefined
   }
-  function point(ref: Reference): Spot | undefined {
+  function point(ref: Reference, reveal = false): Spot | undefined {
     if ((!visible && !tracking) || document.hidden) return
     const frame = document.querySelector<HTMLIFrameElement>('iframe.nv-sp-frame')
     const doc = frame?.contentDocument
@@ -119,6 +119,12 @@ export function workPresence(
         for (const card of cards) {
           const found = visibleSpot(card, cover)
           if (found) return found
+        }
+        if (reveal && cards.length > 0 && !doc.querySelector('.sticker.dragging')) {
+          const first = cards[0]!
+          first.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+          const surfaced = visibleSpot(first, cover)
+          if (surfaced) return surfaced
         }
       }
       return visibleSpot(
@@ -149,12 +155,13 @@ export function workPresence(
     ref: Reference | undefined,
     badge: string,
     reply?: NonNullable<StudioActivity['work']['speech']>,
-    activity?: StudioActivity
+    activity?: StudioActivity,
+    reveal = false
   ) {
     release()
     try {
       if (!visible || document.hidden) return
-      const spot = (ref && point(ref)) || (!ref || reply ? edgeSpot(cover) : undefined)
+      const spot = (ref && point(ref, reveal)) || (!ref || reply ? edgeSpot(cover) : undefined)
       if (spot) {
         current = indicate(
           spot,
@@ -266,6 +273,8 @@ export function workPresence(
         continue
       indicated = true
       anchor = { path, fileId: target.fileId }
+      const inspectingImage = target.media === 'image'
+      if (inspectingImage && visible) contactPose('search')
       const icon = work.waiting
         ? 'clock'
         : target.light === 'write'
@@ -275,7 +284,7 @@ export function workPresence(
             : target.light === 'tool'
               ? 'assistant'
               : 'eye'
-      show(anchor, icon)
+      show(anchor, icon, undefined, undefined, inspectingImage)
     }
     if (work.waiting) {
       if (saying || pending || visible) show(anchor, 'clock')

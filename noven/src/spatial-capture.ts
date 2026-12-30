@@ -1,5 +1,5 @@
 /** A view may answer only for the conversation and desk the user actually addressed. */
-import type { CaptureEvent } from './spatial-activity.ts'
+import type { CaptureEvent, CaptureRegion } from './spatial-activity.ts'
 import { randomUUID } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import { extname, join, relative, resolve, sep } from 'node:path'
@@ -24,6 +24,21 @@ function selector(value: unknown) {
   if (value === undefined) return
   if (typeof value !== 'string' || !value.trim() || value.includes('\0')) throw new Error('Invalid capture target')
   return value
+}
+
+function captureRegion(value: unknown): CaptureRegion | undefined {
+  if (value === undefined) return
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid capture region')
+  const { x, y, width, height } = value as Record<string, unknown>
+  if (
+    typeof x !== 'number' || typeof y !== 'number' ||
+    typeof width !== 'number' || typeof height !== 'number' ||
+    !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(width) || !Number.isFinite(height) ||
+    width <= 0 || height <= 0
+  ) {
+    throw new Error('Invalid capture region')
+  }
+  return { x, y, width, height }
 }
 
 async function writeImage(root: string, output: string, image: NonNullable<ReturnType<typeof decodeProjectImage>>,
@@ -82,6 +97,7 @@ export function createCaptureChannel(host?: object) {
       const output = selector(body.outputPath)
       if (output && !source.canWrite()) throw new Error('This conversation cannot save an image')
       const path = selector(body.path)
+      const region = captureRegion(body.region)
       const stickerId = selector(body.stickerId) ?? (path ? undefined : selection.stickerId)
       const requestId = 'cap_' + randomUUID()
       const result = await new Promise<Fields>(resolveReply => {
@@ -93,7 +109,13 @@ export function createCaptureChannel(host?: object) {
         const timer = setTimeout(() => finish({ ok: false, error: 'No visible canvas for this conversation' }), 9_000)
         pending.set(requestId, { source, selection, finish })
         const target = path ?? (stickerId ? undefined : selection.path)
-        send({ kind: 'capture', requestId, ...(stickerId && { stickerId }), ...(target && { path: target }) })
+        send({
+          kind: 'capture',
+          requestId,
+          ...(stickerId && { stickerId }),
+          ...(target && { path: target }),
+          ...(region && { region }),
+        })
       })
       if (result.ok !== true || !authorized()) throw new Error(String(result.error ?? 'Live capture ended'))
       const dataUrl = typeof result.dataUrl === 'string' ? result.dataUrl : ''

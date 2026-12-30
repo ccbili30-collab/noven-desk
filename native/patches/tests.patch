@@ -5827,10 +5827,10 @@ index a5c949267369c920a694e35ef389dae40aa38388..7ee3d15e8ecc140cf5d94ef5b84d193b
 +})
 diff --git a/src/renderer/src/studio/AssistantPlace.test.tsx b/src/renderer/src/studio/AssistantPlace.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..3fe44cf5caf9c2e3dc96f196a39e44a12b42459b
+index 0000000000000000000000000000000000000000..7f089078f55f2012bc75e0e3f4055ad4409e0f28
 --- /dev/null
 +++ b/src/renderer/src/studio/AssistantPlace.test.tsx
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,156 @@
 +// @vitest-environment happy-dom
 +import { cleanup, fireEvent, render } from '@testing-library/react'
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5942,9 +5942,18 @@ index 0000000000000000000000000000000000000000..3fe44cf5caf9c2e3dc96f196a39e44a1
 +    fireEvent.blur(input)
 +    expect(mocks.updateBotReporting).toHaveBeenCalledWith(bot, { name: 'Renamed Helper' })
 +
-+    // Needs you badge opens BotActivityPanel
++    // Top bar must be draggable while keeping buttons and inline rename non-draggable
++    const bar = container.querySelector<HTMLElement>('[data-studio-bar]')
++    expect(bar?.className).toContain('[app-region:drag]')
++    expect(bar?.className).toContain('[&_button]:[app-region:no-drag]')
++    expect(bar?.className).toContain('border-border')
++
++    // Needs you badge uses soft semantic warning capsule and opens BotActivityPanel
 +    const activityBtn = container.querySelector<HTMLButtonElement>('[data-assistant-activity]')
 +    expect(activityBtn?.textContent).toContain('2')
++    expect(activityBtn?.getAttribute('data-needs-attention')).toBe('true')
++    expect(activityBtn?.className).toContain('bg-status-warning-background')
++    expect(activityBtn?.className).toContain('rounded-full')
 +    fireEvent.click(activityBtn!)
 +    expect(mocks.setRightSidebarTab).toHaveBeenCalledWith('bot-activity')
 +    expect(mocks.setRightSidebarOpen).toHaveBeenCalledWith(true)
@@ -9840,10 +9849,10 @@ index 0000000000000000000000000000000000000000..95588187882fe69fa6f2f4e999510f9f
 +})
 diff --git a/src/renderer/src/studio/studio-ui-v24.test.tsx b/src/renderer/src/studio/studio-ui-v24.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..9863a35c5d02f7ec6283267a5fa2ee3c92b80a33
+index 0000000000000000000000000000000000000000..de416682b4035d5557158b3efba9daf922ebf1e1
 --- /dev/null
 +++ b/src/renderer/src/studio/studio-ui-v24.test.tsx
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,153 @@
 +// @vitest-environment happy-dom
 +import { cleanup, fireEvent, render } from '@testing-library/react'
 +import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -9902,7 +9911,6 @@ index 0000000000000000000000000000000000000000..9863a35c5d02f7ec6283267a5fa2ee3c
 +  })
 +
 +  it('does not implicitly pause FollowPage on wheel, pointerdown, or keyboard scroll', () => {
-+    const pause = vi.fn()
 +    const step = {
 +      id: 'step-1',
 +      event: {
@@ -9934,7 +9942,6 @@ index 0000000000000000000000000000000000000000..9863a35c5d02f7ec6283267a5fa2ee3c
 +        visible={true}
 +        frozen={false}
 +        concise={false}
-+        pause={pause}
 +      />
 +    )
 +
@@ -9944,7 +9951,7 @@ index 0000000000000000000000000000000000000000..9863a35c5d02f7ec6283267a5fa2ee3c
 +    fireEvent.pointerDown(content!)
 +    fireEvent.keyDown(content!, { key: 'ArrowDown' })
 +    fireEvent.keyDown(content!, { key: 'PageDown' })
-+    expect(pause).not.toHaveBeenCalled()
++    expect(container.querySelector('header')?.className).toContain('border-border')
 +  })
 +
 +  it('suppresses ordinary AI replies on collapsed canvas pill while surfacing waiting confirmation', () => {
@@ -9997,6 +10004,241 @@ index 0000000000000000000000000000000000000000..9863a35c5d02f7ec6283267a5fa2ee3c
 +    expect(badge).not.toBeNull()
 +    fireEvent.click(second.container.querySelector('[data-studio-read]')!)
 +    expect(baseRoom.setMode).toHaveBeenCalledWith('dock')
++  })
++})
+diff --git a/src/renderer/src/studio/studio-ui-v25.test.tsx b/src/renderer/src/studio/studio-ui-v25.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb40001effebefb9ea4c1c2009e0cb30a81f8ce0
+--- /dev/null
++++ b/src/renderer/src/studio/studio-ui-v25.test.tsx
+@@ -0,0 +1,229 @@
++// @vitest-environment happy-dom
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { cleanup, render } from '@testing-library/react'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++
++vi.mock('@/i18n/use-translate', () => ({
++  useIntlLocale: () => 'zh-CN',
++  useTranslate: () => (_key: string, fallback: string) => fallback
++}))
++
++import { groupStudioSettings } from './settings'
++import { settingsZH } from './settings-copy'
++import { watchZH } from './watch-copy'
++import { isImageFilePath, workEvent } from './work-event'
++import { projectWork } from './activity'
++import { actionLabel, liveLabel } from './work-status'
++import { FollowPage } from './FollowPage'
++import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
++
++afterEach(cleanup)
++
++const studioDir = resolve(__dirname)
++
++describe('v25 nitpicker P0/P1 polish & ViewImage visualization', () => {
++  it('removes all implicit stopFollowing calls from StudioFiles, QuickFind, and PreviewWorkspace', () => {
++    for (const file of ['StudioFiles.tsx', 'QuickFind.tsx', 'preview/PreviewWorkspace.tsx']) {
++      const content = readFileSync(resolve(studioDir, file), 'utf8')
++      expect(content).not.toContain('stopFollowing(')
++    }
++  })
++
++  it('removes fake pause tooltip and dead _pause parameter from StudioAction and FollowPage', () => {
++    const studioAction = readFileSync(resolve(studioDir, 'StudioAction.tsx'), 'utf8')
++    expect(studioAction).not.toContain('labels.pause')
++    expect(studioAction).not.toContain('_pause')
++
++    const followPage = readFileSync(resolve(studioDir, 'FollowPage.tsx'), 'utf8')
++    expect(followPage).not.toContain('_pause')
++    expect(followPage).toContain('border-b border-border')
++    expect(followPage).not.toContain('shrink-0 border-b px-5 py-1.5')
++  })
++
++  it('removes inner border/box-shadow from .watch-controls and polishes QuickFind tabs', () => {
++    const followCss = readFileSync(resolve(studioDir, 'follow.css'), 'utf8')
++    const watchControlsMatch = followCss.match(/\.watch-controls\s*\{([^}]*)\}/)
++    expect(watchControlsMatch).not.toBeNull()
++    expect(watchControlsMatch![1]).not.toMatch(/\bborder\s*:/)
++    expect(watchControlsMatch![1]).not.toMatch(/\bbox-shadow\s*:/)
++
++    const quickFindCss = readFileSync(resolve(studioDir, 'quick-find.css'), 'utf8')
++    expect(quickFindCss).not.toContain('PingFang SC')
++    expect(quickFindCss).toContain('justify-content: flex-start;')
++    expect(quickFindCss).toContain('gap: 4px;')
++    expect(quickFindCss).toContain('height: 30px;')
++    expect(quickFindCss).toContain('padding: 0 10px;')
++    expect(quickFindCss).toContain('border-radius: 8px;')
++  })
++
++  it('slims StudioTools to context actions plus a single Settings entry', () => {
++    const navSrc = readFileSync(resolve(studioDir, 'StudioNavigation.tsx'), 'utf8')
++    expect(navSrc).not.toContain('activateRailDestination')
++    expect(navSrc).not.toContain('copy.automations')
++    expect(navSrc).not.toContain('copy.artifacts')
++    expect(navSrc).not.toContain('copy.plugins')
++    expect(navSrc).toContain('copy.settings')
++  })
++
++  it('groups studio settings into 5 structured sections and preserves bot entries', () => {
++    const rawSections: { id: string; title: string; bot?: unknown }[] = [
++      'appearance',
++      'chat',
++      'input',
++      'notifications',
++      'shortcuts',
++      'general',
++      'automations',
++      'tasks',
++      'orchestration',
++      'git',
++      'terminal',
++      'bots',
++      'agents',
++      'accounts',
++      'voice',
++      'computer-use',
++      'mobile',
++      'servers',
++      'orca-account',
++      'session-history',
++      'workspace-cleanup',
++      'artifacts',
++      'privacy',
++      'plugins',
++      'advanced'
++    ].map((id) => ({ id, title: id }))
++
++    const botSections = [
++      { id: 'bot-a', title: 'Alpha', bot: { id: 'a' } },
++      { id: 'bot-b', title: 'Beta', bot: { id: 'b' } }
++    ]
++
++    const copy = {
++      ...settingsZH,
++      mobile: '连接手机',
++      servers: '远程电脑',
++      bots: '常驻助手'
++    } as Parameters<typeof groupStudioSettings>[1]
++
++    const groups = groupStudioSettings([{ sections: [...rawSections, ...botSections] }], copy)
++    expect(groups.map((g) => g.id)).toEqual([
++      'appearance',
++      'workbench',
++      'assistants',
++      'history',
++      'system'
++    ])
++    expect(groups.map((g) => g.title)).toEqual([
++      '外观与动效',
++      '工作台与监工',
++      '助手与远程',
++      '历史与空间',
++      '更新与开源鸣谢'
++    ])
++    const assistantGroup = groups.find((g) => g.id === 'assistants')!
++    expect(assistantGroup.sections.some((s) => s.id === 'bots')).toBe(true)
++    expect(assistantGroup.sections.filter((s) => Boolean(s.bot)).map((s) => s.id)).toEqual([
++      'bot-a',
++      'bot-b'
++    ])
++  })
++
++  it('classifies view_image and read_file on images as picture events with human-friendly progress labels', () => {
++    expect(isImageFilePath('shots/login-screenshot.png')).toBe(true)
++    expect(isImageFilePath('assets/hero.WEBP')).toBe(true)
++    expect(isImageFilePath('src/index.ts')).toBe(false)
++
++    const readImageCall = {
++      kind: 'tool-call' as const,
++      callId: 'c1',
++      name: 'read_file',
++      state: 'running' as const,
++      input: { Path: '/tmp/proj/shots/login-screenshot.png' }
++    } as unknown as Parameters<typeof workEvent>[0]
++
++    const viewImageCall = {
++      kind: 'tool-call' as const,
++      callId: 'c2',
++      name: 'view_image',
++      state: 'running' as const,
++      input: { image_path: '/tmp/proj/assets/hero.webp' }
++    } as unknown as Parameters<typeof workEvent>[0]
++
++    expect(workEvent(readImageCall, 'item-1', 100)?.action).toBe('picture')
++    expect(workEvent(viewImageCall, 'item-2', 101)?.action).toBe('picture')
++
++    const rows: AgentJournalRenderItem[] = [
++      {
++        itemId: 'turn-1',
++        observedAt: 100,
++        body: { kind: 'turn', state: 'running' }
++      } as unknown as AgentJournalRenderItem,
++      {
++        itemId: 'item-1',
++        observedAt: 101,
++        turnScope: { turnItemId: 'turn-1' },
++        body: readImageCall
++      } as unknown as AgentJournalRenderItem
++    ]
++    const work = projectWork('/tmp/proj', rows, {
++      working: true,
++      waiting: false,
++      canStop: true,
++      error: false
++    })
++    expect(work.step?.media).toBe('image')
++    expect(work.step?.paths).toEqual(['shots/login-screenshot.png'])
++
++    const copy = { watch: watchZH, waiting: '需要你确认', working: '正在处理…' }
++    expect(liveLabel(copy, work)).toBe('正在查看截图 login-screenshot.png')
++
++    const heroView = {
++      action: 'picture',
++      outcome: 'running',
++      path: 'assets/hero.webp',
++      images: ['assets/hero.webp'],
++      query: '',
++      command: '',
++      name: 'view_image',
++      lines: [],
++      plan: []
++    } as unknown as Parameters<typeof actionLabel>[1]
++    expect(actionLabel(watchZH, heroView)).toBe('正在查看图片 hero.webp')
++  })
++
++  it('renders FollowPage notice strip without a duplicate second border-b', () => {
++    const step = {
++      id: 'step-2',
++      event: { id: 'ev-2', at: 1, action: 'read' as const, outcome: 'completed' as const },
++      item: {
++        itemId: 'ev-2',
++        observedAt: 1,
++        body: {
++          kind: 'tool-call' as const,
++          callId: 'tc-2',
++          name: 'read_file',
++          state: 'completed' as const,
++          input: { path: 'notes.md' },
++          output: { head: 'hello world', byteLength: 11, truncated: false }
++        }
++      }
++    } as unknown as Parameters<typeof FollowPage>[0]['steps'][number]
++
++    const { container } = render(
++      <FollowPage
++        root="/tmp/demo"
++        pose="read"
++        steps={[step]}
++        index={0}
++        settled={true}
++        visible={true}
++        frozen={false}
++        concise={false}
++      />
++    )
++    const borderB = container.querySelectorAll('.border-b')
++    expect(borderB.length).toBe(1)
 +  })
 +})
 diff --git a/src/renderer/src/studio/version-read.test.ts b/src/renderer/src/studio/version-read.test.ts

@@ -54,6 +54,8 @@ export type WorkStep = {
   id:string
   paths:string[]
   action:'read'|'write'|'tool'
+  /** Set when inspecting an image original so the canvas can apply scan styling. */
+  media?:'image'
   desk?:'looking'|'placing'
   failed:boolean
   at?:number

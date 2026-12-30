@@ -51,6 +51,7 @@ export function treeWalk(send: (data: object) => void) {
   let current: AbortController | undefined
   let surface: HTMLElement | undefined
   let clear: (() => void) | undefined
+  let scannedCard: HTMLElement | undefined
   const priorScroll = new Map<HTMLElement, number>()
   let token = ''
   let align:(()=>void)|undefined
@@ -66,9 +67,16 @@ export function treeWalk(send: (data: object) => void) {
     } else if(paper.getSnapshot()?.token===token)align?.()
   }
   let aim='',folderAim=false
+  function clearScanCard() {
+    if (!scannedCard) return
+    delete scannedCard.dataset.work
+    delete scannedCard.dataset.workMedia
+    scannedCard = undefined
+  }
   function lift() {
     clear?.()
     clear = undefined
+    clearScanCard()
     surface?.remove()
     surface = undefined
   }
@@ -258,6 +266,38 @@ export function treeWalk(send: (data: object) => void) {
       endRoute()
       if (row.dir) {
         paper.set(null)
+        return finish(false)
+      }
+      if (/\.(?:png|jpe?g|webp|gif|avif|bmp|heic|heif)$/i.test(path)) {
+        const frame = document.querySelector<HTMLIFrameElement>('iframe.nv-sp-frame')
+        const doc = frame?.contentDocument
+        const card = doc?.querySelector<HTMLElement>(
+          `article.sticker[data-source-path="${CSS.escape(path)}"]:not(.morph-out)`
+        )
+        if (card && frame && (!card.dataset.sourceId || card.dataset.sourceId === fileId)) {
+          if (!doc?.querySelector('.sticker.dragging')) {
+            card.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+          }
+          const cardBox = card.getBoundingClientRect()
+          const frameBox = frame.getBoundingClientRect()
+          if (cardBox.width > 0 && cardBox.height > 0) {
+            clearScanCard()
+            card.dataset.work = 'read'
+            card.dataset.workMedia = 'image'
+            scannedCard = card
+            contactPose('search')
+            const travel = point(
+              {
+                x: frameBox.left + cardBox.left + cardBox.width / 2,
+                y: frameBox.top + cardBox.top + cardBox.height / 2
+              },
+              undefined,
+              still
+            )
+            await wait(travel)
+            if (valid() && surface) surface.dataset.resting = 'true'
+          }
+        }
         return finish(false)
       }
       if (!isTextEditableKind(classifyWorkspaceFile(path)) || !(request.edit || request.read))

@@ -91,6 +91,16 @@ export const workLightCSS = `
 :is(.sticker,.nv-stree-row,.nv-sp-focus-panel):is([data-work="read"],[data-work="tool"]) {
   box-shadow:inset 0 0 0 1px var(--nv-rim),0 0 10px var(--nv-light),var(--nv-ambient);
 }
+.sticker[data-work-media="image"]:is([data-work="read"],[data-work="seen"],[data-work-spot="eye"]) {
+  position:relative;
+  box-shadow:inset 0 0 0 1.5px var(--nv-accent),0 0 16px var(--nv-light),var(--nv-ambient);
+}
+.sticker[data-work-media="image"]:is([data-work="read"],[data-work="seen"],[data-work-spot="eye"])::before {
+  content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:44;
+  background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--nv-accent) 26%,transparent) 48%,color-mix(in srgb,var(--nv-accent) 52%,transparent) 50%,color-mix(in srgb,var(--nv-accent) 22%,transparent) 53%,transparent 100%);
+  background-size:100% 200%;
+  animation:nv-image-scan var(--nv-dur-beam) var(--nv-ease-standard) infinite;
+}
 :is(.sticker,.nv-stree-row,.nv-sp-focus-panel):is([data-work="write"],[data-hand],.ai-beam) {
   box-shadow:0 0 0 1px var(--nv-rim),0 0 18px 2px var(--nv-light),var(--nv-ambient);
 }
@@ -115,9 +125,17 @@ export const workLightCSS = `
   to {box-shadow:var(--nv-ambient);}
 }
 @keyframes nv-swarm-beam { to { --nv-beam-angle:360deg; } }
+@keyframes nv-image-scan {
+  0% { background-position:0% -100%; opacity:.55; }
+  50% { opacity:1; }
+  100% { background-position:0% 200%; opacity:.55; }
+}
 @media (prefers-reduced-motion:reduce) {
   #stage-wrap:has(#spoke [data-work-spot="eye"])::after {animation:none;}
   :is(.sticker,.nv-stree-row,.nv-sp-focus-panel):is([data-work="saved"],[data-work="seen"]) {animation:none;}
+  .sticker[data-work-media="image"]:is([data-work="read"],[data-work="seen"],[data-work-spot="eye"])::before {
+    animation:none; background:color-mix(in srgb,var(--nv-accent) 12%,transparent);
+  }
   :is(.sticker,.nv-stree-row,.nv-sp-focus-panel):is([data-work="write"],[data-hand],.ai-beam)::after {
     animation:none; background:var(--nv-accent);
   }

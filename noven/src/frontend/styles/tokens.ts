@@ -59,10 +59,7 @@ export const THEME_CARD_TOKENS = `:root {
 
 export const TOKENS_CSS = `
 ${workLightCSS}
-:root { --nv-on-accent: var(--nv-ink); }
-@supports (color: contrast-color(white)) {
-  body { --nv-on-accent: contrast-color(var(--nv-accent)); }
-}
+:root { --nv-on-accent: #fff; --nv-create-fill: var(--nv-accent); --nv-create-ink: var(--nv-on-accent); --nv-folder-ink: var(--nv-accent); }
 @font-face { font-family: 'Source Han Sans SC'; src: url('${asset('source-han-sans-650.woff2')}') format('woff2'); font-weight: 650; font-style: normal; font-display: swap; }
 @font-face { font-family: 'LXGW WenKai Quote'; src: url('${asset('wenkai-quote.woff2')}') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 :root { ${SHADOWS} ${SPACING} ${LIGHT_SURFACE} ${LIGHT_SCENE_PAPERS} ${FONT_SANS} --nv-font-display: "Source Han Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; --nv-font-quote: "LXGW WenKai Quote", "LXGW WenKai", "Kaiti SC", serif; --nv-font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", "NSimSun", Georgia, "Times New Roman", serif; --nv-serif: var(--nv-font-serif); --nv-font-kai: "LXGW WenKai", "Kaiti SC", "STKaiti", "BiauKai", "KaiTi", "FangSong", serif; --nv-font-reading: var(--nv-font-sans); --nv-reading-size: 15px; --nv-reading-leading: 1.74; --nv-reading-tracking: 0.01em; --nv-radius: 12px; --nv-radius-xl: 18px; --nv-shadow-sticker: 0 1px 2px color-mix(in srgb, var(--nv-primary-text) 3%, transparent), 0 8px 22px color-mix(in srgb, var(--nv-primary-text) 4%, transparent); --nv-shadow-lift: 0 14px 36px color-mix(in srgb, var(--nv-primary-text) 13%, transparent), 0 24px 52px color-mix(in srgb, var(--nv-primary-text) 9%, transparent); --nv-shadow-pill: 0 2px 10px color-mix(in srgb, var(--nv-primary-text) 7%, transparent), 0 1px 2px color-mix(in srgb, var(--nv-primary-text) 4%, transparent); --nv-measure-read: 800px; --nv-viewport-h: clamp(320px, 54vh, 560px); ${SIGNALS} --nv-danger-soft: color-mix(in srgb, var(--nv-danger) 10%, transparent); --nv-danger-line: color-mix(in srgb, var(--nv-danger) 40%, transparent);  --nv-warn-soft: color-mix(in srgb, var(--nv-warn) 14%, transparent); --nv-studio: var(--nv-accent-deep); --nv-studio-soft: color-mix(in srgb, var(--nv-accent) 10%, var(--nv-surface)); --nv-studio-tint: color-mix(in srgb, var(--nv-accent) 18%, transparent); --nv-studio-line: color-mix(in srgb, var(--nv-accent) 34%, var(--nv-divider)); ${MOTION_TOKENS} --nv-frame-mode-duration: var(--nv-dur-scene); --nv-frame-mode-easing: var(--nv-ease-out); }
@@ -106,15 +103,23 @@ html[data-noven-size="md"] { --nv-reading-size: 15px; }
 html[data-noven-size="lg"] { --nv-reading-size: 16.5px; }
 html[data-noven-shell] { --dsw-font-markdown-base: 400 var(--nv-reading-size) / var(--nv-reading-leading) var(--nv-font-reading); }
 html[data-noven-shell] [data-conversation-root] [class*="markdown"], html[data-noven-shell] .nv-doc p { font-family: var(--nv-font-reading); font-size: var(--nv-reading-size); line-height: var(--nv-reading-leading); letter-spacing: var(--nv-reading-tracking); }
-body[data-ds-dark-theme] { color-scheme: dark; ${DARK_SCENE_PAPERS} --nv-canvas: var(--dsw-alias-bg-layer-2); --nv-desk: var(--dsw-alias-bg-base); --nv-pane: var(--dsw-alias-bg-layer-2); --nv-surface: var(--dsw-alias-bg-layer-1); --nv-divider: var(--dsw-alias-border-l1); --nv-tree-line: color-mix(in srgb, var(--nv-secondary-text) 52%, var(--nv-surface)); --nv-primary-text: var(--dsw-alias-label-primary); --nv-secondary-text: var(--dsw-alias-label-secondary); --nv-hover: var(--dsw-alias-interactive-bg-hover); --nv-inverse-surface: var(--dsw-alias-brand-primary); --nv-inverse-text: var(--dsw-alias-label-primary-foreground); --nv-accent: color-mix(in srgb, var(--nv-custom-accent) 82%, white); --nv-accent-deep: var(--nv-accent); --nv-accent-soft: color-mix(in srgb, var(--nv-accent) 15%, var(--nv-surface)); --nv-select: var(--nv-accent); --nv-danger: var(--dsw-alias-state-error-primary); --nv-danger-soft: color-mix(in srgb, var(--nv-danger) 16%, transparent); --nv-danger-line: color-mix(in srgb, var(--nv-danger) 48%, transparent); --nv-warn: var(--dsw-alias-state-warn-secondary); --nv-warn-soft: color-mix(in srgb, var(--nv-warn) 18%, transparent); --dsw-alias-state-business-primary: var(--nv-accent) !important; --dsw-alias-state-business-tertiary: var(--nv-accent-soft) !important; --dsw-alias-button-info-fill: var(--nv-accent) !important; --dsw-alias-button-info-hover: color-mix(in srgb, var(--nv-accent) 85%, white) !important; --dsw-alias-link: var(--nv-accent) !important; --dsw-specific-sidebar-nav-item-active-accent: var(--nv-accent-soft) !important; --dsw-specific-bubble: var(--nv-accent-soft) !important; --dsw-specific-bubble-highlight: color-mix(in srgb, var(--nv-accent) 28%, transparent) !important; --dsw-specific-menu: var(--nv-surface) !important; --dsw-menu-surface-fill: var(--nv-surface) !important; --dsw-menu-backdrop-filter: none !important; }
+body[data-ds-dark-theme] { color-scheme: dark; ${DARK_SCENE_PAPERS} --nv-canvas: var(--dsw-alias-bg-layer-2); --nv-desk: var(--dsw-alias-bg-base); --nv-pane: var(--dsw-alias-bg-layer-2); --nv-surface: var(--dsw-alias-bg-layer-1); --nv-divider: var(--dsw-alias-border-l1); --nv-tree-line: color-mix(in srgb, var(--nv-secondary-text) 52%, var(--nv-surface)); --nv-primary-text: var(--dsw-alias-label-primary); --nv-secondary-text: var(--dsw-alias-label-secondary); --nv-hover: var(--dsw-alias-interactive-bg-hover); --nv-inverse-surface: var(--dsw-alias-brand-primary); --nv-inverse-text: var(--dsw-alias-label-primary-foreground); --nv-accent: color-mix(in srgb, var(--nv-custom-accent) 82%, white); --nv-accent-deep: var(--nv-accent); --nv-accent-soft: color-mix(in srgb, var(--nv-accent) 15%, var(--nv-surface)); --nv-on-accent: #fff; --nv-create-fill: var(--nv-accent); --nv-create-ink: var(--nv-on-accent); --nv-folder-ink: var(--nv-accent); --nv-select: var(--nv-accent); --nv-danger: var(--dsw-alias-state-error-primary); --nv-danger-soft: color-mix(in srgb, var(--nv-danger) 16%, transparent); --nv-danger-line: color-mix(in srgb, var(--nv-danger) 48%, transparent); --nv-warn: var(--dsw-alias-state-warn-secondary); --nv-warn-soft: color-mix(in srgb, var(--nv-warn) 18%, transparent); --dsw-alias-state-business-primary: var(--nv-accent) !important; --dsw-alias-state-business-tertiary: var(--nv-accent-soft) !important; --dsw-alias-button-info-fill: var(--nv-accent) !important; --dsw-alias-button-info-hover: color-mix(in srgb, var(--nv-accent) 85%, white) !important; --dsw-alias-link: var(--nv-accent) !important; --dsw-specific-sidebar-nav-item-active-accent: var(--nv-accent-soft) !important; --dsw-specific-bubble: var(--nv-accent-soft) !important; --dsw-specific-bubble-highlight: color-mix(in srgb, var(--nv-accent) 28%, transparent) !important; --dsw-specific-menu: var(--nv-surface) !important; --dsw-menu-surface-fill: var(--nv-surface) !important; --dsw-menu-backdrop-filter: none !important; }
 /* Only interface paints change. Applying a filter on a pane would alter the work inside it. */
-html[data-noven-soften] body,
-html[data-noven-soften][data-noven-accent="custom"] body[data-ds-dark-theme] {
- --nv-accent:color-mix(in srgb,var(--nv-custom-accent) 68%,#71889d);
+html[data-noven-soften] body:not([data-ds-dark-theme]) {
+ --nv-accent:color-mix(in srgb,var(--nv-custom-accent) 68%,var(--nv-secondary-text));
  --nv-accent-deep:var(--nv-accent);
  --nv-accent-soft:color-mix(in srgb,var(--nv-accent) 9%,var(--nv-surface));
  --nv-accent-ink:var(--nv-primary-text);
- --nv-on-accent:white;
+ --nv-on-accent:#fff;
+ --nv-light-glow:.42;
+}
+html[data-noven-soften] body[data-ds-dark-theme],
+html[data-noven-soften][data-noven-accent="custom"] body[data-ds-dark-theme] {
+ --nv-accent:color-mix(in srgb,var(--nv-custom-accent) 64%,var(--nv-surface));
+ --nv-accent-deep:var(--nv-accent);
+ --nv-accent-soft:color-mix(in srgb,var(--nv-accent) 14%,var(--nv-surface));
+ --nv-accent-ink:var(--nv-primary-text);
+ --nv-on-accent:#fff;
  --nv-light-glow:.42;
 }
 [data-step-process-icon] { color: var(--nv-accent-deep) !important; }

@@ -28,7 +28,12 @@ export function useLiveWorkspace(iframeRef: RefObject<HTMLIFrameElement>, root: 
     let alive = true
     const ac = new AbortController()
 
-    const requestIframeCapture = (requestId: string, stickerId?: string, path?: string): Promise<Record<string, unknown>> => {
+    const requestIframeCapture = (
+      requestId: string,
+      stickerId?: string,
+      path?: string,
+      region?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+    ): Promise<Record<string, unknown>> => {
       return new Promise((resolveCap) => {
         const win = iframeRef.current?.contentWindow
         if (!win || !exposedSurface(iframeRef.current) || document.hidden) {
@@ -52,7 +57,10 @@ export function useLiveWorkspace(iframeRef: RefObject<HTMLIFrameElement>, root: 
         }
         ac.signal.addEventListener('abort', cancel, { once: true })
         window.addEventListener('message', onMsg)
-        win.postMessage({ type: 'NOVEN_SPATIAL_CAPTURE_LIVE', requestId, stickerId, path }, window.location.origin)
+        win.postMessage(
+          { type: 'NOVEN_SPATIAL_CAPTURE_LIVE', requestId, stickerId, path, ...(region && { region }) },
+          window.location.origin
+        )
       })
     }
 
@@ -102,7 +110,7 @@ export function useLiveWorkspace(iframeRef: RefObject<HTMLIFrameElement>, root: 
               )
             } else if (ev.kind === 'capture' && sessionId) {
               if (document.hidden || !exposedSurface(iframeRef.current)) continue
-              const payload = await requestIframeCapture(ev.requestId, ev.stickerId, ev.path)
+              const payload = await requestIframeCapture(ev.requestId, ev.stickerId, ev.path, ev.region)
               if (!alive) return
               await fetch('api/noven-spatial/capture-reply', {
                 method: 'POST',
