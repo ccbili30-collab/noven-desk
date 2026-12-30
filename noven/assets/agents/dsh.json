@@ -1,0 +1,20 @@
+{
+  "id": "dsh",
+  "title": "DSH",
+  "workspaceTools": "stdio",
+  "args": [
+    "--profile",
+    "headless",
+    "--patch",
+    "@assets/dsh.yml",
+    "-"
+  ],
+  "env": [
+    "DSH_HOME",
+    "DEEPSEEK_API_KEY",
+    "DEEPSEEK_BASE_URL"
+  ],
+  "variables": {
+    "DSH_PERMISSION_MODE": "read-only"
+  }
+}

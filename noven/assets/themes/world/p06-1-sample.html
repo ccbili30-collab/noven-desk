@@ -1,0 +1,14 @@
+<style>
+.terrain{background:var(--well);border-radius:7rem;isolation:isolate}
+.terrain .pic>img{object-position:center 43%;object-fit:cover}
+.terrain .pic>img[data-placeholder]{filter:grayscale(.76);opacity:.33}
+.terrain .region{font-size:9rem;line-height:1.65;color:var(--t1);position:absolute;transform:translateX(-50%);text-align:center;min-width:15%;padding:4rem 7rem;border-radius:6rem;background:color-mix(in srgb,var(--sf) 81%,transparent)}
+.region>span{display:block}
+.region b{font-size:10rem}
+.region small{margin-right:4rem;font-size:8rem}
+.region .tag{color:var(--mint-d);background:var(--mint-s)}
+html[data-author] .terrain{min-height:204px}
+html[data-author] .region{font-size:12px;max-width:30%;padding:6px}
+html[data-author] .region b{display:block;font-size:14px}
+@media(max-width:690px){.region b{display:block}.region small{display:none}html[data-author] .region small{display:block}.region .tag{display:none}html[data-author] .region .tag{display:block}}
+</style><div class="rel terrain" data-map=""><div class="pic" data-media="image" role="button" tabindex="0" aria-label="图片 1"><img alt="" src="{{ART:sky-terraces.webp}}"></div><div class="region" data-move="" style="left:19%;top:8%">云端 · <b data-field="location0" data-placeholder="地区名称" aria-label="地区名称" contenteditable="plaintext-only">白塔浮空层</b><div><small data-field="elevation0" data-placeholder="海拔" aria-label="海拔" contenteditable="plaintext-only">+1200 米</small><span data-field="climate0" data-placeholder="气候" aria-label="气候" contenteditable="plaintext-only" class="tag">恒温星辉</span></div></div><div class="region" data-move="" style="left:51%;top:4%">地表 · <b data-field="location1" data-placeholder="地区名称" aria-label="地区名称" contenteditable="plaintext-only">星海学园都市</b><div><small data-field="elevation1" data-placeholder="海拔" aria-label="海拔" contenteditable="plaintext-only">海平面</small><span data-field="climate1" data-placeholder="气候" aria-label="气候" contenteditable="plaintext-only" class="tag">季风常雨</span></div></div><div class="region" data-move="" style="left:83%;top:18%">深渊 · <b data-field="location2" data-placeholder="地区名称" aria-label="地区名称" contenteditable="plaintext-only">旧城沉没废墟</b><div><small data-field="elevation2" data-placeholder="海拔" aria-label="海拔" contenteditable="plaintext-only">−300 米</small><span data-field="climate2" data-placeholder="气候" aria-label="气候" contenteditable="plaintext-only" class="tag">灰雾辐射</span></div></div></div>

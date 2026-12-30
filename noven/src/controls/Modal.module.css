@@ -1,0 +1,39 @@
+/* A single scrollable middle. Padding is included in the actual viewport limit. */
+.root {
+  position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+  padding:max(16px,var(--nv-frame-top-clearance,16px)) 16px; pointer-events:auto;
+}
+.mask { position:absolute; inset:0; backdrop-filter:var(--dsw-mask-blur); background:var(--dsw-alias-bg-mask-1); }
+.dialog {
+  position:relative; z-index:1; display:flex; flex-direction:column; min-height:0;
+  width:min(380px,100%); max-width:100%; max-height:100%; overflow:hidden; border:0;
+  border-radius:var(--dsw-radius-panel); background:var(--nv-surface); color:var(--nv-primary-text);
+  box-shadow:var(--dsw-elevation-prominent);
+}
+.dialog:focus { outline:none; }
+.content { display:flex; flex-direction:column; width:100%; min-height:0; }
+.header {
+  display:flex; align-items:center; justify-content:space-between; flex:none; height:var(--nv-modal-heading);
+  gap:8px; padding-inline:20px 16px;
+}
+.title { margin:0; font:600 16px/24px var(--nv-font-sans); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.close {
+  flex:none; display:inline-flex; align-items:center; justify-content:center;
+  width:var(--nv-hit-tool); height:var(--nv-hit-tool); border:none;
+  border-radius:var(--nv-corner-tool); background:transparent; cursor:pointer; color:var(--nv-secondary-text);
+}
+.close:hover { background:var(--nv-hover); color:var(--nv-primary-text); }
+.description { margin:0; padding-bottom:12px; font-size:14px; line-height:22px; overflow-wrap:anywhere; user-select:text; }
+.description:last-child { padding-bottom:0; }
+.body {
+  flex:1 1 auto; display:flex; flex-direction:column; min-width:0; min-height:0; padding:4px 20px 12px;
+  overflow:auto; overscroll-behavior:contain; scroll-padding-block:8px;
+}
+.body > * { flex-shrink:0; }
+.content:last-child .body { padding-bottom:20px; }
+.footer {
+  display:flex; flex:none; align-items:center; justify-content:flex-end; gap:8px;
+  padding:0 20px; min-height:var(--nv-action-row);
+}
+.footer button { height:var(--nv-hit-main); min-width:64px; }
+.footer button:last-child { min-width:80px; }

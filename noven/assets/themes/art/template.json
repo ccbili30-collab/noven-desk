@@ -1,0 +1,204 @@
+{
+  "id": "art",
+  "version": 2,
+  "order": 3,
+  "cover": "cover.svg",
+  "label": "spatial.hall.presetArt",
+  "sections": [
+    [
+      {
+        "file": "p13-1.html",
+        "name": "spatial.preset.mod.p13c1",
+        "col": 0,
+        "row": 0,
+        "w": 8,
+        "h": 4,
+        "icon": "brush",
+        "size": [
+          562,
+          247
+        ]
+      },
+      {
+        "file": "p13-2.html",
+        "name": "spatial.preset.mod.p13c2",
+        "col": 0,
+        "row": 4,
+        "w": 8,
+        "h": 2,
+        "icon": "brush",
+        "size": [
+          562,
+          87
+        ]
+      },
+      {
+        "file": "p13-3.html",
+        "name": "spatial.preset.mod.p13c3",
+        "col": 8,
+        "row": 0,
+        "w": 4,
+        "h": 2,
+        "icon": "brush",
+        "size": [
+          222,
+          112
+        ]
+      },
+      {
+        "file": "p13-4.html",
+        "name": "spatial.preset.mod.p13c4",
+        "col": 8,
+        "row": 2,
+        "w": 4,
+        "h": 2,
+        "icon": "brush",
+        "size": [
+          222,
+          110
+        ]
+      },
+      {
+        "file": "p13-5.html",
+        "name": "spatial.preset.mod.p13c5",
+        "col": 8,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "brush",
+        "size": [
+          222,
+          56
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p14-1.html",
+        "name": "spatial.preset.mod.p14c1",
+        "col": 0,
+        "row": 0,
+        "w": 6,
+        "h": 6,
+        "icon": "bulb",
+        "size": [
+          392,
+          390
+        ]
+      },
+      {
+        "file": "p14-2.html",
+        "name": "spatial.preset.mod.p14c2",
+        "col": 6,
+        "row": 0,
+        "w": 6,
+        "h": 4,
+        "icon": "bulb",
+        "size": [
+          392,
+          222
+        ]
+      },
+      {
+        "file": "p14-3.html",
+        "name": "spatial.preset.mod.p14c3",
+        "col": 6,
+        "row": 4,
+        "w": 6,
+        "h": 2,
+        "icon": "bulb",
+        "size": [
+          392,
+          112
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p15-1.html",
+        "name": "spatial.preset.mod.p15c1",
+        "col": 0,
+        "row": 0,
+        "w": 12,
+        "h": 4,
+        "icon": "play",
+        "size": [
+          816,
+          228
+        ]
+      },
+      {
+        "file": "p15-2.html",
+        "name": "spatial.preset.mod.p15c2",
+        "col": 0,
+        "row": 4,
+        "w": 6,
+        "h": 2,
+        "icon": "play",
+        "size": [
+          394,
+          106
+        ]
+      },
+      {
+        "file": "p15-3.html",
+        "name": "spatial.preset.mod.p15c3",
+        "col": 6,
+        "row": 4,
+        "w": 6,
+        "h": 2,
+        "icon": "play",
+        "size": [
+          390,
+          106
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p16-1.html",
+        "name": "spatial.preset.mod.p16c1",
+        "col": 0,
+        "row": 0,
+        "w": 5,
+        "h": 6,
+        "icon": "photo",
+        "size": [
+          325,
+          390
+        ]
+      },
+      {
+        "file": "p16-2.html",
+        "name": "spatial.preset.mod.p16c2",
+        "col": 5,
+        "row": 0,
+        "w": 7,
+        "h": 4,
+        "icon": "photo",
+        "size": [
+          459,
+          249
+        ]
+      },
+      {
+        "file": "p16-3.html",
+        "name": "spatial.preset.mod.p16c3",
+        "col": 5,
+        "row": 4,
+        "w": 7,
+        "h": 2,
+        "icon": "photo",
+        "size": [
+          459,
+          85
+        ]
+      }
+    ]
+  ],
+  "example": "星海之夜 · 概念主视觉插画",
+  "header": {
+    "tall": false,
+    "page": 13
+  }
+}

@@ -1,0 +1,7 @@
+# Bilingual-pair consistency record for README.md (文档/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write noven/assets/fonts/README.md
+/bundled-fonts:
+  en: 11428a0868a231e0
+  zh: f53181e35c7a22ef

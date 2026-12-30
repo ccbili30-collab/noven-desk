@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (文档/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write noven/README.md
+/standalone-noven:
+  en: 67edcc40d26f28ad
+  zh: afe4eb5c6a4a44e5
+/standalone-noven/open-the-app:
+  en: 9aabac79b32feaf5
+  zh: be0cf4bf4b787fba
+/standalone-noven/organize-files-and-the-desk:
+  en: 8be06e7005aeb07e
+  zh: 92ff7680b28166f9
+/standalone-noven/develop-noven-in-noven:
+  en: 6094094c2b3ab5a4
+  zh: 0edbd223f9488b78
+/standalone-noven/develop-noven-in-noven/develop-and-recover-changes-across-files:
+  en: 2fe7b80f35bde833
+  zh: 269e91481a887731
+/standalone-noven/find-your-work-and-conversations:
+  en: 1d4fabe444f16a21
+  zh: f44025408b5c8a09
+/standalone-noven/connect-an-assistant:
+  en: 740a8795493c41c4
+  zh: 43640d045acc1b21
+/standalone-noven/check-the-interface:
+  en: 5768b002793000b0
+  zh: 113b4393ae014032
+/standalone-noven/source-layout:
+  en: 95df4006d0790eb5
+  zh: 3b4c1907e39b5dbb

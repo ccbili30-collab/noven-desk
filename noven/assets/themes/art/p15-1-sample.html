@@ -1,0 +1,21 @@
+<style>
+.compare{overflow:hidden;--split:50%;border-radius:6rem;background:var(--well);isolation:isolate}
+.compare .pic{position:absolute;inset:0;border-radius:0;background-color:var(--well)}
+.compare .pic:first-child{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.compare .pic:nth-child(2){clip-path:inset(0 0 0 var(--split))}
+.compare .pic img[data-art]{object-fit:cover;transform:scale(1.17)}
+.compare .pic svg{position:absolute;top:50%;left:calc(var(--split) / 2);transform:translate(-50%,-50%);width:22rem;height:22rem;stroke:var(--t3);stroke-width:1.25;fill:none}
+.compare .pic:nth-child(2) svg{left:calc(50% + var(--split) / 2)}
+.compare input{position:absolute;inset:43% 0;opacity:0;height:14%;margin:0;cursor:ew-resize}
+.compare:before{content:'';position:absolute;inset:0 auto 0 var(--split);width:2px;background:var(--sf);box-shadow:var(--nv-shadow-1);pointer-events:none;z-index:1}
+.compare .version{position:absolute;top:9rem;left:9rem;max-width:40%;font-size:8.5rem;background:var(--sf);border-radius:4rem;padding:3rem 6rem}
+.compare .version+.version{left:auto;right:9rem;color:var(--mint-d)}
+.knob{position:absolute;left:var(--split);top:50%;transform:translate(-50%,-50%);padding:4rem 6rem;border-radius:14rem;box-shadow:var(--nv-shadow-2);background:var(--sf);color:var(--t2);pointer-events:none;z-index:2}
+.compare:has(input:focus-visible) .knob{outline:2px solid var(--mint)}
+</style><div class="grid" style="grid-template-rows:1fr auto;gap:5rem"><div class="compare rel" data-split>
+<div class="pic" data-media="image" role="button" tabindex="0" aria-label="左侧版本"><img data-art alt="" src="{{ART:art-15-2-01.webp}}"></div>
+<div class="pic" data-media="image" role="button" tabindex="0" aria-label="右侧版本"><img data-art alt="" src="{{ART:art-15-2-02.webp}}"></div>
+<span class="knob">‹　›</span><input aria-label="版本对照" type="range" min="5" max="95" value="50" data-compare>
+<span class="version" data-field="version0" contenteditable="plaintext-only" data-placeholder="左侧版本" aria-label="左侧版本">V02 · 二分光影</span><span class="version" data-field="version1" contenteditable="plaintext-only" data-placeholder="右侧版本" aria-label="右侧版本">V04 · 氛围定稿</span></div>
+<div class="soft" style="padding:4rem"><span class="tag" contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 1">01 构图草稿</span> <span class="tag" contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 2">02 线稿固有色</span> <span class="tag" contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 3">03 二分光影</span> <span class="tag" contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 4">04 终版细化</span></div>
+</div>

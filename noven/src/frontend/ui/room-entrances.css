@@ -1,0 +1,115 @@
+/* 两个入口保持正方形，按可用宽度切换排列。 */
+.room-squares {
+  --tile: 198px;
+  display: grid;
+  grid-template-columns: var(--tile) var(--tile);
+  gap: 14px;
+}
+@container (max-width: 428px) {
+  .room-squares {
+    --tile: clamp(184px, 32vh, 204px);
+    grid-template-columns: var(--tile);
+    gap: 14px;
+  }
+}
+html[data-window-preview] .room-squares { grid-template-columns: var(--tile); }
+html[data-window-preview] :is(.sq-agent, .nv-start-hint) { display: none; }
+
+.sq-tile {
+  position: relative;
+  width: var(--tile);
+  height: var(--tile);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 14px 15px 14px;
+  border-radius: var(--nv-radius-lg);
+  text-align: left;
+  font: inherit;
+}
+.sq-tile:focus-visible { outline: 2px solid var(--nv-accent); outline-offset: 3px; }
+
+.sq-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.sq-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 9px;
+}
+.sq-arrow {
+  width: 20px; height: 20px; display: grid; place-items: center;
+}
+.sq-arrow svg { width:var(--nv-icon); height:var(--nv-icon); }
+
+/* ── 左方卡：新建项目（3D 内推房门） ── */
+.nv-split-source .sq-create {
+  background:transparent; color:var(--nv-create-ink,var(--nv-on-accent));
+  border:1px solid transparent;
+}
+.sq-label { font:var(--nv-entry-label); line-height:inherit; }
+.sq-tile .sq-label {font:600 16px/1.4 var(--nv-font-sans);}
+.nv-water-light {position:absolute;pointer-events:none;}
+.door-floor {
+  position: absolute; left: 4px; right: 4px; bottom: 14px; height: 1.5px;
+  background: color-mix(in srgb,currentColor 26%,transparent);
+}
+.door-spill { position:absolute; top:calc(100% - 14px); left:calc(50% - 37px); overflow:visible; filter:blur(.65px); z-index:2; }
+.door-portal {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+  width: 76px; height: 92px;
+  border-radius: 9px 9px 0 0;
+  border: 1.75px solid color-mix(in srgb,currentColor 78%,transparent);
+  border-bottom-width: 0;
+  background: var(--nv-surface);
+  box-shadow: inset 0 4px 12px color-mix(in srgb,var(--nv-accent-deep) 14%,transparent);
+  isolation:isolate;
+}
+.door-interior { position: absolute; inset: 0; border-radius: 7px 7px 0 0; overflow: hidden; }
+.door-room-svg { display:block; width:100%; height:100%; }
+.door-interior::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,color-mix(in srgb,currentColor 23%,transparent),transparent 92%); opacity:var(--shade); }
+.door-leaf {
+  position: absolute; inset: 0; border-radius: 7px 7px 0 0;
+  transform-origin:left 48%; transform:perspective(310px) rotateY(var(--angle,12deg));
+  backface-visibility:hidden;
+  background:linear-gradient(55deg,color-mix(in srgb,var(--nv-accent) 90%,var(--nv-surface)),color-mix(in srgb,var(--nv-accent) 45%,var(--nv-surface)));
+  border:1.5px solid currentColor; border-bottom:0;
+  box-shadow:2px 0 5px color-mix(in srgb,currentColor 15%,transparent);
+  display: grid; grid-template-rows: 1fr 0.88fr; gap: 6px; padding: 9px 9px 8px;
+}
+.door-leaf::after { content:""; position:absolute; top:2px; right:-2px; bottom:0; width:2px; background:currentColor; opacity:var(--edge); border-radius:0 5px 0 0; }
+.door-panel { border-radius: 4px; border: 1.25px solid color-mix(in srgb,currentColor 30%,transparent); background: color-mix(in srgb,var(--nv-surface) 21%,transparent); }
+.door-knob { position: absolute; right: 6px; top: 54%; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.85; }
+
+/* ── 右方卡：配置智能体（边几蘑菇台灯，与左卡严格同高地平线 bottom:14px） ── */
+.sq-agent {
+  background:linear-gradient(204deg,var(--nv-surface) 56%,var(--nv-pane));
+  color:var(--nv-primary-text);
+  border:1px solid var(--nv-divider);
+  box-shadow:var(--nv-shadow-sticker);
+}
+.sq-agent .sq-arrow { color:var(--nv-primary-text); }
+.corner-svg {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  width: 100%; height: 100%;
+  display: block; overflow: hidden;
+}
+
+.lamp-light { opacity:var(--power,0); }
+.lamp-light path { filter:blur(5px); }
+.table-lamp-shade {
+  fill:color-mix(in srgb,var(--nv-accent-soft) var(--lit,0%),var(--nv-pane));
+  stroke:color-mix(in srgb,var(--nv-accent-deep) var(--lit,0%),var(--nv-primary-text));
+}
+.sq-agent [data-tip] { fill:color-mix(in srgb,var(--nv-accent) var(--lit,0%),var(--nv-secondary-text)); }
+
+.sq-create[data-ready] {outline:3px solid var(--nv-accent-ink); outline-offset:3px; transform:scale(1.03);}

@@ -1,0 +1,12 @@
+<style>.pic{background-color:var(--well);background-image:radial-gradient(var(--line) .8px,transparent .8px);background-size:10rem 10rem}
+.pic .figure{max-height:100%;width:100%;height:90%;opacity:.72}
+.pic:has(img) .stage-hint{display:none}
+.stage-hint{position:absolute;left:46%;top:51%;transform:translateX(-50%);color:var(--t2);font-size:10rem}
+.battle{bottom:7rem;left:7rem;display:flex;gap:5rem}
+.battle .tag{padding:3rem 6rem}
+.pic:has(img)+.battle{inset:auto 0 0;align-items:center;background:linear-gradient(transparent,var(--nv-inverse-surface));padding:10rem 7rem 7rem;border-radius:0 0 5rem 5rem}
+.pic:has(img)+.battle .tag{background:color-mix(in srgb,var(--sf) 15%,transparent);color:var(--sf)}
+html:not([data-author]) .pic:has(img) img{object-position:center 18%}
+</style>
+<div class="rel" data-canvas=""><div class="pic" data-media="image" role="button" tabindex="0" aria-label="图片 1"><img alt="" src="{{ART:art-09-2-01.webp}}"></div><div class="abs battle"><span data-field="spec0" data-placeholder="参数" aria-label="参数" contenteditable="plaintext-only" class="tag">冷却 0.45 秒</span> <span data-field="spec1" data-placeholder="参数" aria-label="参数" contenteditable="plaintext-only" class="tag">连击 4 段</span> <span data-field="spec2" data-placeholder="参数" aria-label="参数" contenteditable="plaintext-only" class="tag">暴击率 22%</span> <span data-field="spec3" data-placeholder="参数" aria-label="参数" contenteditable="plaintext-only" class="tag">演示画面</span></div>
+</div>

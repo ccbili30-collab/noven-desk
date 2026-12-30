@@ -1,0 +1,386 @@
+/* The canvas receives its palette and type from the studio. The article remains the draggable shell. */
+.sticker:has(> .nv-launch), .sticker[data-role="guide"]:not(.has-full-cover) {
+  container: file / size;
+}
+.sticker:has(> .nv-launch) {
+  background: linear-gradient(114deg, var(--sf) 25%, var(--mint-s)), var(--sf);
+}
+.sticker:has(> .nv-launch)::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-radial-gradient(ellipse 68% 122% at 104% 123%, transparent 0 9px, var(--mint-r) 9.5px 10px, transparent 10.5px 13px);
+  mask-image: linear-gradient(140deg, transparent 45%, var(--t1)); opacity: .7;
+}
+.sticker:has(> .nv-launch[data-many]) { background: linear-gradient(135deg, var(--sf) 28%, var(--sf-s)); }
+.sticker:has(> .nv-launch[data-many])::before { opacity: .4; }
+.sticker:has(> .nv-launch):not(.has-full-cover) > .st-body { display: none; }
+.sticker.has-full-cover:has(> .nv-launch) {
+  & > .nv-launch { position:relative; z-index:2; }
+  & .nv-launch-edit, & .nv-launch-info > span { color:var(--nv-photo-paper); }
+  & .nv-launch-state { background:var(--sf); border-radius:var(--nv-radius-md); }
+}
+.sticker:has(> .nv-launch) > .st-head,
+.sticker[data-role="guide"]:not(.has-full-cover) > .st-head {
+  padding: clamp(8px, 8cqh, 20px) clamp(10px, 5cqw, 22px) 0;
+}
+.sticker:has(> .nv-launch) .st-title, .sticker[data-role="guide"]:not(.has-full-cover) .st-title {
+  font: 650 clamp(14px, 5cqw, 18px)/1.35 var(--f-disp);
+}
+/* A single source edit lives beside the name, never in the play/stop row. */
+.sticker:has(> .nv-launch) > .st-head {
+  gap:var(--nv-tool-gap);
+  padding-right:var(--nv-tool-edge);
+}
+.sticker:has(> .nv-launch) .portal-slot:empty {display:none;}
+.sticker:has(> .nv-launch) .st-tw {flex:none;max-width:calc(100% - var(--nv-hit-tool) - var(--nv-tool-gap));}
+.nv-launch {
+  display:flex; flex-direction:column; flex:1; justify-content:flex-end; align-items:stretch;
+  gap:var(--nv-tool-gap); min-height:0;padding:0 clamp(10px, 5cqw, 22px) clamp(8px, 10cqh, 20px);
+}
+.nv-launch-info { display:flex; align-items:center; font:var(--nv-label); color:var(--t2); margin-bottom:auto; }
+.nv-launch-info > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nv-launch-info label { display:flex; min-width:0; position:relative; align-items:center; }
+.nv-launch-info label svg { position:absolute; right:6px; }
+.nv-launch-info select {
+  appearance:none; background:transparent; color:var(--t1); border-radius:var(--nv-corner-tool);
+  font:inherit; padding:0 26px 0 8px; height:var(--nv-hit-tool); border:1px solid var(--nv-divider);
+  max-width:100%; min-width:0; text-overflow:ellipsis; cursor:pointer;
+}
+.nv-launch-info select:hover { background:var(--nv-hover); }
+.nv-launch-info select:focus-visible { outline:2px solid var(--nv-accent-deep); outline-offset:-2px; }
+.nv-launch-row [data-action=runFile] svg,.nv-launch-row [data-action=stopFile] svg {fill:currentColor;}
+.nv-launch-row .nv-action[data-action=stopFile] {background:var(--nv-danger-soft);color:var(--nv-danger);}
+.nv-launch-row .nv-action[data-action=stopFile]:hover:enabled {background:var(--nv-danger);color:var(--nv-surface);}
+.nv-launch-row .nv-launch-state {margin-left:auto; flex-shrink:1; min-width:var(--nv-hit-inline); overflow:hidden;}
+.nv-launch:is([data-state=running],[data-state=succeeded]) .nv-launch-state {color:var(--nv-accent-ink);}
+.nv-launch:is([data-state=failed],[data-state=timeout],[data-state=unknown]) .nv-launch-state {color:var(--nv-danger);}
+.sticker[data-role="guide"]:not(.has-full-cover) .rt-card { background: transparent; }
+.sticker[data-role="guide"]:not(.has-full-cover) .rt-prose {
+  padding: 0 clamp(4px, 3cqw, 14px); font-size: clamp(12px, 4cqw, 14px); line-height: 1.8;
+}
+@container file (height < 124px) or (width < 180px) {
+  .nv-launch {padding:0 8px 6px;gap:2px;}
+  .nv-launch-row .nv-action {--hit:var(--nv-hit-tool);}
+  .sticker:has(> .nv-launch) > .st-head {padding:2px 6px 0;}
+}
+@container file (height < 102px) {
+  .nv-launch {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--nv-tool-gap);}
+  .nv-launch-row {grid-column:1;grid-row:1;}
+  .nv-launch-info {grid-column:2;grid-row:1;min-width:0;margin-bottom:0;}
+  .nv-launch-info > span {overflow:hidden; text-overflow:ellipsis;}
+}
+/* Give the surrounding notes and drawers the same reading rhythm as the actionable files. */
+.rt-note > b { font-weight: inherit; }
+.rt-note > :not(:first-child)::before { content: " · "; }
+.project-files .sticker:not(.has-full-cover, .is-theme-card, .is-card, .is-media-card, .is-web-card):not(:has(.nv-launch)) {
+  container: file / size;
+}
+.project-files .sticker:not(.is-card, .has-full-cover, .is-theme-card, [data-face]):not(:has(.nv-launch)) > .st-head {
+  padding: 0 8px 0 clamp(9px, 5cqw, 22px); height:var(--nv-hit-main); box-sizing:border-box;
+}
+.project-files .sticker:not(.is-card, .has-full-cover, .is-theme-card, [data-face]) .st-title {
+  font: 650 clamp(14px, 5cqw, 18px)/1.35 var(--f-disp);
+}
+.project-files .sticker:not(.is-card, .has-full-cover, .is-theme-card) .st-body:has(.rt-prose) {
+  padding: clamp(3px, 4cqh, 10px) clamp(9px, 5cqw, 22px) clamp(8px, 8cqh, 16px);
+}
+.project-files .sticker:not(.is-card) .rt-card:has(.rt-prose) { background: none; padding: 0; }
+.project-files .sticker:not(.is-card) .rt-card .rt-prose {
+  padding: 0; font: 400 clamp(12px, 4cqw, 14px)/1.75 var(--f-sans); overflow: hidden; max-height: 100%;
+}
+.project-files .rt-note > b { display: block; font-weight: 600; margin-bottom: 4px; color: var(--t1); }
+.project-files .rt-note > b + span::before { content: ""; }
+@container file (width < 285px) {
+  .sticker > .st-head .st-ext { display: none; }
+  /* Keep the item count beside the folder title, including compact widths. */
+  .sticker .st-head:not(:has(.folder-count)) .st-tw { flex: 1; }
+  .project-files .sticker:not(.is-card) .rt-card .rt-note > b { display: none; }
+  .project-files .sticker:not(.is-card) .rt-card .rt-prose { font-size: 12px; line-height: 1.5; }
+}
+@container file (height < 120px) {
+  .project-files .sticker .st-body .rt-card .rt-note > b { display: none; }
+  .project-files .sticker .st-body .rt-card .rt-prose { line-height: 1.5; }
+}
+@container file (height >= 208px) {
+  .project-files .sticker .rt-note > span { display: block; }
+  .project-files .sticker .rt-note > span::before { content: ""; }
+  .project-files .sticker .rt-note > span ~ span { padding-left: 1em; margin-top: 5px; position: relative; }
+  .project-files .sticker .rt-note > span ~ span::before {
+    content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    left: 1px; top: .72em; background: var(--mint);
+  }
+}
+
+/* Hold the full title width while the pointer crosses it. Only the ink fades. */
+.sticker > .st-head .nv-action.st-more { margin-left:auto; padding:0; transition:opacity var(--nv-dur-micro) var(--nv-ease-out),background var(--nv-dur-micro) var(--nv-ease-out); }
+.sticker > .st-head .st-live-btn { margin-left:auto; }
+.sticker > .st-head .st-live-btn + .nv-action.st-more { margin-left:0; }
+.sticker:not(:hover,:focus-within) > .st-head .st-more { opacity:0; pointer-events:none; }
+.sticker:focus-visible { outline:2px solid var(--nv-accent-ink); outline-offset:2px; }
+.sticker:not(.is-card,.is-theme-card,.is-media-card,.is-web-card,.has-full-cover,[data-face]):not(:has(> .nv-launch)) > .st-head {
+  min-height:var(--nv-hit-main); height:var(--nv-hit-main); padding-block:0; box-sizing:border-box; gap:var(--nv-tool-gap);
+}
+
+/* 只改变项目首页的封面。文件贴纸仍按自身实际宽高排版。 */
+html[data-theme='light'] .stage-wrap.is-project-home {
+  & .sticker.dragging {
+    box-shadow:
+      0 0 0 1px var(--mint-r),
+      -6px 14px 25px -9px color-mix(in srgb, var(--mint) 35%, transparent),
+      -8px 18px 36px -8px color-mix(in srgb, var(--t1) 12%, transparent);
+  }
+  & .rt-card {
+    background: transparent;
+    padding: 6px 7px 8px;
+  }
+  & .rt-prose {
+    font: 13px/1.75 var(--f-sans);
+  }
+}
+
+/* A preview follows its own measured space, never the window width or the agent's state. */
+.stage-wrap.is-project-home .sticker:not(.is-strip):has(> .st-body .rt-prose) {
+  container: file / size;
+  & > .st-head {
+    padding: 12px 14px 5px;
+  }
+  & .st-title {
+    font: 600 13px/20px var(--f-sans);
+  }
+  @container file (width < 160px) {
+    & > .st-head {
+      padding: 0 4px 0 10px;
+      height: var(--nv-hit-tool);
+      min-height: var(--nv-hit-tool);
+    }
+    & .st-head .portal-slot:empty {
+      display: none;
+    }
+    & .st-body:has(.rt-prose) {
+      padding: 0 10px 4px;
+    }
+    & .st-body .rt-card {
+      padding: 0;
+    }
+    & .st-body .rt-prose {
+      font: 12px/18px var(--f-sans);
+    }
+  }
+}
+
+/* 短文只显示完整的一两行。无法摘要的文件用和树上相同的图标。 */
+.sticker:has(> .st-body :is(.rt-prose, .doc-symbol)):not(:has(> .nv-launch)) {
+  container: file / size;
+  & .portal-slot:empty { display: none; }
+  & .doc-symbol {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    color: var(--t2);
+    & svg { width: min(36px, 25cqh); height: min(36px, 25cqh); }
+  }
+  @container file (height < 108px) {
+    & > .st-head { height: var(--nv-hit-tool); min-height: var(--nv-hit-tool); padding: 0 6px 0 10px; }
+    & > .st-body { padding: 0 10px 6px; }
+    & .st-body .rt-card { padding: 0; background: transparent; }
+    & .st-body .rt-prose { padding: 0; font: 12px/18px var(--f-sans); -webkit-line-clamp: 2; }
+    & .st-body .rt-note > b { display: none; }
+    &:has(.doc-symbol) > .st-body { display: none; }
+    &:has(.doc-symbol) > .st-head { min-height: 100%; }
+  }
+  @container file (height < 74px) {
+    & .st-body .rt-prose { -webkit-line-clamp: 1; }
+  }
+  @container file (height < 54px) {
+    & > .st-body { display: none; }
+    & > .st-head { min-height: 100%; }
+  }
+}
+
+/* 封面完整显示，目录身份留在白底栏。短条按贴纸大小收起预览。 */
+:is(.sticker,.nv-photo-sheet):has(> .st-body > :is(.fc-cover, .fc-empty, .fc-tray)) {
+  container: file / size;
+  & > .st-head {
+    order: 1;
+    padding: 0 8px 0 clamp(12px, 4cqw, 18px);
+    height: clamp(var(--nv-hit-main), 20cqh, 48px);
+  }
+  & .portal-slot:empty { display: none; }
+  & > .st-head .fc-glyph {
+    display: grid;
+    flex: none;
+    margin-right: var(--nv-tool-gap);
+    color: var(--mint-d);
+    & svg { fill: var(--mint-s); }
+  }
+  & .st-head .st-title { font: 600 clamp(13px, 4.5cqw, 16px)/1.4 var(--f-disp); }
+  & > .st-body { padding: 7px 7px 0; }
+
+  @container file (width < 168px) {
+    & > .st-head { padding-inline: 9px 4px; }
+    & .st-head .st-title { font-size: 12px; }
+    & > .st-head .fc-glyph { margin-right: 0; }
+    & > .st-head .folder-count { margin-left: 0; }
+  }
+  @container file (width < 144px) {
+    & .st-head .folder-count { display: none; }
+    & > .st-head:not(:has(.nv-work-mark,.st-live-btn)) {
+      position: relative;
+      padding-inline: 8px;
+      gap: 4px;
+    }
+    & > .st-head:not(:has(.nv-work-mark,.st-live-btn)) .nv-action.st-more {
+      position: absolute;
+      inset-inline-end: 3px;
+      background: var(--sf);
+      box-shadow: -5px 0 5px var(--sf);
+    }
+  }
+  @container file (width < 168px) and (height >= 42px) and (height < 96px) {
+    & > .st-head .st-title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.3;
+    }
+  }
+  @container file (width < 100px) {
+    & > .st-head { padding-inline: 5px 2px; gap: 2px; }
+  }
+  @container file (height < 96px) {
+    & > .st-body:not(:has(.fc-cover)) { display: none; }
+    & > .st-head { min-height: 100%; }
+    & > .st-body:has(.fc-cover) {
+      position: absolute;
+      inset: 7px auto 7px 7px;
+      padding: 0;
+      width: min(26cqw, 92cqh);
+    }
+    &:has(.fc-cover) > .st-head { padding-left: calc(min(26cqw, 92cqh) + 16px); }
+    &:has(.fc-cover) .folder-count { display: none; }
+  }
+  @container file (height < 96px) and (width < 188px) {
+    &:has(.fc-cover) > .st-body { display: none; }
+    &:has(.fc-cover) > .st-head { padding-left: 8px; }
+  }
+}
+
+/* A single-row file is a compact entrance. Keep the active player and custom artwork intact. */
+.sticker.is-file-label:not(.is-live,.has-full-cover):not(:has(> .nv-launch)) {
+  flex-direction: column;
+  & > .st-body { display: none; }
+  & > .st-head {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: 100%;
+    gap: var(--nv-tool-gap);
+    padding: 0 6px 0 12px;
+  }
+  & > .st-head > .fc-glyph { display: flex; flex: none; color: var(--nv-secondary-text); }
+  & .st-head .st-title { font: 600 13px/1.4 var(--f-disp); }
+}
+.sticker:is(.is-live,.has-full-cover) > .st-head > .fc-glyph { display: none; }
+
+.sticker > .st-head .nv-work-mark {
+  display:inline-flex; padding-inline:calc(2 * var(--nv-tool-gap)); gap:var(--nv-tool-gap); margin-left:auto; flex:none;
+  color:var(--nv-accent-ink); background:var(--mint-s); font-size:12px; font-weight:550;
+}
+.sticker > .st-head .nv-work-mark:hover { box-shadow:inset 0 0 0 1px var(--mint); }
+.sticker > .st-head .nv-work-mark + :is(.st-more,.st-live-btn) { margin-left:0; }
+.sticker > .st-head .nv-work-mark .nv-caption { white-space:nowrap; }
+.sticker:is(.compact,[data-parked="1"]) > .st-head .nv-work-mark { padding-inline:calc(1.5 * var(--nv-tool-gap)); }
+
+/* File names remain the main target on single-row stickers. The icon keeps its full hit area and accessible name. */
+@container file (width < 176px) {
+  .sticker[data-work] > .st-head .nv-work-mark.nv-action {
+    width:var(--nv-hit-inline); min-width:var(--nv-hit-inline); padding-inline:0; justify-content:center;
+  }
+  .sticker[data-work] > .st-head .nv-work-mark .nv-caption { display:none; }
+}
+@container file (width < 116px) {
+  .sticker[data-work] > .st-head:has(.nv-work-mark) { padding-inline:6px 2px; gap:2px; }
+  .sticker[data-work] > .st-head .st-tw { gap:0; }
+}
+
+.sticker > .nv-work-fragment {
+  display:flex;align-items:center;gap:var(--nv-tool-gap);pointer-events:none;position:absolute;
+  inset:auto auto 8% 5%;max-width:90%;box-sizing:border-box;border-radius:var(--nv-radius-md);padding:6px 10px;
+  background:var(--nv-surface);box-shadow:var(--nv-shadow-sticker);z-index:6;
+  font:500 13px/1.5 var(--nv-font-sans);color:var(--nv-accent-ink);
+}
+.nv-work-fragment[data-stage="proposed"] {border:1px dashed var(--nv-accent);}
+.nv-work-fragment[data-stage="written"] {border:1px solid var(--nv-accent-soft);}
+@media (prefers-reduced-motion:no-preference) {
+  .nv-work-fragment > ins {animation:nv-work-replace var(--nv-dur-reveal) var(--nv-ease-standard) both;}
+}
+.sticker > .nv-work-fragment :is(ins,del) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.sticker > .nv-work-fragment del {color:var(--nv-secondary-text);}
+.sticker > .nv-work-fragment ins {text-decoration:none;background:var(--nv-accent-soft);padding-inline:4px;}
+.sticker.is-strip > .nv-work-fragment { display:none; }
+.sticker[data-hand] {z-index:35;transition:none;}
+.sticker[data-hand="move"], .sticker[data-hand="size"] { --nv-ambient:var(--nv-shadow-lift); }
+.sticker[data-hand][data-leading] {z-index:37;}
+.nv-landing > .sticker { transition:none!important; }
+.nv-work-sheet {
+  position:absolute;inset:0;display:flex;overflow:hidden;border-radius:inherit;
+  box-sizing:border-box;pointer-events:none;z-index:12;background:var(--sf);
+}
+.nv-work-sheet > .st-head { display:flex;align-items:center;gap:var(--nv-tool-gap); }
+.nv-link-flight {
+  inset:auto;align-items:center;gap:var(--nv-tool-gap);padding:12px;
+  font:600 14px var(--f-sans);border-radius:var(--nv-radius-md);box-shadow:var(--nv-shadow-lift);
+}
+.nv-link-flight[data-hand] {pointer-events:auto;cursor:grab;}
+.nv-work-line { position:relative; }
+.nv-work-line > span:not([hidden]) { display:block; overflow:hidden; text-overflow:ellipsis; }
+.nv-work-line > span:first-child { position:absolute;inset:0;white-space:nowrap; }
+.sticker[data-hand] > .nv-launch {z-index:13;}
+.nv-link-flight > i { color:var(--nv-accent-ink); }
+.nv-desk-pending {
+  position:absolute;top:8px;right:10px;z-index:44;display:grid;place-items:center;
+  width:22px;height:22px;border-radius:50%;pointer-events:none;
+  background:var(--sf);color:var(--nv-accent-ink);box-shadow:var(--nv-shadow-sticker);
+}
+
+/* Choices sit just above the paper. The same controls work on a short sticker. */
+.nv-face-choice {
+  position:fixed; display:flex; gap:var(--nv-tool-gap); align-items:center;
+  z-index:85; padding:var(--nv-space-1); max-width:calc(100vw - 12px);
+  background:var(--nv-surface); color:var(--nv-primary-text);
+  border:1px solid var(--nv-divider); border-radius:var(--nv-radius-lg); box-shadow:var(--nv-shadow-lift);
+  font:500 13px/1.45 var(--f-sans);
+  & [role=status] { padding-inline:var(--nv-space-2); }
+  & .nv-action { flex:none; }
+  & [data-action=trialNo] { display:inline-flex;gap:var(--nv-tool-gap);padding-inline:var(--nv-space-2); }
+  & [data-action=trialUse] { background:var(--nv-accent);color:var(--nv-on-accent); }
+  & [data-action=trialUse]:hover { box-shadow:inset 0 0 0 1px var(--nv-accent-ink); }
+  & [data-action=trialShow], & [aria-pressed=true] { color:var(--nv-accent-ink); background:var(--nv-accent-soft); }
+}
+.nv-face-choice[hidden],.nv-face-choice [hidden],.nv-work-sheet[data-trial][hidden] { display:none; }
+.nv-work-sheet[data-trial] {
+  outline:1.5px dashed var(--nv-accent-deep); outline-offset:-2px;
+  &.nv-photo-sheet { flex-direction:column; }
+}
+.sticker[data-work=failed] > .st-head .nv-work-mark {
+  padding:0; background:color-mix(in srgb,var(--nv-warn) 14%,var(--nv-surface));color:var(--nv-primary-text);
+}
+
+.sticker > .nv-cover-cause {
+  position:absolute; bottom:var(--nv-space-2); right:var(--nv-space-2); z-index:5;
+  color:var(--nv-primary-text);
+  background:color-mix(in srgb,var(--nv-warn) 17%,var(--nv-surface));
+  box-shadow:var(--nv-shadow-sticker);
+}
+.sticker:has(> [data-trial]:not([hidden])) > .nv-cover-cause { visibility:hidden; }
+.sticker > .st-body img[data-cover-error] { visibility:hidden; }
+
+.sticker.has-full-cover:has(> .nv-cover-cause):not(.is-live) {
+  & > .st-head { background:transparent; }
+  & > .st-head :is(.st-title,.st-more,.st-live-btn) { color:var(--nv-primary-text); text-shadow:none; }
+  & > .st-body .ref-scrim { display:none; }
+  & > .st-body .ref-card {
+    background:linear-gradient(145deg,var(--nv-surface),var(--nv-accent-soft));
+  }
+}

@@ -1,0 +1,44 @@
+<style>
+.profile{display:grid;grid-template-columns:44% minmax(0,1fr);height:100%;gap:12rem}
+.photos{display:grid;grid-template-rows:1fr auto;gap:4rem}
+.photos .grid{grid-template-columns:repeat(4,1fr);gap:4rem;height:auto}
+.photos .grid .pic{aspect-ratio:1;height:auto}
+.photos .grid .pic:not(:last-child):not(:hover)::after{display:none}
+.photos .grid .pic:empty:last-child:after{content:'＋';font-size:11rem}
+.bio{display:flex;flex-direction:column;align-items:stretch;gap:6.5rem;padding-top:3rem;overflow:hidden}
+.bio .line{flex:none;flex-wrap:wrap}
+.bio h2{margin:0;font:650 13rem/1.32 var(--sans);letter-spacing:.015em}
+.bio .tag{padding:1.6rem 4.6rem;color:var(--t1);background:var(--well)}
+.bio .line>.tag{color:var(--mint-d);background:var(--mint-s)}
+.bio [data-field=quote]{background:var(--well);border-radius:6rem;line-height:1.65;padding:5.5rem 7rem;min-height:35rem;overflow:auto;flex:none;max-height:34%;font-size:9rem}
+.bio [data-field=story]{flex:1;line-height:1.75;overflow:auto;min-height:1.6em}
+.bio .facts,.bio [data-list=tags]{display:flex;gap:4rem;flex-wrap:wrap;flex:none}
+.bio [data-list=tags] button{background:var(--sf);color:var(--t2);border:1px dashed var(--line)}
+.bio [data-list=tags] .tag{background:var(--mint-s);color:var(--mint-d)}
+html:not([data-author]) .bio [data-list=tags]:has(.tag) button{display:none}
+html:not([data-author]) .bio [contenteditable]{scrollbar-width:none;overflow:hidden}
+html:not([data-author]) .bio h2{max-width:72%;white-space:nowrap;text-overflow:ellipsis}
+html[data-author] .bio{gap:13px;padding:5px 1px;overflow:auto}
+html[data-author] .bio [data-field=quote]{font-size:16px;line-height:1.7;padding:12px;min-height:74px}
+html[data-author] .bio [data-field=story]{font-size:14px;line-height:1.85;min-height:95px}
+html[data-author] .bio [data-list=tags]{overflow:visible}
+html[data-author] .profile{max-width:840px;margin:auto;gap:24px}
+html[data-author] .photos{max-height:580px}
+html[data-author] .photos>.pic img{object-fit:cover}
+@media(max-width:525px){html[data-author] .profile{grid-template-columns:1fr;height:auto;gap:18px}
+html[data-author] .photos{height:205px;grid-template-columns:1fr 46px;grid-template-rows:1fr}
+html[data-author] .photos .grid{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr)}}
+</style>
+<section class="profile">
+<div class="photos">
+<div class="pic" data-field="portrait" data-media="image" role="button" tabindex="0" aria-label="图片 1"><img alt="" src="{{ART:art-01-2-01.webp}}"></div>
+<div class="grid"><div class="pic" data-field="photo0" data-media="image" role="button" tabindex="0" aria-label="图片 2"><img alt="" src="{{ART:art-01-2-02.webp}}"></div><div class="pic" data-field="photo1" data-media="image" role="button" tabindex="0" aria-label="图片 3"><img alt="" src="{{ART:art-01-2-03.webp}}"></div><div class="pic" data-field="photo2" data-media="image" role="button" tabindex="0" aria-label="图片 4"><img alt="" src="{{ART:art-01-2-04.webp}}"></div><div class="pic" data-field="photo3" data-media="image" role="button" tabindex="0" aria-label="图片 5"></div></div>
+</div>
+<div class="bio">
+<div class="line"><h2 data-field="name" data-placeholder="角色姓名" aria-label="角色姓名" contenteditable="plaintext-only">{{TITLE}}</h2><span data-field="role" data-placeholder="定位" aria-label="定位" contenteditable="plaintext-only" class="tag">主角</span></div>
+<div data-field="quote" data-placeholder="写一句代表台词…" aria-label="写一句代表台词…" contenteditable="plaintext-only">「……那，今天也一起走吧。」</div>
+<div class="facts"><span data-field="age" data-placeholder="年龄" aria-label="年龄" contenteditable="plaintext-only" class="tag">16 岁</span><span data-field="height" data-placeholder="身高" aria-label="身高" contenteditable="plaintext-only" class="tag">165 cm</span><span data-field="birthday" data-placeholder="生日" aria-label="生日" contenteditable="plaintext-only" class="tag">11 月 11 日</span></div>
+<div data-list="tags" data-field="traits"><span class="tag" data-entry="" data-placeholder="性格" contenteditable="plaintext-only">傲娇</span><span class="tag" data-entry="" data-placeholder="性格" contenteditable="plaintext-only">毒舌</span><span class="tag" data-entry="" data-placeholder="性格" contenteditable="plaintext-only">孤独</span><button data-add="tag">＋ 添加标签</button></div>
+<div data-field="story" data-placeholder="角色背景与核心设定…" aria-label="角色背景与核心设定…" contenteditable="plaintext-only">独自住在星海都市的少女，能操纵星辉。她总说自己习惯了一个人，却还留着第二张车票。</div>
+</div>
+</section>

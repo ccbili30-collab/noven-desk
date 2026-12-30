@@ -1,0 +1,230 @@
+{
+  "id": "game",
+  "version": 2,
+  "order": 2,
+  "cover": "cover.svg",
+  "label": "spatial.hall.presetGame",
+  "sections": [
+    [
+      {
+        "file": "p09-1.html",
+        "name": "spatial.preset.mod.p09c1",
+        "col": 0,
+        "row": 0,
+        "w": 8,
+        "h": 4,
+        "icon": "game",
+        "size": [
+          562,
+          239
+        ]
+      },
+      {
+        "file": "p09-2.html",
+        "name": "spatial.preset.mod.p09c2",
+        "col": 8,
+        "row": 0,
+        "w": 4,
+        "h": 4,
+        "icon": "game",
+        "size": [
+          222,
+          239
+        ]
+      },
+      {
+        "file": "p09-3.html",
+        "name": "spatial.preset.mod.p09c3",
+        "col": 0,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "game",
+        "size": [
+          222,
+          95
+        ]
+      },
+      {
+        "file": "p09-4.html",
+        "name": "spatial.preset.mod.p09c4",
+        "col": 4,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "game",
+        "size": [
+          308,
+          95
+        ]
+      },
+      {
+        "file": "p09-5.html",
+        "name": "spatial.preset.mod.p09c5",
+        "col": 8,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "game",
+        "size": [
+          222,
+          95
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p10-1.html",
+        "name": "spatial.preset.mod.p10c1",
+        "col": 0,
+        "row": 0,
+        "w": 8,
+        "h": 4,
+        "icon": "game",
+        "size": [
+          503,
+          239
+        ]
+      },
+      {
+        "file": "p10-2.html",
+        "name": "spatial.preset.mod.p10c2",
+        "col": 8,
+        "row": 0,
+        "w": 4,
+        "h": 4,
+        "icon": "game",
+        "size": [
+          281,
+          239
+        ]
+      },
+      {
+        "file": "p10-3.html",
+        "name": "spatial.preset.mod.p10c3",
+        "col": 0,
+        "row": 4,
+        "w": 12,
+        "h": 2,
+        "icon": "game",
+        "size": [
+          816,
+          95
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p11-1.html",
+        "name": "spatial.preset.mod.p11c1",
+        "col": 0,
+        "row": 0,
+        "w": 8,
+        "h": 4,
+        "icon": "brush",
+        "size": [
+          562,
+          239
+        ]
+      },
+      {
+        "file": "p11-2.html",
+        "name": "spatial.preset.mod.p11c2",
+        "col": 8,
+        "row": 0,
+        "w": 4,
+        "h": 4,
+        "icon": "brush",
+        "size": [
+          222,
+          239
+        ]
+      },
+      {
+        "file": "p11-3.html",
+        "name": "spatial.preset.mod.p11c3",
+        "col": 0,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "brush",
+        "size": [
+          222,
+          95
+        ]
+      },
+      {
+        "file": "p11-4.html",
+        "name": "spatial.preset.mod.p11c4",
+        "col": 4,
+        "row": 4,
+        "w": 8,
+        "h": 2,
+        "icon": "brush",
+        "size": [
+          562,
+          95
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p12-1.html",
+        "name": "spatial.preset.mod.p12c1",
+        "col": 0,
+        "row": 0,
+        "w": 4,
+        "h": 6,
+        "icon": "calendar",
+        "size": [
+          222,
+          390
+        ]
+      },
+      {
+        "file": "p12-2.html",
+        "name": "spatial.preset.mod.p12c2",
+        "col": 4,
+        "row": 0,
+        "w": 4,
+        "h": 4,
+        "icon": "calendar",
+        "size": [
+          308,
+          239
+        ]
+      },
+      {
+        "file": "p12-3.html",
+        "name": "spatial.preset.mod.p12c3",
+        "col": 4,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "calendar",
+        "size": [
+          308,
+          95
+        ]
+      },
+      {
+        "file": "p12-4.html",
+        "name": "spatial.preset.mod.p12c4",
+        "col": 8,
+        "row": 0,
+        "w": 4,
+        "h": 6,
+        "icon": "calendar",
+        "size": [
+          222,
+          390
+        ]
+      }
+    ]
+  ],
+  "example": "星海回廊：裂隙行者",
+  "header": {
+    "tall": false,
+    "page": 9
+  }
+}

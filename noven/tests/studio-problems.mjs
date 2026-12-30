@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict'
+
+export async function checkProblems({page,s,lighthouse,step,report,capture,disk}) {
+  const before=await disk()
+  const events=()=>page.evaluate(()=>window.requests)
+  const wait=kind=>page.waitForFunction(k=>window.requests.some(row=>row.kind===k),kind)
+  const edit={...step,action:'write',id:'reviewing'}
+  await report({step:edit,waiting:true})
+  await lighthouse.getByRole('button',{name:/查看请求/}).click()
+  await wait('write')
+  const problem={item:edit.id,cause:'permission',code:'EACCES'}
+  const failed={...edit,failed:true}
+  const event={working:false,canStop:false,end:'failed',problem,step:failed}
+  await report(event)
+  const marker=lighthouse.locator('.nv-work-mark[data-action=cause]')
+  const note=s.locator('.nv-problem')
+  await marker.click()
+  await note.waitFor()
+  assert.equal(await note.getByText('EACCES').isVisible(),false)
+  assert.match(await note.innerText(),/权限/)
+  await page.waitForTimeout(260)
+  await capture('查看原因')
+  assert.match(await note.innerText(),/系统拒绝写入.*文件夹的写入权限/)
+  assert.equal(await note.getByRole('button').count(),3)
+  const count=(await events()).length
+  await page.keyboard.press('Escape')
+  await note.waitFor({state:'detached'})
+  assert.equal((await events()).length,count)
+  assert.ok(!(await events()).some(row=>row.kind==='diagnose'))
+  await marker.click()
+  await note.getByRole('button',{name:'查看这次操作'}).click()
+  await wait('record')
+  assert.equal((await events()).find(row=>row.kind==='record').problem,edit.id)
+  await marker.click()
+  await note.getByRole('button',{name:'把原件放入草稿'}).click()
+  await wait('diagnose')
+  const sent=(await events()).find(row=>row.kind==='diagnose')
+  assert.equal(sent.problem,edit.id)
+  assert.equal(sent.refs[0].path,'灯塔.md')
+  assert.equal(sent.refs[0].revision,'original')
+  assert.ok(!('prompt' in sent) && !('text' in sent))
+  const stale={...failed,originals:failed.originals.map(r=>({...r,file:{...r.file,fileId:'different'}}))}
+  await report({...event,step:stale})
+  await marker.waitFor({state:'detached'})
+  await s.locator('.nv-native-work').getByRole('button',{name:'查看原因'}).click()
+  await note.waitFor()
+  assert.equal(await note.getByText('EACCES').isVisible(),false)
+  assert.equal(await note.getByRole('button',{name:'把原件放入草稿'}).count(),0)
+  await page.keyboard.press('Escape')
+  await report({...event,step:null,problem:{item:'batch',cause:'batch'}})
+  await s.locator('.nv-native-work').getByRole('button',{name:'查看原因'}).click()
+  await note.getByText(/消息合并/).waitFor()
+  await page.keyboard.press('Escape')
+  assert.equal(await disk(),before)
+  console.log('查看请求、先看原因、主动引用、同名原件不误指、合并消息解释均通过')
+}

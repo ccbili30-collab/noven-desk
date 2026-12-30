@@ -1,0 +1,6 @@
+.nv-run-review { width: min(460px, 94vw); }
+.nv-run-description { display: grid; gap: var(--nv-space-3); font-size: 14px; overflow-wrap: anywhere; }
+.nv-run-description code { background: var(--nv-pane); color: var(--nv-primary-text); padding: 12px; border-radius: 10px;
+  white-space: pre-wrap; font-size: 13px; user-select: text; max-height: 26vh; overflow: auto; }
+.nv-run-description p { margin: 0; color: var(--nv-secondary-text); font-size: 13px; line-height: 1.65; }
+.nv-run-review [role=alert] { color: var(--nv-danger); }

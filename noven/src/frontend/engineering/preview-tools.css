@@ -1,0 +1,11 @@
+.nv-preview-tools {
+  position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); z-index: 200;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+  padding: 4px 7px; max-width: 95vw; box-shadow: 0 3px 18px var(--nv-divider);
+  border-radius: 16px; border: 1px solid var(--nv-divider);
+  background: var(--nv-surface); color: var(--nv-secondary-text); font-size: 12px;
+}
+.nv-preview-tools [role=status] { overflow-wrap: anywhere; }
+html[data-inspecting] [data-nv-location] { cursor: crosshair; }
+html[data-inspecting] svg [data-nv-location] { pointer-events: visiblePainted; }
+html[data-inspecting] [data-nv-pointing] { outline: 2px solid var(--nv-accent); outline-offset: 3px; }

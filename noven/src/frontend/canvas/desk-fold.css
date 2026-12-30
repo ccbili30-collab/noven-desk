@@ -1,0 +1,58 @@
+.nv-desk-fold {
+ box-sizing:border-box; min-width:0; position:absolute; z-index:32; display:grid; gap:var(--nv-space-3); grid-template-columns:minmax(0,1fr);
+ width:min(322px,100% - 16px); max-height:calc(100% - 76px); overflow:auto; padding:var(--nv-space-3);
+ color:var(--nv-primary-text); background:var(--nv-surface); border:1px solid var(--nv-accent);
+ border-radius:var(--nv-radius-lg); box-shadow:var(--nv-shadow-lift);
+ animation:nv-desk-grow var(--nv-dur-scene) var(--nv-ease-out);
+}
+.nv-desk-fold header,.nv-desk-fold footer {display:flex;align-items:center;gap:var(--nv-space-1);min-width:0;}
+.nv-desk-fold header {justify-content:space-between; font:var(--nv-label);}
+.nv-desk-fold footer {justify-content:flex-end;flex-wrap:wrap;}
+.nv-desk-fold.nv-starter-dialog,.nv-desk-fold.nv-starter-choices {width:min(392px,100% - 16px);}
+.nv-desk-fold .nv-starter-grid {grid-template-columns:repeat(auto-fit,minmax(98px,1fr));}
+.nv-desk-fold .nv-starter-grid button {grid-template-rows:62px auto;}
+.nv-create-item.nv-desk-fold {
+  width:min(224px,100% - 16px); padding:0; border:0; box-shadow:none; background:none;
+  gap:var(--nv-space-1); overflow:visible; animation:none;
+}
+.nv-create-item .nv-desk-name,.nv-pull-copy {
+  width:100%; height:94px; padding:9px 10px 8px;
+  border:1px solid color-mix(in srgb,var(--nv-accent) 55%,var(--nv-divider));
+  border-radius:var(--nv-radius-lg); background:var(--nv-surface);
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:space-between;
+  box-shadow:var(--nv-shadow-sticker); box-sizing:border-box;
+}
+.nv-create-item .nv-desk-name:focus-within {box-shadow:var(--nv-focus-halo),var(--nv-shadow-sticker);}
+.nv-create-item .nv-desk-name>span {min-width:0;padding:0 4px;border:0;background:transparent;}
+.nv-create-item .nv-desk-name input {
+  background:transparent;box-shadow:none;border:0;padding:0;height:32px;color:var(--nv-primary-text);
+  font:600 15px/1.35 var(--nv-font-sans);
+}
+.nv-desk-name input::placeholder {color:var(--nv-secondary-text);font-weight:400;}
+.nv-item-actions, .nv-item-actions>:first-child, .nv-kind-grid button {display:flex;align-items:center;}
+.nv-item-actions {justify-content:space-between;}
+.nv-item-actions>:first-child,.nv-kind-grid button {
+  gap:6px;padding:0 6px;min-height:32px;font:500 13px/1.4 var(--nv-font-sans);
+  color:var(--nv-secondary-text);border-radius:var(--nv-corner-inline);
+}
+.nv-sticker-kind:hover,.nv-kind-grid button:hover,.nv-sticker-kind[aria-expanded=true] {background:var(--nv-hover);}
+.nv-kind-grid {
+  position:absolute;inset:calc(100% + 6px) auto auto 0;display:grid;gap:2px;
+  width:min(176px,100%);max-height:var(--menu-space);padding:4px;overflow:auto;
+  border:1px solid var(--nv-divider);border-radius:var(--nv-radius);background:var(--nv-surface);
+  box-shadow:var(--nv-shadow-lift);
+}
+.nv-create-item[data-rise] .nv-kind-grid {inset:auto auto calc(100% + 6px) 0;}
+.nv-kind-grid button {padding:0 9px;color:var(--nv-primary-text);gap:9px;}
+.nv-kind-grid button[aria-pressed=true] svg:last-child {margin-left:auto;color:var(--nv-accent);}
+.nv-kind-grid button[data-kind=presets] {border-top:1px solid var(--nv-divider);border-top-left-radius:0;border-top-right-radius:0;}
+.nv-pull-copy {display:grid;justify-items:center;align-content:center;color:var(--nv-accent);}
+.nv-pull-copy svg {width:22px;height:22px;}
+@media(prefers-reduced-motion:no-preference) {
+  .nv-kind-grid { animation:nv-option-reveal var(--nv-dur-shift) var(--nv-ease-out); }
+}
+.nv-create-item [role=alert] {margin:0; padding:var(--nv-space-2);background:var(--nv-surface); border-radius:var(--nv-radius); overflow-wrap:anywhere;}
+.nv-sticker-paper {border-radius:var(--nv-radius-lg);background:var(--nv-surface);border:1px solid var(--nv-divider);box-shadow:var(--nv-shadow-lift);}
+.nv-sticker-caption {overflow:hidden;white-space:nowrap; text-overflow:ellipsis; font:var(--nv-label);color:var(--nv-primary-text);display:flex;align-items:center;}
+.nv-desk-fold [role=alert] {font-size:13px;color:var(--nv-danger);}
+@keyframes nv-desk-grow {from {opacity:.4;transform:scale(.7);}}

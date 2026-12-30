@@ -1,0 +1,189 @@
+{
+  "id": "char",
+  "version": 2,
+  "order": 0,
+  "cover": "cover.svg",
+  "label": "spatial.hall.presetChar",
+  "sections": [
+    [
+      {
+        "file": "p01-1.html",
+        "name": "spatial.preset.mod.p01c1",
+        "col": 0,
+        "row": 0,
+        "w": 5,
+        "h": 3,
+        "icon": "users",
+        "size": [
+          308,
+          172
+        ]
+      },
+      {
+        "file": "p01-2.html",
+        "name": "spatial.preset.mod.p01c2",
+        "col": 5,
+        "row": 0,
+        "w": 4,
+        "h": 3,
+        "icon": "users",
+        "size": [
+          222,
+          172
+        ]
+      },
+      {
+        "file": "p01-3.html",
+        "name": "spatial.preset.mod.p01c3",
+        "col": 9,
+        "row": 0,
+        "w": 3,
+        "h": 3,
+        "icon": "users",
+        "size": [
+          222,
+          172
+        ]
+      },
+      {
+        "file": "p01-4.html",
+        "name": "spatial.preset.mod.p01c4",
+        "col": 0,
+        "row": 3,
+        "w": 3,
+        "h": 3,
+        "icon": "users",
+        "size": [
+          196,
+          124
+        ]
+      },
+      {
+        "file": "p01-5.html",
+        "name": "spatial.preset.mod.p01c5",
+        "col": 3,
+        "row": 3,
+        "w": 9,
+        "h": 3,
+        "icon": "users",
+        "size": [
+          588,
+          124
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p02-1.html",
+        "name": "spatial.preset.mod.p02c1",
+        "col": 0,
+        "row": 0,
+        "w": 5,
+        "h": 3,
+        "icon": "brush",
+        "size": [
+          355,
+          172
+        ]
+      },
+      {
+        "file": "p02-2.html",
+        "name": "spatial.preset.mod.p02c2",
+        "col": 0,
+        "row": 3,
+        "w": 5,
+        "h": 3,
+        "icon": "brush",
+        "size": [
+          355,
+          124
+        ]
+      },
+      {
+        "file": "p02-3.html",
+        "name": "spatial.preset.mod.p02c3",
+        "col": 5,
+        "row": 0,
+        "w": 7,
+        "h": 2,
+        "icon": "brush",
+        "size": [
+          429,
+          91
+        ]
+      },
+      {
+        "file": "p02-4.html",
+        "name": "spatial.preset.mod.p02c4",
+        "col": 5,
+        "row": 2,
+        "w": 7,
+        "h": 4,
+        "icon": "brush",
+        "size": [
+          429,
+          205
+        ]
+      }
+    ],
+    [
+      {
+        "file": "p03-1.html",
+        "name": "spatial.preset.mod.p03c1",
+        "col": 0,
+        "row": 0,
+        "w": 5,
+        "h": 3,
+        "icon": "book",
+        "size": [
+          308,
+          156
+        ]
+      },
+      {
+        "file": "p03-2.html",
+        "name": "spatial.preset.mod.p03c2",
+        "col": 5,
+        "row": 0,
+        "w": 7,
+        "h": 3,
+        "icon": "book",
+        "size": [
+          476,
+          156
+        ]
+      },
+      {
+        "file": "p03-3.html",
+        "name": "spatial.preset.mod.p03c3",
+        "col": 0,
+        "row": 3,
+        "w": 8,
+        "h": 3,
+        "icon": "book",
+        "size": [
+          534,
+          140
+        ]
+      },
+      {
+        "file": "p03-4.html",
+        "name": "spatial.preset.mod.p03c4",
+        "col": 8,
+        "row": 3,
+        "w": 4,
+        "h": 3,
+        "icon": "book",
+        "size": [
+          250,
+          140
+        ]
+      }
+    ]
+  ],
+  "example": "白川 妙夜",
+  "header": {
+    "tall": true,
+    "page": 1
+  }
+}

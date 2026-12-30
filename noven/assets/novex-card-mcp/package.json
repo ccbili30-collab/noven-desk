@@ -1,0 +1,15 @@
+{
+  "name": "novex-card-mcp",
+  "version": "0.3.39",
+  "description": "Noven workspace tools for the current project and assistant turn.",
+  "type": "module",
+  "bin": {
+    "novex-card-mcp": "./src/server.mjs"
+  },
+  "scripts": {
+    "start": "node src/server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

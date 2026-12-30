@@ -1,0 +1,313 @@
+@property --nv-attn-deg {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes nvAttnSpin {
+  from {
+    --nv-attn-deg: 0deg;
+  }
+  to {
+    --nv-attn-deg: 360deg;
+  }
+}
+
+.st-live-btn.is-live[data-load='normal'] {
+  color: var(--mint);
+  background: transparent;
+}
+.st-live-btn.is-live[data-load='warn'] {
+  color: var(--nv-warn);
+  background: transparent;
+}
+.st-live-btn.is-live[data-load='high'] {
+  color: var(--red);
+  background: transparent;
+}
+
+/* Premium full-bleed sticker covers (face-safe crop, zero nested white box, strictly rounded) */
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) {
+  position: absolute;
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .st-head {
+  position: relative;
+  z-index: 4;
+  padding: 10px 10px 14px;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nv-photo-shade) 46%, transparent) 0%,
+    color-mix(in srgb, var(--nv-photo-shade) 14%, transparent) 68%,
+    transparent 100%
+  );
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .st-title {
+  color: var(--nv-photo-paper);
+  text-shadow: 0 1px 8px color-mix(in srgb, var(--nv-photo-shade) 45%, transparent);
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .st-more,
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .st-live-btn:not(.is-live) {
+  color: color-mix(in srgb, var(--nv-photo-paper) 86%, transparent);
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .st-more:hover,
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .st-live-btn:not(.is-live):hover {
+  background: color-mix(in srgb, var(--nv-photo-paper) 18%, transparent);
+  color: var(--nv-photo-paper);
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .st-body {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  z-index: 1;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .ref-card,
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .html-thumb {
+  border-radius: var(--r-xl);
+  overflow: hidden;
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .ref-card img,
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .html-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform var(--nv-dur-place) var(--es);
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live):hover .ref-card img,
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live):hover .html-cover-img {
+  transform: scale(1.03);
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .ref-scrim {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--nv-photo-shade) 12%, transparent) 0%,
+    transparent 38%,
+    color-mix(in srgb, var(--nv-photo-shade) 72%, transparent) 100%
+  );
+}
+:is(.sticker,.nv-photo-sheet).has-full-cover:not(.is-live) .ref-meta {
+  padding: 12px 13px;
+}
+
+/* Crisp idle preview for HTML modules (zero-script sandbox="" preview; no autoplay!) */
+.html-thumb {
+  background: var(--sf) !important;
+}
+.html-thumb .html-thumb-frame {
+  display: none !important;
+}
+.html-static-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  pointer-events: none;
+  background: transparent;
+  border-radius: inherit;
+}
+:is(.sticker, .free-layer).is-live .html-static-frame {
+  display: none !important;
+}
+.html-cover-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--nv-radius-md);
+  padding: 8px;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background:
+    radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--nv-accent) 13%, transparent), transparent 52%),
+    radial-gradient(circle at 82% 84%, color-mix(in srgb, var(--nv-peer-blue) 10%, transparent), transparent 54%),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--nv-photo-paper) 78%, transparent),
+      color-mix(in srgb, var(--nv-pane) 92%, transparent)
+    );
+  border: 1px solid color-mix(in srgb, var(--nv-photo-shade) 4.5%, transparent);
+}
+html[data-theme='dark'] .html-cover-art {
+  background:
+    radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--nv-accent) 16%, transparent), transparent 52%),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--nv-photo-shade) 88%, transparent),
+      color-mix(in srgb, var(--nv-photo-shade) 96%, transparent)
+    );
+}
+.html-cover-glyph {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--nv-radius-md);
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--mint-d);
+  background: var(--mint-s);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--nv-accent) 12%, transparent);
+}
+.html-cover-glyph svg {
+  width: 18px;
+  height: 18px;
+}
+@container (height < 61px) {
+  .html-cover-art .html-cover-sub { display: none; }
+}
+@container (height < 30px) {
+  .html-cover-art .html-cover-glyph {
+    background: none;
+    box-shadow: none;
+  }
+}
+.html-cover-sub {
+  overflow-wrap: anywhere;
+  font: 500 11.5px/1.45 var(--f-sans);
+  color: var(--t2);
+  text-align: center;
+  max-width: 86%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+:is(.sticker, .free-layer).is-live .html-cover-art,
+:is(.sticker, .free-layer).is-live .html-cover-img {
+  display: none;
+}
+
+/* Refined empty/guide slot (replaces flat gray box) */
+.blank-slot {
+  background:
+    radial-gradient(
+        circle at 1px 1px,
+        color-mix(in srgb, var(--nv-photo-shade) 6.5%, transparent) 1px,
+        transparent 0
+      )
+      0 0 / 16px 16px,
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--nv-surface) 72%, transparent),
+      color-mix(in srgb, var(--nv-pane) 54%, transparent)
+    ) !important;
+  border: 1px dashed color-mix(in srgb, var(--nv-photo-shade) 8.5%, transparent);
+}
+
+/* [设计意图] 封面可覆盖标题。进入试玩后标题占单独一行，第一行的游戏控件必须可见可点。
+   仅在播放期间使用普通贴纸布局。即使封面铺满，也不能用透明标题栏截获点击。 */
+/* Live interactive surface inside sticker (strictly clipped to rounded corners even when halo uses overflow:visible) */
+:is(.sticker, .free-layer).is-live .st-body,
+:is(.sticker, .free-layer).has-attention .st-body {
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  clip-path: inset(0 round var(--r-xl));
+}
+:is(.sticker, .free-layer).is-live .html-thumb {
+  cursor: default;
+  overflow: hidden;
+  border-radius: inherit;
+}
+:is(.sticker, .free-layer).is-live .html-thumb-frame {
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  display: block !important;
+  pointer-events: none;
+  border-radius: inherit;
+}
+:is(.sticker, .free-layer).is-live.has-attention .html-thumb-frame {
+  pointer-events: auto;
+}
+:is(.sticker, .free-layer).is-live video {
+  pointer-events: auto;
+  border-radius: inherit;
+}
+
+/* Orbiting attention halo around the sticker currently hijacking focus */
+:is(.sticker, .free-layer).has-attention {
+  overflow: visible;
+  --attn-c: var(--mint);
+  --attn-s: color-mix(in srgb, var(--nv-accent) 22%, transparent);
+}
+:is(.sticker, .free-layer).has-attention[data-load='warn'] {
+  --attn-c: var(--nv-warn);
+  --attn-s: color-mix(in srgb, var(--nv-warn) 26%, transparent);
+}
+:is(.sticker, .free-layer).has-attention[data-load='high'] {
+  --attn-c: var(--red);
+  --attn-s: color-mix(in srgb, var(--nv-danger) 28%, transparent);
+}
+.sticker.has-attention::after,
+.free-layer.has-attention::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: calc(var(--r-xl) + 2px);
+  padding: 2px;
+  pointer-events: none;
+  z-index: 6;
+  background: conic-gradient(
+    from var(--nv-attn-deg),
+    transparent 0deg,
+    transparent 220deg,
+    var(--attn-c) 320deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(var(--nv-photo-ink) 0 0) content-box,
+    linear-gradient(var(--nv-photo-ink) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: nvAttnSpin var(--nv-dur-attention) linear infinite;
+  filter: drop-shadow(0 0 6px var(--attn-s));
+}
+
+/* Dual trash-can drag affordance: reveal canvas trash button during any drag & highlight on hover */
+.trash-btn.drag-reveal {
+  opacity: 0.88 !important;
+  transform: scale(1) !important;
+  pointer-events: auto !important;
+}
+.trash-btn.drop-hot {
+  opacity: 1 !important;
+  color: var(--red) !important;
+  background: var(--red-s) !important;
+  transform: scale(1.14) !important;
+  box-shadow: 0 0 0 2px var(--red);
+}
+#trash-board.drop-hot {
+  box-shadow:
+    0 0 0 2px var(--red),
+    var(--sh-lf) !important;
+}
+
+/* Native media owns its playback controls. Keep this rectangle still when playback starts. */
+.st-media {
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--nv-radius-md);
+}
+.st-media video {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--nv-photo-shade);
+}
+.st-media audio {
+  width: 100%;
+  max-height: 100%;
+}
+.st-media .nv-action {
+  max-width: 100%;
+}

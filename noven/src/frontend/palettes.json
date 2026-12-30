@@ -1,0 +1,10 @@
+{
+  "defaultMintHex": "#0DDCB0",
+  "defaultMintDeepHex": "#10D9B1",
+  "defaultMintSoftHex": "#E5FBF5",
+  "defaultMintInkHex": "#314153",
+  "darkMintHex": "#2EE6B0",
+  "darkMintDeepHex": "#22DBA5",
+  "warmPaperCanvasHex": "#FCFBF9",
+  "warmPaperPaneHex": "#F5F4F0"
+}

@@ -1,0 +1,45 @@
+.nv-transfer-dialog {
+  width: min(980px, 100%); max-height: 100%; overflow: auto; font-size: 14px; color: var(--nv-primary-text);
+}
+.nv-transfer-dialog.nv-transfer-history { width: min(630px, 100%); }
+.nv-engineering-dialog.nv-single-review { width: min(700px,94vw); }
+.nv-single-review .nv-engine-changes pre { max-height: min(40vh,350px); border: 1px solid var(--nv-divider); border-radius: var(--nv-radius-sm); }
+.nv-transfer-dialog small, .nv-transfer-dialog code { font-size: 12px; color: var(--nv-secondary-text); }
+.nv-transfer-dialog code { user-select: text; font-family: var(--nv-font-mono); }
+.nv-transfer-record, .nv-transfer-bar, .nv-transfer-list > div { display: flex; align-items: center; gap: var(--nv-space-2); }
+.nv-transfer-record { border-top: 1px solid var(--nv-divider); padding-block: var(--nv-space-3); }
+.nv-transfer-record div { display: grid; gap: 4px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nv-transfer-record strong, .nv-transfer-grid strong { font-weight: 550; }
+.nv-transfer-dialog [role="alert"] { color: var(--nv-danger); }
+.nv-transfer-bar { padding-bottom: var(--nv-space-3); }
+.nv-transfer-bar div { min-width: 0; overflow-wrap: anywhere; flex: 1; user-select: text; }
+.nv-transfer-checks { margin-bottom: var(--nv-space-3); color: var(--nv-secondary-text); font-size: 13px; max-height: 16vh; overflow: auto; }
+.nv-transfer-checks summary { cursor: pointer; }
+.nv-transfer-grid {
+  display: grid; grid-template-columns: minmax(200px,32%) minmax(0,1fr); gap: 0;
+  border: 1px solid var(--nv-divider); border-radius: var(--nv-radius-md); overflow: hidden;
+  height: clamp(190px, 100vh - 358px, 478px); margin-bottom: var(--nv-space-3);
+}
+.nv-transfer-list { min-height: 0; overflow-y: auto; padding: 0 var(--nv-space-2) var(--nv-space-2); background: var(--nv-pane); }
+.nv-transfer-list > div { padding-inline: 7px; color: var(--nv-secondary-text); border-radius: var(--nv-radius-sm); }
+.nv-transfer-list > div:first-child { position: sticky; top: 0; background: var(--nv-pane); min-height: 44px; justify-content: space-between; font-size: 13px; }
+.nv-transfer-list > div:not(:first-child):hover { background: var(--nv-hover); }
+.nv-transfer-list > div[aria-current=true] { background: var(--nv-accent-soft); }
+.nv-transfer-list input { margin: 0; accent-color: var(--nv-accent); cursor: pointer; flex: none; width: 15px; height: 15px; }
+.nv-transfer-list input:disabled { cursor: default; }
+.nv-transfer-list div:not(:first-child) button {
+  display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; min-height: 40px;
+  color: var(--nv-primary-text); text-align: start; font-size: 13px;
+}
+.nv-transfer-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.nv-transfer-list [data-kind="delete"] small, .nv-transfer-list [data-kind="conflict"] small { color: var(--nv-danger); }
+.nv-transfer-list [data-kind="create"] small { color: var(--nv-accent-ink); }
+.nv-transfer-detail { padding: var(--nv-space-2); min-width: 0; overflow: hidden; border-left: 1px solid var(--nv-divider); }
+.nv-transfer-detail strong { padding: var(--nv-space-2); user-select: text; overflow-wrap: anywhere; max-height: 26%; overflow: auto; flex: none; font-size: 13px; }
+.nv-transfer-decision { flex: 1; color: var(--nv-secondary-text); font-size: 13px; }
+.nv-transfer-decision strong { display: block; color: var(--nv-danger); font-weight: 500; }
+.nv-engine-changes [data-line=insert] { color: var(--nv-accent-ink); }
+@media (max-height:660px) {
+  .nv-transfer-dialog { gap: 12px; padding-bottom: 16px; }
+  .nv-transfer-grid { height: clamp(155px,100vh - 302px,320px); }
+}

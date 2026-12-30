@@ -1,0 +1,73 @@
+/* One lit surface, separate fixed hit areas. The fold never changes the layout of its neighbours. */
+.nv-split-surface {
+  position:relative; width:100%; height:46px; isolation:isolate;
+  --opening:0; --origin:1; --lift:0px; --drift:0px;
+}
+.nv-split-surface[data-vertical] {width:var(--tile); height:var(--tile);}
+.nv-split-skin,.nv-split-source,.nv-split-preview,.nv-split-surface>.nv-split {position:absolute; inset:0;}
+.nv-split-skin {
+  display:block; pointer-events:none; background-color:var(--nv-create-fill,var(--nv-accent));
+  border-radius:var(--nv-radius); overflow:hidden;
+}
+.nv-split-surface[data-vertical]>.nv-split-skin {border-radius:var(--nv-radius-lg);}
+.nv-split-skin::after {
+  content:""; position:absolute; inset:0; opacity:calc(var(--glint,1) * var(--nv-light-glow,1)); pointer-events:none;
+  background:var(--nv-refraction,none) center 12% / 100% auto no-repeat;
+  mask-image:linear-gradient(90deg,transparent var(--light-start,41%), black 91%);
+  filter:var(--nv-reflection-filter,none);
+}
+.nv-split-surface[data-vertical] .nv-split-skin::after {
+  background-position:100% 16%; background-size:136% auto;
+  mask-image:radial-gradient(ellipse 78% 77% at 97% 0%,black 15%,transparent 85%);
+}
+.nv-split-source {opacity:var(--origin); transform:translateY(var(--lift));}
+.nv-split-source button {touch-action:none;}
+.nv-split-source[inert] {pointer-events:none;}
+.nv-split-surface[data-forwarded]:is([data-vertical],:not([data-moving]))>.nv-split-skin {display:none;}
+.nv-split-surface[data-forwarded][data-moving]:not([data-vertical])>.nv-split-skin {
+  opacity:var(--opening);transform-origin:bottom;
+  transform:scaleY(calc(.78 + .22 * var(--opening)));
+}
+.nv-split-surface[data-forwarded]:not([data-vertical]) .nv-split-preview>span {opacity:var(--opening);}
+.nv-split-surface[data-forwarded][data-vertical]>.nv-split-source {visibility:hidden;}
+.nv-split,.nv-entry-halves,.nv-split-preview {
+  display:flex; gap:8px; flex:none; height:46px; min-width:0;
+}
+.nv-split-preview {pointer-events:none;}
+.nv-split>button,.nv-entry-halves>button,.nv-split-preview>span {
+  flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:5px;
+  font:var(--nv-label); font-size:clamp(13px,6.7cqw,15px); font-weight:600; white-space:nowrap;
+  color:var(--nv-create-ink,var(--nv-on-accent)); border-radius:var(--nv-radius);
+  background:transparent; position:relative;
+}
+.nv-split-surface:not([data-forwarded]) :is(.nv-split>button,.nv-entry-halves>button,.nv-split-preview>span) {
+  opacity:var(--opening); transform:translateX(var(--drift)) scale(calc(.84 + var(--opening) * .16));
+}
+.nv-split-surface:not([data-forwarded]) :is(.nv-split>button,.nv-entry-halves>button,.nv-split-preview>span):last-child {
+  transform:translateX(calc(-1 * var(--drift))) scale(calc(.84 + var(--opening) * .16));
+}
+.nv-split-surface[data-vertical] :is(.nv-entry-halves,.nv-split-preview) {
+  flex-direction:column; gap:10px; height:var(--tile);
+}
+.nv-split-surface[data-vertical]:not([data-forwarded]) :is(.nv-entry-halves>button,.nv-split-preview>span) {
+  font-size:16px; gap:8px; border-radius:var(--nv-radius-lg);
+  transform:translateY(var(--drift)) scale(calc(.84 + var(--opening) * .16));
+}
+.nv-split-surface[data-vertical]:not([data-forwarded]) :is(.nv-entry-halves>button,.nv-split-preview>span):last-child {
+  transform:translateY(calc(-1 * var(--drift))) scale(calc(.84 + var(--opening) * .16));
+}
+.nv-split-surface[data-vertical] :is(.nv-entry-halves,.nv-split-preview) svg {width:20px;height:20px;}
+.nv-split-surface:not([data-moving]) .nv-split-source {transform:none;}
+:is(.nv-split,.nv-entry-halves)>button:hover:enabled {background-color:color-mix(in srgb,currentColor 12%,transparent);}
+:is(.nv-split,.nv-entry-halves)>button:focus-visible {outline:2px solid var(--nv-secondary-text);outline-offset:2px;}
+.nv-split-surface[data-moving]:not([data-open]) .nv-split-source {z-index:1;}
+
+.nv-split-dest {display:flex; flex:none;}
+.nv-split-mark {
+  display:none; position:absolute; left:8px; top:calc(50% - 10px); pointer-events:none;
+  color:var(--nv-create-ink,var(--nv-on-accent)); z-index:2;
+}
+.nv-split-surface[data-moving]:not([data-vertical]) .nv-split-mark {display:flex;}
+.nv-split-surface[data-moving]:not([data-vertical]) :is(.nv-launch,.nv-split>button:first-child,.nv-split-preview>span:first-child) svg {
+  opacity:0;
+}

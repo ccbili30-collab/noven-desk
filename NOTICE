@@ -1,0 +1,59 @@
+# Third-Party Notices and Open-Source Acknowledgments
+
+Noven Desk is licensed under the MIT License (see [LICENSE](LICENSE)).
+
+This project builds upon and incorporates open-source software from the following upstream projects and third-party libraries. Their original copyright notices and license terms remain in full effect.
+
+---
+
+## 1. Upstream Open-Source Projects
+
+### Orca (stablyai/orca)
+- **Repository**: https://github.com/stablyai/orca
+- **Pinned Version**: `v1.4.311` (commit `5ab18171c12851e0b51cde5a23745be43c55a80e`)
+- **License**: MIT License
+- **Copyright**: Copyright (c) 2026 Lovecast Inc.
+- **Usage**: Native desktop shell, session orchestration host, terminal/worktree utilities, and desktop packaging foundation (reproduced via `native/distribution.json` and patches under `native/patches/`).
+- **Full License Text**: Included at [`native/UPSTREAM-LICENSE.txt`](native/UPSTREAM-LICENSE.txt) and [`noven/licenses/Orca.txt`](noven/licenses/Orca.txt).
+
+### DeepSeek Harness
+- **Repository**: https://github.com/deepseek-ai/deepseek-harness
+- **License**: MIT License
+- **Copyright**: Copyright (c) 2026 DeepSeek
+- **Usage**: Portions of early agent protocol conventions and workspace tooling foundations.
+- **Full License Text**: Included at [`noven/licenses/DeepSeek.txt`](noven/licenses/DeepSeek.txt).
+
+---
+
+## 2. Notable Third-Party Dependencies (Weak Copyleft Disclosure)
+
+### BlockNote (`@blocknote/core`, `@blocknote/react`, `@blocknote/mantine` v0.56.0)
+- **Repository**: https://github.com/TypeCellOS/BlockNote
+- **License**: Mozilla Public License 2.0 (MPL-2.0)
+- **Copyright**: Copyright (c) TypeCellOS and BlockNote Contributors
+- **Compliance Note**: Noven Desk consumes official, unmodified `@blocknote/*` packages via npm for rich document editing. Under MPL-2.0's file-level copyleft, unmodified consumption is compatible with distributing Noven Desk under the MIT License. If you modify any MPL-2.0-covered BlockNote source files and distribute those modifications, you must make the modified source files available under MPL-2.0.
+- **License Text**: https://www.mozilla.org/en-US/MPL/2.0/
+
+---
+
+## 3. Other Key Open-Source Libraries (Permissive Licenses)
+
+The following permissive open-source packages (MIT / BSD / ISC / Apache-2.0) are used directly by `noven/` (see `noven/package.json` and `noven/package-lock.json` for complete version pins):
+
+- **xterm.js & xterm-addon-fit** (`@xterm/xterm`, `@xterm/addon-fit`) — MIT License. Full license texts included at [`noven/licenses/xterm.txt`](noven/licenses/xterm.txt) and [`noven/licenses/xterm-addon-fit.txt`](noven/licenses/xterm-addon-fit.txt).
+- **Electron** (`electron`) — MIT License.
+- **React & React DOM** (`react`, `react-dom`) — MIT License.
+- **Mantine** (`@mantine/core`, `@mantine/hooks`) — MIT License.
+- **ProseMirror** (`prosemirror-state`, `prosemirror-view`, `prosemirror-history`) — MIT License.
+- **node-pty** (`node-pty`) — MIT License.
+- **Motion** (`motion`) — MIT License.
+- **esbuild** (`esbuild`) — MIT License.
+- **Zustand** (`zustand`) — MIT License.
+- **Immer** (`immer`) — MIT License.
+- **highlight.js & lowlight** (`highlight.js`, `lowlight`) — BSD-3-Clause / MIT License.
+- **react-markdown & remark plugins** (`react-markdown`, `remark-gfm`, `remark-cjk-friendly`) — MIT License.
+- **perfect-freehand** (`perfect-freehand`) — MIT License.
+- **trash** (`trash`) — MIT License.
+- **TypeScript** (`typescript`) — Apache-2.0 License.
+
+Full license metadata for all transitive dependencies is preserved inside `node_modules` upon installation (`npm ci` / `pnpm install`).

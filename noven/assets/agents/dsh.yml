@@ -1,0 +1,71 @@
+# Applied only to a separately installed headless program. The author and conversation belong to Noven.
+- id: system-prompt
+  config:
+    personaPrefix: You are an assistant helping the author with creative work in Noven.
+    personaSuffix: Use only the offered Noven tools for the author's project. A refusal or conflict ends that edit.
+- id: plan-mode
+  disabled: true
+- id: session-title-llm
+  disabled: true
+- id: agent-instructions
+  disabled: true
+- id: skill-filesystem
+  disabled: true
+- id: workflow-ptc
+  disabled: true
+- id: mcp-resources
+  disabled: true
+- id: tool-plugin-manager
+  disabled: true
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent-list-agents
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: tool-result-pruner
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: tool-ralph
+  disabled: true
+- id: tool-web
+  disabled: true
+- insert:
+    - id: noven-workspace
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: noven-workspace
+        transport: stdio
+        command: !!js process.env.NOVEN_TOOL_COMMAND
+        args:
+          - !!js process.env.NOVEN_TOOL_SERVER
+        cwd: !!js process.cwd()
+        env:
+          NOVEN_BRIDGE_CRED_FILE: !!js process.env.NOVEN_TOOL_SECRET_FILE
+          NOVEN_SANDBOX_MODE: !!js process.env.NOVEN_SANDBOX_MODE
+          ELECTRON_RUN_AS_NODE: !!js process.env.NOVEN_TOOL_NODE_MODE
+        failOnStartupError: true
+        toolCallTimeoutMs: 310000
+        reconnect:
+          enabled: false
+    - id: noven-tools-only
+      name: ./dsh.mjs

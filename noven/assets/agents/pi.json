@@ -1,0 +1,21 @@
+{
+  "id": "pi",
+  "title": "Pi",
+  "workspaceTools": "extension",
+  "previousArgs": ["--print", "--no-session", "--no-tools", "--no-extensions"],
+  "args": [
+    "--print",
+    "--no-session",
+    "--no-builtin-tools",
+    "--no-extensions",
+    "--no-skills",
+    "--no-prompt-templates",
+    "--no-context-files",
+    "--extension",
+    "@assets/pi.mjs"
+  ],
+  "env": [
+    "PI_CODING_AGENT_DIR",
+    "PI_CODING_AGENT_SESSION_DIR"
+  ]
+}

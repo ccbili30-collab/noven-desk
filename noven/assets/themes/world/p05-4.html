@@ -1,0 +1,20 @@
+<style>
+.track{gap:5rem;padding-left:17rem}
+.track:before{background:linear-gradient(var(--mint-d),var(--line) 65%);opacity:.5}
+.stop:before{width:5.5rem;height:5.5rem;left:-13.8rem;background:var(--line)}
+.stop:first-child:before{background:var(--mint-d);box-shadow:0 0 0 2.5rem var(--mint-s)}
+.stop{display:grid;align-items:baseline;grid-template-columns:minmax(28rem,auto) 1fr;column-gap:8rem}
+.stop small{font-variant-numeric:tabular-nums;line-height:1.55}
+.stop span{line-height:1.5}
+html:not([data-author]) .stop>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-author] .track{padding:5px 4px 5px 36px;gap:0}
+html[data-author] .track:before{left:14px}
+html[data-author] .stop{grid-template-columns:100px 1fr;min-height:48px;padding:14px 6px;gap:16px}
+html[data-author] .stop:before{left:-27px}
+html[data-author] .stop+.stop{border-top:1px solid var(--line)}
+html[data-author] .stop span{font-size:15px}
+html[data-author] .stop small{font-size:13px}
+</style><div class="track" data-list="timeline"><div class="stop" data-entry=""><small data-field="date" data-placeholder="时间" aria-label="时间" contenteditable="plaintext-only"></small><span data-field="event" data-placeholder="记录事件…" aria-label="记录事件…" contenteditable="plaintext-only"></span></div>
+<div class="stop" data-entry=""><small data-field="date" data-placeholder="时间" aria-label="时间" contenteditable="plaintext-only"></small><span data-field="event" data-placeholder="记录事件…" aria-label="记录事件…" contenteditable="plaintext-only"></span></div>
+<div class="stop" data-entry=""><small data-field="date" data-placeholder="时间" aria-label="时间" contenteditable="plaintext-only"></small><span data-field="event" data-placeholder="记录事件…" aria-label="记录事件…" contenteditable="plaintext-only"></span></div>
+<div class="stop" data-entry=""><small data-field="date" data-placeholder="时间" aria-label="时间" contenteditable="plaintext-only"></small><span data-field="event" data-placeholder="记录事件…" aria-label="记录事件…" contenteditable="plaintext-only"></span></div></div>

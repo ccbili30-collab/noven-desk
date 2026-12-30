@@ -1,0 +1,111 @@
+/* Button sizes share the global control-radius scale. */
+.button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: none;
+  border-radius: var(--dsw-radius-md);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  padding: 0 14px;
+  transition: background-color var(--nv-dur-micro) var(--nv-ease-out),
+    border-color var(--nv-dur-micro) var(--nv-ease-out), color var(--nv-dur-micro) var(--nv-ease-out),
+    box-shadow var(--nv-dur-fast) var(--nv-ease-out);
+}
+.button:active:enabled { box-shadow:inset 0 0 0 24px color-mix(in srgb,currentColor 8%,transparent); }
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.md {
+  height: var(--nv-hit-main);
+}
+
+/* Compact controls retain their dimensions across filled and outlined variants. */
+.sm {
+  height: var(--nv-hit-tool);
+  font-size: 12px;
+  line-height: 18px;
+  padding: 0 10px;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.primary {
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--dsw-alias-button-primary-hover);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--dsw-alias-button-primary-fill) 24%, transparent);
+}
+
+.accent {
+  background: var(--nv-accent);
+  color: var(--nv-on-accent);
+}
+
+.accent:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nv-accent) 90%,var(--nv-on-accent));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--dsw-alias-button-info-fill) 28%, transparent);
+}
+
+.danger {
+  background: var(--nv-danger-soft, var(--dsw-alias-state-error-tertiary));
+  color: var(--nv-danger, var(--dsw-alias-state-error-primary));
+}
+
+.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nv-danger, var(--dsw-alias-state-error-primary)) 20%, transparent);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.ghost:active:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-active);
+}
+
+/* Outlined actions use the same neutral stroke as settings links. */
+.outline {
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  background: transparent;
+}
+
+.outline:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.toolbar {
+  background: var(--dsw-alias-button-tool-bar-fill);
+}
+
+.toolbar:hover:not(:disabled) {
+  background: var(--dsw-alias-button-tool-bar-hover);
+}
+
+.icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button:active:not(:disabled),
+  .primary:hover:not(:disabled),
+  .accent:hover:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}

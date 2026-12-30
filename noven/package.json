@@ -1,0 +1,71 @@
+{
+  "name": "noven",
+  "productName": "Noven",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "诺文创作工作室",
+  "main": "dist/desktop.mjs",
+  "engines": {
+    "node": "^22.19.0 || >=24"
+  },
+  "scripts": {
+    "precheck": "node scripts/prepare-editor.mjs",
+    "check": "tsc -p tsconfig.json && npm run check:controls",
+    "check:controls": "node scripts/verify-controls.mjs",
+    "build": "npm run check && node scripts/build.mjs",
+    "start": "node dist/main.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "agent": "node dist/main.mjs agent",
+    "desktop": "electron .",
+    "showroom": "node scripts/showroom.mjs",
+    "showroom:build": "node scripts/showroom.mjs --build",
+    "test:desktop": "node tests/desktop.mjs",
+    "test:ui": "npm run build && npm run showroom:build && node scripts/verify-workspace.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "dependencies": {
+    "node-pty": "1.1.0",
+    "trash": "10.1.1"
+  },
+  "devDependencies": {
+    "@blocknote/core": "0.56.0",
+    "@blocknote/mantine": "0.56.0",
+    "@blocknote/react": "0.56.0",
+    "@mantine/core": "8.3.18",
+    "@mantine/hooks": "8.3.18",
+    "@types/mdast": "4.0.4",
+    "@types/node": "24.13.3",
+    "@types/react": "18.3.28",
+    "@types/react-dom": "18.3.7",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "clsx": "2.1.1",
+    "electron": "44.0.0",
+    "esbuild": "0.28.1",
+    "highlight.js": "11.11.1",
+    "immer": "10.2.0",
+    "lowlight": "3.3.0",
+    "mdast-util-from-markdown": "2.1.0",
+    "motion": "15.0.1",
+    "perfect-freehand": "1.2.2",
+    "playwright-core": "1.61.1",
+    "prosemirror-history": "1.5.3",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.44.4",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-markdown": "10.1.0",
+    "remark-cjk-friendly": "2.3.4",
+    "remark-gfm": "4.0.1",
+    "sucrase": "3.35.1",
+    "typescript": "6.0.3",
+    "zustand": "4.4.7"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ccbili30-collab/noven-desk.git",
+    "directory": "noven"
+  }
+}

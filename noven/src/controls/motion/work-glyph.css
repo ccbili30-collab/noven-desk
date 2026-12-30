@@ -1,0 +1,72 @@
+/* A shared, non-interactive silhouette on the desk and above the conversation. */
+.nv-assistant-cursor[data-pose] {
+  --tip-ink: var(--studio-control, var(--nv-accent, var(--primary)));
+  --tip-paper: var(--nv-surface, var(--background));
+  --tip-shade: var(--nv-accent-ink, var(--ring));
+  pointer-events: none !important;
+}
+.nv-assistant-cursor[data-pose] > canvas {
+  transition: opacity var(--nv-dur-micro) var(--nv-ease-out);
+}
+.nv-assistant-cursor[data-pose]:not([data-pose=arrow]) > canvas {
+  opacity: 0;
+}
+.nv-tip-tool {
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--tip-ink);
+  stroke-width: 1.82;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1px var(--tip-paper)) drop-shadow(0 1px 2px color-mix(in srgb,var(--tip-shade) 15%,transparent));
+  pointer-events: none;
+  animation: nv-tip-arrival var(--nv-dur-scene) var(--nv-ease-spring) both;
+}
+.nv-assistant-cursor:is([data-pose=failed],[data-pose=record]) .nv-tip-tool {
+  stroke: var(--nv-danger, var(--destructive));
+}
+.nv-assistant-cursor[data-pose=edit] .nv-tip-tool {
+  left: -6px;
+  top: -13px;
+  stroke: color-mix(in srgb, var(--tip-shade) 72%, var(--tip-ink));
+  filter: drop-shadow(0 0 1px var(--tip-paper));
+  animation: none;
+}
+.nv-assistant-cursor[data-pose=edit] .nv-tip-tool path:last-child {
+  fill: var(--tip-ink);
+  stroke: var(--tip-ink);
+}
+.nv-tip-tool path {transform-origin:8px 8px;}
+.nv-assistant-cursor:is([data-pose=thinking],[data-pose=busy]) .nv-tip-tool path:first-child {
+  animation: nv-tip-turn calc(var(--nv-dur-pan) * 1.7) linear infinite;
+}
+.nv-assistant-cursor[data-pose=busy] .nv-tip-tool path:first-child {animation-duration:var(--nv-dur-beam);}
+.nv-assistant-cursor[data-pose=thinking] .nv-tip-tool path:last-child {
+  animation: nv-tip-turn calc(var(--nv-dur-pan) * 1.7) linear infinite;
+}
+.nv-assistant-cursor:is([data-pose=wait],[data-pose=search]) .nv-tip-tool path {
+  animation: nv-tip-look var(--nv-dur-mist) var(--nv-ease-standard) infinite;
+}
+.nv-assistant-cursor[data-pose=read] .nv-tip-tool path:last-child {
+  animation: nv-tip-scan var(--nv-dur-beam) var(--nv-ease-standard) alternate infinite;
+}
+.nv-assistant-cursor:is([data-pose=command],[data-pose=answer],[data-pose=edit],[data-pose=capture],[data-pose=record],[data-pose=ask]) .nv-tip-tool path:last-child,
+.nv-assistant-cursor[data-pose=signal] .nv-tip-tool path:first-child {
+  animation: nv-tip-signal var(--nv-dur-blink) var(--nv-ease-standard) alternate infinite;
+}
+@keyframes nv-tip-arrival { from {opacity:.35;transform:scale(.58)} to {opacity:1;transform:scale(1)} }
+@keyframes nv-tip-turn { to {transform:rotate(1turn)} }
+@keyframes nv-tip-look {0%,100% {transform:rotate(-10deg)} 50%{transform:rotate(14deg)}}
+@keyframes nv-tip-signal { from {opacity:.36} to {opacity:1} }
+@keyframes nv-tip-scan { from {transform:translateY(-3px)} to {transform:translateY(3px)} }
+@media (prefers-reduced-motion:reduce) {
+  .nv-tip-tool,.nv-tip-tool path,.nv-assistant-cursor[data-pose] > canvas {
+    animation:none!important;
+    transition:none!important;
+  }
+}

@@ -1,0 +1,58 @@
+/* 名字、页眉、项目正文和工具共享左侧两条对齐线。折叠只改变可见内容。 */
+.nv-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 13px;
+  background: var(--nv-side-paper, var(--nv-surface));
+  box-shadow: inset -1px 0 var(--nv-divider);
+  --nv-book-ink: color-mix(in srgb, var(--nv-accent-deep) 78%, var(--nv-primary-text));
+  --nv-page-ink: color-mix(in srgb, var(--nv-primary-text) 57%, var(--nv-secondary-text));
+  --nv-current-sheet: color-mix(in srgb, var(--nv-accent) 13%, var(--nv-surface));
+}
+/* In the folded rail the assistant has its own row. Its slot stays put while the door is open. */
+.nv-assistant-slot {
+  display: flex;
+  flex: 0 0 var(--nv-hit-nav);
+  align-items: center;
+}
+.nv-side .nv-chat-entry { width:100%; display:flex; align-items:center; gap:var(--nv-space-1); }
+.nv-chat-entry .nv-nav-row { min-width:0; flex:1; }
+.nv-side .nv-nav-row {
+  width: 100%;
+  margin: 4px 0;
+  color: var(--nv-page-ink);
+  font: var(--nv-nav-label);
+}
+.nv-side .nv-nav-row[data-caption] {
+  justify-content: flex-start;
+  padding-inline: var(--nv-nav-inset);
+  gap: var(--nv-space-3);
+}
+.nv-side .nv-nav-row > svg {
+  stroke-width: var(--nv-nav-stroke);
+}
+.nv-side .nv-nav-row[aria-pressed='true'] {
+  color: var(--nv-accent-ink);
+  background-color: var(--nv-current-sheet);
+  font-weight: 600;
+}
+.nv-side .nv-nav-row.nv-launch[aria-pressed] {
+  width:100%; height:46px; margin:0; border-radius:var(--nv-radius);
+  padding-inline:8px; gap:10px; font:600 17px/1.25 var(--nv-font-sans);
+  color:var(--nv-create-ink,var(--nv-on-accent)); background:transparent;
+  transition:background var(--nv-dur-snap) var(--nv-ease-out);
+}
+.nv-side .nv-nav-row.nv-launch svg {width:20px; height:20px;}
+.nv-side .nv-nav-row.nv-launch .nv-caption {font:inherit;}
+.nv-side .nv-nav-row.nv-launch[aria-pressed=false]:hover:enabled {background:color-mix(in srgb,currentColor 8%,transparent);}
+.nv-side .nv-nav-row.nv-launch:focus-visible {outline:2px solid var(--nv-secondary-text);outline-offset:2px;}
+.nv-side .nv-split-surface[data-forwarded] .nv-launch[aria-pressed=true] {background:var(--nv-pane);color:var(--nv-secondary-text);}
+[data-narrow] .nv-side .nv-nav-row.nv-launch[aria-pressed] {height:36px; padding:0; justify-content:center;}
+[data-narrow] .nv-header-make .nv-split-surface {height:36px;}
+.nv-side>.nv-nav-row.nv-launch[aria-pressed=false] {background:var(--nv-accent);}
+.nv-entry-group { display:flex; align-items:center; justify-content:space-between; gap:var(--nv-space-5); }
+.nv-entry-group svg { color:var(--nv-secondary-text); }
+
+.nv-header-make {flex:none; margin-block:4px 10px; container-type:inline-size;}

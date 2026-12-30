@@ -1,0 +1,13 @@
+[req]
+prompt = no
+distinguished_name = subject
+x509_extensions = signing
+
+[subject]
+CN = Noven Desk Local Code Signing
+
+[signing]
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature
+extendedKeyUsage = critical,codeSigning
+subjectKeyIdentifier = hash

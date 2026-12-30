@@ -1,0 +1,82 @@
+{
+  "id": "free",
+  "version": 2,
+  "order": 4,
+  "cover": "cover.svg",
+  "label": "spatial.hall.presetFree",
+  "sections": [
+    [
+      {
+        "file": "p17-1.html",
+        "name": "spatial.preset.mod.p17c1",
+        "col": 0,
+        "row": 0,
+        "w": 6,
+        "h": 4,
+        "icon": "compass",
+        "size": [
+          392,
+          239
+        ]
+      },
+      {
+        "file": "p17-2.html",
+        "name": "spatial.preset.mod.p17c2",
+        "col": 6,
+        "row": 0,
+        "w": 6,
+        "h": 4,
+        "icon": "compass",
+        "size": [
+          392,
+          239
+        ]
+      },
+      {
+        "file": "p17-3.html",
+        "name": "spatial.preset.mod.p17c3",
+        "col": 0,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "compass",
+        "size": [
+          222,
+          95
+        ]
+      },
+      {
+        "file": "p17-4.html",
+        "name": "spatial.preset.mod.p17c4",
+        "col": 4,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "compass",
+        "size": [
+          308,
+          95
+        ]
+      },
+      {
+        "file": "p17-5.html",
+        "name": "spatial.preset.mod.p17c5",
+        "col": 8,
+        "row": 4,
+        "w": 4,
+        "h": 2,
+        "icon": "compass",
+        "size": [
+          222,
+          95
+        ]
+      }
+    ]
+  ],
+  "example": "京都秋日建筑与庭院考察笔记",
+  "blank": true,
+  "header": {
+    "tall": false,
+    "page": 17
+  }
+}

@@ -1,0 +1,41 @@
+<style>.routes,.rel>.pic:after{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.routes{opacity:0;color:var(--mint-d);transition:opacity var(--nv-dur-ui) var(--nv-ease-out)}
+.rel>.pic:after{content:'';opacity:0;background:linear-gradient(115deg,color-mix(in srgb,var(--mint) 31%,transparent) 48%,color-mix(in srgb,var(--nv-warn) 24%,transparent) 48%);transition:opacity var(--nv-dur-ui) var(--nv-ease-out)}
+[data-layer="1"]>.pic:after,[data-layer="2"]>.routes{opacity:1}
+.rel:has(img:not([data-placeholder]))>.routes{color:var(--sf)}
+[data-map]>.overlay{z-index:3}
+[data-map]>.places{width:min(72%,330rem);z-index:2}
+.places>.line{align-items:stretch}
+.places .badge{height:auto;flex:1;min-width:0;padding:4rem;background:color-mix(in srgb,var(--sf) 89%,transparent);backdrop-filter:blur(7px)}
+.places .badge>div>div:last-child{flex:1;line-height:1.5}
+.places b,.places small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.places br{display:none}
+html[data-author] .places :is(b,small){white-space:normal;font-size:12px}
+html[data-author] .places{width:calc(100% - 16rem)}
+html[data-author] [data-layer]{min-height:300px}
+@media(max-width:465px){.places>.line>.badge:last-child{display:none}html[data-author] .places>.line>.badge:last-child{display:block}html[data-author] .places .pic{display:none}}
+</style>
+<style>.rel>.pic{background-color:color-mix(in srgb,var(--well) 57%,ivory);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:22rem 22rem;outline:1px solid var(--line)}
+.pic:has(img + img) img{position:static;width:74%;justify-self:start;mask-image:radial-gradient(ellipse 100% 69% at 0 0,black 64%,transparent)}
+.pic:has(img + img) img+img{justify-self:end}
+.rel>.pic:has(img + img) img{height:100%;max-height:100%}
+.badge{height:auto;border:1px solid var(--line);color:var(--t2)}
+.abs>.badge{display:block;width:max-content;padding:2rem 5rem;font-size:8rem;border-radius:8rem;margin:auto}
+.abs>.badge+div{color:var(--t2);margin-top:3rem}
+.overlay button:not(.active){color:var(--t3)}</style><div class="rel" data-layer="0" data-map=""><div class="pic" style="opacity:.76;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr)" data-media="image" role="button" tabindex="0" aria-label="图片 1"><img alt="" src="{{ART:art-04-1-01.webp}}" data-placeholder=""><img alt="" style="transform:rotate(180deg)" src="{{ART:art-04-1-01.webp}}" data-placeholder=""></div>
+<div class="overlay"><button data-tab="0" class="active">地形</button><button data-tab="1" >势力范围</button><button data-tab="2" >灵脉航线</button></div><svg class="routes" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+ <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round">
+ <path d="M-10 164Q76 86 182 130T338 119T616 85M160 -2Q240 42 220 85T296 166T390 339M72 339Q158 184 286 186T490 159T604 210"></path></g></svg>
+
+
+<div class="abs places" style="bottom:8rem;left:8rem"><div class="line"><div class="badge" style="width:155rem"><div class="line"><div class="pic" style="width:32rem;height:27rem" data-media="image" role="button" tabindex="0" aria-label="图片 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.3"><path d="M3 4h18v16H3z M3 16l6-6 6 6 3-3 3 3 M15 8h1"></path></svg></div>
+<div ><b contenteditable="plaintext-only" data-placeholder="地标名称" aria-label="地标名称"></b><br><small contenteditable="plaintext-only" data-placeholder="描绘这片区域…" aria-label="描绘这片区域…"></small></div>
+</div>
+</div>
+<div class="badge" style="width:155rem"><div class="line"><div class="pic" style="width:32rem;height:27rem" data-media="image" role="button" tabindex="0" aria-label="图片 3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.3"><path d="M3 4h18v16H3z M3 16l6-6 6 6 3-3 3 3 M15 8h1"></path></svg></div>
+<div ><b contenteditable="plaintext-only" data-placeholder="地标名称" aria-label="地标名称"></b><br><small contenteditable="plaintext-only" data-placeholder="描绘这片区域…" aria-label="描绘这片区域…"></small></div>
+</div>
+</div>
+</div>
+</div>
+<div data-pin="" data-entry="" data-move="" style="left:30%;top:32%"><span data-field="name1" data-placeholder="地标 01" aria-label="地标 01" contenteditable="plaintext-only"></span></div><div data-pin="" data-entry="" data-move="" style="left:72%;top:62%"><span data-field="name2" data-placeholder="地标 02" aria-label="地标 02" contenteditable="plaintext-only"></span></div></div>

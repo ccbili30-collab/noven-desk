@@ -1,0 +1,28 @@
+.nv-chat-list.nv-originals { width: 100%; max-width: var(--nv-measure-read); margin: 0 auto; padding: 20px var(--nv-space-5); }
+.nv-originals > span:first-child { width: 100%; }
+.nv-chat-row { gap: 4px; }
+.nv-chat-row .nv-conversation {
+  display: flex; min-width: 0; align-items: center; gap: 12px; padding: 12px; border-radius: var(--nv-radius-md);
+}
+.nv-chat-row .nv-conversation svg { flex: none; }
+.nv-chat-row span { min-width: 0; }
+.nv-chat-row strong, .nv-chat-row small { display:block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-chat-row small { margin-top: 4px; }
+.nv-chat-row > button:last-child:not(:first-child) { flex: none; color: var(--nv-secondary-text); }
+.nv-originals .nv-chat-shortcuts, .nv-originals .nv-scope { margin: 14px 0; gap: 4px; flex-wrap: wrap; }
+.nv-chat-shortcuts button, .nv-scope button { flex: 1; height: 34px; gap: 6px; }
+.nv-chat-shortcuts button { background: var(--nv-pane); }
+.nv-scope button[aria-pressed=true] { color: var(--nv-accent-ink); background-color: var(--nv-accent-soft); }
+.nv-originals h4 { color: var(--nv-secondary-text); font-weight: 500; font-size: 12px; margin-left: 10px; }
+.nv-link-card { margin: 30px auto 0; max-width: 440px; }
+.nv-link-card h3 { margin-bottom: 6px; }
+.nv-link-card p { margin-top: 22px; }
+.nv-link-card code { font: 13px/1.55 var(--nv-font-mono); user-select: text; }
+.nv-link-card > div { display: flex; justify-content: flex-end; gap: var(--nv-space-2); margin-top: 24px; }
+.nv-reconnect { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--nv-space-1); font: var(--nv-label); }
+.nv-reconnect > :is(div, button) { display: flex; justify-content: space-between; align-items: center; min-width: 0; gap: var(--nv-tool-gap); }
+.nv-reconnect > button { height: auto; text-align: start; padding: var(--nv-space-1) var(--nv-space-2); background: var(--nv-pane); }
+.nv-reconnect > button:hover { background: var(--nv-hover); }
+.nv-reconnect span { min-width: 0; }
+.nv-reconnect bdi { flex: none; color: var(--nv-accent-ink); }
+.nv-reconnect small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--nv-secondary-text); }

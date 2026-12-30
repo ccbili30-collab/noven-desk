@@ -1,0 +1,32 @@
+<style>.routes,.rel>.pic:after{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+.routes{opacity:0;color:var(--mint-d);transition:opacity var(--nv-dur-ui) var(--nv-ease-out)}
+.rel>.pic:after{content:'';opacity:0;background:linear-gradient(115deg,color-mix(in srgb,var(--mint) 31%,transparent) 48%,color-mix(in srgb,var(--nv-warn) 24%,transparent) 48%);transition:opacity var(--nv-dur-ui) var(--nv-ease-out)}
+[data-layer="1"]>.pic:after,[data-layer="2"]>.routes{opacity:1}
+.rel:has(img:not([data-placeholder]))>.routes{color:var(--sf)}
+[data-map]>.overlay{z-index:3}
+[data-map]>.places{width:min(72%,330rem);z-index:2}
+.places>.line{align-items:stretch}
+.places .badge{height:auto;flex:1;min-width:0;padding:4rem;background:color-mix(in srgb,var(--sf) 89%,transparent);backdrop-filter:blur(7px)}
+.places .badge>div>div:last-child{flex:1;line-height:1.5}
+.places b,.places small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.places br{display:none}
+html[data-author] .places :is(b,small){white-space:normal;font-size:12px}
+html[data-author] .places{width:calc(100% - 16rem)}
+html[data-author] [data-layer]{min-height:300px}
+@media(max-width:465px){.places>.line>.badge:last-child{display:none}html[data-author] .places>.line>.badge:last-child{display:block}html[data-author] .places .pic{display:none}}
+</style>
+<div class="rel" data-layer="0" data-map=""><div class="pic" style="" data-media="image" role="button" tabindex="0" aria-label="图片 1"><img alt="" src="{{ART:sea-map.webp}}"></div>
+<div class="overlay"><button data-tab="0" class="active">地形</button><button data-tab="1" >势力范围</button><button data-tab="2" >灵脉航线</button></div><svg class="routes" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+ <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" stroke-linecap="round">
+ <path d="M-10 164Q76 86 182 130T338 119T616 85M160 -2Q240 42 220 85T296 166T390 339M72 339Q158 184 286 186T490 159T604 210"></path></g></svg>
+<div class="abs places" style="bottom:8rem;left:8rem"><div class="line"><div class="badge" style="width:155rem"><div class="line"><div class="pic" style="width:32rem;height:27rem" data-media="image" role="button" tabindex="0" aria-label="图片 2"><img alt="" src="{{ART:art-04-2-02.webp}}"></div>
+<div ><b contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 1">中央白塔 · 最高星辉中枢</b><br><small contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 2">高耸入云的权力核心与信仰圣域</small></div>
+</div>
+</div>
+<div class="badge" style="width:155rem"><div class="line"><div class="pic" style="width:32rem;height:27rem" data-media="image" role="button" tabindex="0" aria-label="图片 3"><img alt="" src="{{ART:art-04-2-03.webp}}"></div>
+<div ><b contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 3">旧城雨巷 · 异能黑市</b><br><small contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 4">深处黑巷的非法星辉交易黑市</small></div>
+</div>
+</div>
+</div>
+</div>
+<div data-pin="" data-entry="" data-move="" style="left:50%;top:45%"><span data-field="name0" data-placeholder="地标名称" aria-label="地标名称" contenteditable="plaintext-only">中央白塔</span></div><div data-pin="" data-entry="" data-move="" style="left:76%;top:28%"><span data-field="name1" data-placeholder="地标名称" aria-label="地标名称" contenteditable="plaintext-only">旧城沉没区</span></div><div data-pin="" data-entry="" data-move="" style="left:24%;top:66%"><span data-field="name2" data-placeholder="地标名称" aria-label="地标名称" contenteditable="plaintext-only">星海学园</span></div><div data-pin="" data-entry="" data-move="" style="left:79%;top:70%"><span data-field="name3" data-placeholder="地标名称" aria-label="地标名称" contenteditable="plaintext-only">回廊裂隙</span></div></div>

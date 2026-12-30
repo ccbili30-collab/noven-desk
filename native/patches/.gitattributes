@@ -1,0 +1,3 @@
+# A unified diff prefixes unchanged lines with one space, including tab-indented shell code.
+# Both snapshot and replay check the actual source for whitespace errors.
+*.patch whitespace=-space-before-tab

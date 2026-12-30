@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2024", "module": "ESNext", "moduleResolution": "Bundler",
+    "jsx": "react-jsx", "strict": true, "isolatedModules": true,
+    "verbatimModuleSyntax": true, "allowImportingTsExtensions": true, "resolveJsonModule": true,
+    "exactOptionalPropertyTypes": true, "noUncheckedIndexedAccess": true,
+    "noEmit": true, "skipLibCheck": true, "types": ["node", "react", "react-dom"],
+    "paths": {
+      "noven-ledger": ["./src/ledger/index.ts"],
+      "noven-ledger/*": ["./src/ledger/*.ts"],
+      "noven-protocol": ["./src/protocol/index.ts"],
+      "noven-host": ["./src/backend/host.ts"],
+      "noven-workbench/client": ["./src/workbench/client/index.ts"],
+      "noven-workbench/locales": ["./src/workbench/client/locales.ts"],
+      "noven-store": ["./src/store/index.ts"],
+      "noven-interface": ["./src/frontend/interface.ts"],
+      "noven-controls": ["./src/frontend/ui/primitives.tsx"]
+    }
+  },
+  "include": ["src","showroom"]
+}

@@ -1,0 +1,17 @@
+.nv-room-out {background:var(--nv-surface);}
+.nv-room-photo img {width:100%;height:100%;border-radius:var(--nv-radius-lg);}
+.nv-project-paper,.nv-project-badge {
+  background:var(--nv-surface); border-radius:var(--nv-radius); border:1px solid var(--nv-accent);
+  box-shadow:var(--nv-focus-halo); contain:strict;
+}
+.nv-project-paper {
+  will-change:transform;
+  background-color:var(--nv-bg-hall-color); background-image:var(--nv-bg-hall-image);
+  background-size:var(--nv-bg-hall-size); background-position:var(--nv-bg-hall-pos);
+}
+.nv-project-title {
+  display:block; text-overflow:ellipsis; font:600 15px/1.25 var(--nv-font-sans);
+  white-space:nowrap; overflow:hidden; color:var(--nv-primary-text);
+}
+
+.nv-room[data-unfolding] {will-change:clip-path;}

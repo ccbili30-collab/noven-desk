@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<!-- [设计意图] 需求与理想：画布与壳层统一原生组件。实际实现：独立原生 DOM 舞台（含网格底纹、自由悬浮贴纸 free-root、同一套按钮与滑动下划线 spoke-pill、切组 FLIP 动画、模板弹窗、搜索球回顶）。取舍考量：直改 DOM transform 稳定 60fps 跟手拖动，仓促迁 React 易掉帧丢动效。红线与升级条件：严禁私删上述任一体验；仅当原生方案 100% 功能对齐且浏览器实测 60fps 后方可替换。 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <base href="../" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noven · 空间式创作界面</title>
+  <style>
+@font-face { font-family: 'Source Han Sans SC'; src: url('api/noven-assets?name=source-han-sans-650.woff2') format('woff2'); font-weight: 650; font-display: swap; } @font-face { font-family: 'LXGW WenKai Quote'; src: url('api/noven-assets?name=wenkai-quote.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+  </style>
+  <script>window.parent.__NOVEN_SPATIAL_RUNTIME__.paintTheme(document)</script>
+  <link rel="stylesheet" href="api/noven-assets?name=spatial-surface.css" />
+  <link rel="stylesheet" href="api/noven-assets?name=spatial-project.css" />
+  <link rel="stylesheet" href="api/noven-assets?name=spatial-illustration.css" />
+  <link rel="stylesheet" href="api/noven-assets?name=spatial-toolbar.css" />
+</head>
+<body>
+  <main class="stage-wrap" id="stage-wrap">
+    <section class="skyline" id="skyline" onclick="onSkyClick(event)" oncontextmenu="openSkyMenu(event)">
+      <img class="skyline-img" id="sky-img" src="" alt="" />
+      <div class="skyline-art" id="sky-art"></div>
+      <div class="skyline-scrim"></div>
+      <div class="search-wrap" id="search-wrap" onclick="event.stopPropagation()" oncontextmenu="event.stopPropagation()">
+        <div class="search-box" id="search-box">
+          <div class="search-cap" id="sky-cap">
+            <span data-glyph="search"></span>
+            <input class="search-in" id="sky-in" autocomplete="off" />
+            <span id="ret-btn"></span>
+            <span class="kbd" id="search-kbd">⌘K</span>
+          </div>
+        </div>
+        <nav class="crumbs" id="crumbs"></nav>
+      </div>
+      <div class="masthead">
+        <img class="masthead-logo" id="mh-logo" alt="" title="单击查看大图 · 右键更换或去除头像" onclick="event.stopPropagation();openImgLightbox(this.src)" oncontextmenu="openAvatarMenu(event)" />
+        <div class="masthead-copy" id="mh-copy">
+          <h1 class="masthead-title" id="mh-title" ondblclick="event.stopPropagation();editMasthead('title')">星海回廊</h1>
+          <div class="masthead-sub" id="mh-sub" ondblclick="event.stopPropagation();editMasthead('sub')"></div>
+          <p class="epigraph" id="mh-epi" ondblclick="event.stopPropagation();editMasthead('epi')">「在星光之下，我们终将抵达彼此的世界。」</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="desktop-shell">
+      <div class="spoke-sticky">
+        <nav class="spoke" id="spoke">
+          <div class="orb-wrap">
+            <div id="desk-search"></div>
+            <div class="orb-dd" id="orb-dd">
+              <div class="search-cap">
+                <span data-glyph="search"></span>
+                <input class="search-in" id="orb-in" autocomplete="off" />
+                <span id="orb-ret"></span>
+              </div>
+              <div class="search-pop open" id="orb-pop" style="position:static;margin-top:6px"></div>
+            </div>
+          </div>
+          <div class="capsules" id="capsules" role="tablist"></div>
+          <div id="desk-actions"></div>
+          <span id="trash-btn"><span class="trash-badge" id="trash-badge">0</span></span>
+        </nav>
+      </div>
+      <section class="desktop" id="desktop">
+        <div class="grid-board" id="grid-board" tabindex="-1">
+          <div class="cell-field" id="cell-field"></div>
+          <div class="snap-ghost" id="snap-ghost"></div>
+          <span id="empty-add"></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="free-root"></div>
+  <section class="trash-board" id="trash-board">
+    <div class="st-head" id="trash-head">
+      <span data-glyph="trash"></span>
+      <span id="trash-title" class="st-title"></span>
+      <span id="trash-close"></span>
+    </div>
+    <div class="tb-bar" id="trash-filter"></div>
+    <div class="tb-wrap"><div class="tb-grid" id="tb-grid"></div></div>
+  </section>
+
+  <div class="search-pop" id="sky-pop"></div>
+  <div class="img-lightbox" id="img-lightbox" onclick="closeImgLightbox()"><img id="lb-img" alt="" /></div>
+  <input type="file" id="img-picker" accept="image/*" style="display:none" />
+  <div class="zoom-bg" id="zoom-bg">
+    <div class="st-head" style="cursor:default;border-bottom:1px solid var(--hl);padding:12px 16px"><strong id="zoom-title" style="font:650 14.5px var(--f-disp)"></strong><span id="zoom-close"></span></div>
+    <div id="zoom-body" style="flex:1;padding:24px;overflow:auto;display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+  <script src="api/noven-assets?name=spatial-toolbar.js"></script>
+  <script src="api/noven-assets?name=spatial-widgets.js"></script>
+  <script src="api/noven-assets?name=spatial-floating.js"></script>
+  <script src="api/noven-assets?name=spatial-body.js"></script>
+  <script>
+    const { grid, physicalDesk, bindStickerPull, isAutomaticDesk, pairTiles, slide, scrollGrip, folderTarget:trackFolder, trashHit, storageKey, selection, search, icon, button: actionButton, item: deskItem, composition: watchComposition, fileIconName, projectArt: artworkUrl } = window.parent.__NOVEN_SPATIAL_RUNTIME__;
+    const $ = id => document.getElementById(id), COLS = grid.columns, GAP = grid.gap;
+    const capIcon = k => icon(({photo:'pic',users:'people',graph:'branch',sparkle:'theme',doc:'file'})[k] || k || 'folder');
+    const IC = {
+      portal: `<span class="portal-badge">${icon('link')}</span>`,
+      corners: a => ['nw','ne','sw','se'].map(d => `<div class="corner ${d}" ${a}="${d}">${icon(d)}</div>`).join(''),
+    };
+    document.querySelectorAll('[data-glyph]').forEach(slot => slot.outerHTML = icon(slot.dataset.glyph));
+    const canvasComposition = watchComposition(document);
+    const motionPreference = window.parent.__NOVEN_SPATIAL_RUNTIME__.motionPreference();
+    const searchScrolling = () => motionPreference.matches ? 'instant' : 'smooth';
+    installDeskButtons();
+    installTabTrack();
+    $('trash-board').insertAdjacentHTML('beforeend', IC.corners('data-tdir'));
+    let CAPS = [];
+    const stickersByCap = Object.create(null); let activeProxyKey = null; const hostLiftedKeys = new Set();
+    const activeCap = () => CAPS.find(c => c.active) || CAPS[0] || { id: 'workspace-board' };
+    const getActiveCapId = () => activeCap().id;
+    const getStickers = () => { const id = getActiveCapId(); if (!stickersByCap[id]) stickersByCap[id] = []; return stickersByCap[id]; };
+    const isLifted = s => { const k = entityKeyOf(s); return k === activeProxyKey || hostLiftedKeys.has(k) || freeLayers.some(f => f.originKey === k); };
+    const getVisibleStickers = () => getStickers().filter(s => !isLifted(s));
+    let currentEmptyCopy = null, currentViewMode = 'project-home', currentFolderPath = '', currentFolderId, canDemoteTheme = false, currentUiCopy = null;
+    let freeLayers = [], trash = [], trashFailed = false, trashTab = 'all', trashGeom = null, trashPop = 0, trashTimer = null;
+    const historyByDesk = new Map();
+    const parents = new Map();
+    const visits = selection.visits();
+    function rememberParent(p) {
+      const path = activeCap().folderPath || '', dest = p.caps.find(c => c.id === p.activeCap)?.folderPath || '';
+      if (p.viewMode === 'folder-desk' && (!path || dest.startsWith(path + '/'))) {
+        parents.set(path, { view: currentView(), top: $('stage-wrap').scrollTop });
+      }
+      const prior = currentViewMode === 'folder-desk' && parents.get(dest);
+      for (const key of parents.keys()) if (!dest || (key && !dest.startsWith(key + '/'))) parents.delete(key);
+      if (!prior) return;
+      const result = selection.resolve(prior.view, p.caps, p.entitiesByCap);
+      if (result.cap?.id === p.activeCap) return { top: prior.top, id: result.sticker?.id };
+    }
+    let zTimer = null, zRev = false, armedId = null, preSnap = null, preTarget = null;
+    let savedY = null, lastColW = 0;
+    let currentScopeId = '', breadcrumbs = [], isLiveHost = false, defaultSkyUrl = '', defaultAvatarUrl = '', mediaPickTarget = null;
+    function historyForDesk() {
+      const key = JSON.stringify([projectRootPath, currentFolderId || currentScopeId, currentView().capKey]);
+      if (!historyByDesk.has(key)) historyByDesk.set(key, []);
+      return historyByDesk.get(key);
+    }
+    function automaticDesk() {
+      return isAutomaticDesk(readStore('noven.sp3:' + currentScopeId), getActiveCapId(), currentViewMode);
+    }
+    function pushBoardUndo(before, action='undoMove') {
+      const moves = grid.changes(getStickers(), before);
+      if (!moves.size) return false;
+      pushDeskUndo({moves,action,auto:automaticDesk() && before});
+      return true;
+    }
+    function pushDeskUndo(entry,history=historyForDesk()) {
+      history.push(entry);
+      if (entry.action !== 'undo' && zRev === getActiveCapId()) { clearTimeout(zTimer); zRev = false; }
+      if (history.length > 30) history.shift();
+      reportTools();
+    }
+    const compressMediaDataUrl = (raw, maxDim, q, cb) => window.__NOVEN_COMPRESS_MEDIA__ ? window.__NOVEN_COMPRESS_MEDIA__(raw, maxDim, q, cb) : cb(raw);
+    const hitEls = new Set(), tileEls = new Map(); let selectedSticker = null; const selectSticker = id => { tileEls.get(selectedSticker)?.classList.remove('is-selected'); selectedSticker = id; tileEls.get(id)?.classList.add('is-selected'); reportView(); };
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const postAction = action => { try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'NOVEN_SPATIAL_ACTION', projectRoot: projectRootPath, scope: currentScopeId, action }, window.location.origin); } catch {} };
+    const currentView = () => selection.read(activeCap(),
+      selectedSticker ? getStickers().find(s => s.id === selectedSticker) : undefined);
+    let lastView = '', deskKey;
+    function reportView() {
+      if (!isLiveHost || !CAPS.length || visits.active) return;
+      reportTools();
+      const view = currentView(), key = JSON.stringify([projectRootPath, currentScopeId, deskKey, view]);
+      if (key === lastView) return;
+      selection.publish(document, projectRootPath, currentScopeId, view);
+      selection.remember(deskKey, activeCap());
+      lastView = key; postAction({ kind: 'view', ...view });
+    }
+    // A lifted shortcut keeps its own place even if its destination changes name.
+    const entityKeyOf = grid.placementKey;
+    function syncAvatarSize() {
+      const logo = $('mh-logo'), copy = $('mh-copy');
+      if (!logo || !copy || logo.style.display === 'none') return;
+      const h = Math.max(52, Math.min(132, Math.round(copy.getBoundingClientRect().height)));
+      logo.style.width = h + 'px';
+      logo.style.height = h + 'px';
+      logo.style.borderRadius = Math.round(h * 0.22) + 'px';
+    }
+    // [设计意图] 同一房间刷目录时不重写正在编辑的字和选区。只更新取消时应回到的内容。
+    // 离开房间或原目录被替换时终止编辑，不能把旧标题写到新对象。
+    let headingEdit;
+    function displayHeading(field, value) {
+      if (headingEdit?.field === field) { headingEdit.latest = value; return; }
+      const el = $('mh-' + field);
+      if (el.textContent !== value) el.textContent = value;
+      if (field !== 'title') el.style.display = value ? '' : 'none';
+    }
+    function editMasthead(field) {
+      const el = $('mh-' + field); if (!el || el.isContentEditable) return;
+      const prev = el.textContent || '', fileId = currentFolderId, themePath = currentFolderPath, scope = currentScopeId;
+      el.contentEditable = 'true';
+      el.classList.add('mh-edit-in');
+      el.focus();
+      const range = document.createRange(); range.selectNodeContents(el);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      const finish = (save) => {
+        cleanup();
+        const latest = headingEdit.latest;
+        headingEdit = undefined;
+        el.contentEditable = 'false';
+        el.classList.remove('mh-edit-in');
+        const value = (el.textContent || '').trim();
+        const changed = save && currentScopeId === scope && fileId === currentFolderId && value !== prev && value !== latest;
+        displayHeading(field, changed && field !== 'title' ? value : latest);
+        if (changed && field !== 'title') saveMediaOverride('mh_' + field, value || '__empty__');
+        if (changed && field === 'title' && value) postAction({ kind: 'renameScope', title: value, themePath, fileId });
+        requestAnimationFrame(syncAvatarSize);
+      };
+      headingEdit = { field, latest: prev, cancel: () => finish(false) };
+      const onClick = e => e.stopPropagation();
+      const onBlur = () => finish(true);
+      const onKey = e => {
+        e.stopPropagation();
+        if (canvasComposition.guards(e)) return;
+        if (e.key === 'Enter' && (field !== 'epi' || !e.shiftKey)) { e.preventDefault(); el.blur(); }
+        if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      };
+      const cleanup = () => { el.removeEventListener('click', onClick); el.removeEventListener('blur', onBlur); el.removeEventListener('keydown', onKey); };
+      el.addEventListener('click', onClick);
+      el.addEventListener('blur', onBlur);
+      el.addEventListener('keydown', onKey);
+    }
+    function onSkyClick(e) {
+      if ($('stage-wrap').classList.contains('is-empty-hall')) return;
+      if (e.target.closest('.search-wrap,.masthead-logo,.masthead-copy')) return;
+      $('stage-wrap').classList.toggle('sky-peek');
+    }
+    const projectArt = value => artworkUrl(value, projectRootPath);
+    function setSkySrc(url) {
+      url = projectArt(url);
+      const isHeroArt = /hero-(dawn|day|dusk|night)\.png/.test(url || '');
+      $('skyline').classList.toggle('sky-light', isHeroArt);
+      if (isHeroArt) {
+        $('sky-art').style.webkitMaskImage = `url("${url}")`;
+        $('sky-art').style.maskImage = `url("${url}")`;
+      } else {
+        $('sky-img').src = url;
+      }
+    }
+    function openImgLightbox(src) {
+      if (!src) return;
+      $('lb-img').src = src; $('img-lightbox').classList.add('open');
+    }
+    function closeImgLightbox() { $('img-lightbox').classList.remove('open'); }
+    let hostPersisted = {};
+    function readStore(key) {
+      const name = storageKey(hostPersisted, key);
+      return isLiveHost && Object.hasOwn(hostPersisted, name) ? hostPersisted[name] : null;
+    }
+    let observed;
+    function writeStore(key, val, before = readStore(key) ?? {}) {
+      if (isLiveHost) { hostPersisted[storageKey(hostPersisted, key)] = val; postAction({ kind: 'persistState', projectRoot: projectRootPath, scope: currentScopeId, key, value: val, before, observed }); return; }
+    }
+    function loadMediaOverrides(scopeId) { return readStore('noven.sp3.media:' + scopeId) || {}; }
+    function saveMediaOverride(key, val) {
+      const cur = { ...loadMediaOverrides(currentScopeId) };
+      if (val) cur[key] = val; else delete cur[key];
+      writeStore('noven.sp3.media:' + currentScopeId, cur);
+    }
+    function editFace(s, field, value) {
+      if (!s || s.unavailable) return;
+      postAction({ kind: 'editFace', id: s.id, capId: getActiveCapId(), owner: s.portalTarget?.id || s.id, fileId: s.fileId, field, value });
+    }
+    function pickMedia(target, tile) {
+      mediaPickTarget = { target, tile, scope: currentScopeId, cap: getActiveCapId(), root: projectRootPath };
+      $('img-picker').value = ''; $('img-picker').click();
+    }
+    $('img-picker').addEventListener('change', e => {
+      const f = e.target.files?.[0]; if (!f || !mediaPickTarget) return;
+      const { target, tile, scope, cap, root } = mediaPickTarget;
+      mediaPickTarget = null;
+      const r = new FileReader();
+      r.onload = () => {
+        const raw = String(r.result || '');
+        if (!raw) return;
+        const maxDim = target === 'avatar' ? 320 : target === 'sky' ? 1600 : 960;
+        const quality = target === 'avatar' ? 0.84 : 0.8;
+        compressMediaDataUrl(raw, maxDim, quality, (url) => {
+          if (scope !== currentScopeId || root !== projectRootPath) return;
+          if (target === 'sky') { $('stage-wrap').classList.remove('illustrated'); setSkySrc(url); saveMediaOverride('sky', url); }
+          else if (target === 'avatar') { const lg = $('mh-logo'); lg.src = url; lg.style.display = 'block'; saveMediaOverride('avatar', url); requestAnimationFrame(syncAvatarSize); }
+          else if (tile && getActiveCapId() === cap) editFace(tile, 'cover', url);
+        });
+      };
+      r.readAsDataURL(f);
+    });
+    function openSkyMenu(e) {
+      e.preventDefault(); e.stopPropagation();
+      if (currentViewMode !== 'theme-room') return;
+      deskContext(e, 'sky', {peek: $('stage-wrap').classList.contains('sky-peek'),
+        avatar: $('mh-logo').style.display !== 'none', demote: !!(canDemoteTheme && currentFolderPath)});
+    }
+    function openAvatarMenu(e) {
+      e.preventDefault(); e.stopPropagation();
+      deskContext(e,'avatar');
+    }
+    $('stage-wrap').addEventListener('scroll', () => {
+      if ($('sky-pop').classList.contains('open')) positionSkyPop();
+      if ($('stage-wrap').classList.contains('sky-peek') && $('stage-wrap').scrollTop > 36) $('stage-wrap').classList.remove('sky-peek');
+    }, { passive: true });
+    let lastBoardView = {};
+    function boardView() {
+      const layout = {};
+      for (const [cap, items] of Object.entries(stickersByCap)) layout[cap] = deskGrip.seats(items);
+      return { layout };
+    }
+    function saveGrip(tile, before, action='undoMove') {
+      const history = historyForDesk(), auto = !deskGrip.pendingUndo() && automaticDesk() && before;
+      if (deskGrip.deferDrop(tile, action === 'undoResize', moves => pushDeskUndo({moves,action,auto},history), before)) return reportTools();
+      if (pushBoardUndo(before,action)) scheduleSave();
+      else syncBoard();
+    }
+    function scheduleSave(auto) {
+      if (!isLiveHost || !currentScopeId) return;
+      const next = boardView();
+      if (auto && grid.matches(getStickers(), auto)) next.centerContent = true;
+      writeStore('noven.sp3:' + currentScopeId, next, lastBoardView);
+      lastBoardView = next;
+    }
+    const metrics = () => { const b = $('grid-board'); return { board: b, colW: ((b.clientWidth || 880) - GAP * (COLS - 1)) / COLS }; };
+    // [设计意图] 初次展示、移动预演、松手与重开都在同一张网格上计算。保留手工留白。
+    const rectOf = (s, c, inset = 0) => ({ left: s.col * (c + GAP), top: s.row * (c + GAP) - inset, width: s.w * c + (s.w - 1) * GAP, height: s.h * c + (s.h - 1) * GAP });
+    const setRect = (el, r) => Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    let cancelPointer = null, refreshPointer = null;
+    function trackPointer(onMove, onUp, onRefresh) {
+      cancelPointer?.();
+      const cancel = () => end({ type: 'pointercancel' });
+      const stop = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', end);
+        window.removeEventListener('pointercancel', end);
+        window.removeEventListener('blur', cancel);
+        if (cancelPointer === cancel) cancelPointer = refreshPointer = null;
+      };
+      const end = e => { stop(); onUp?.(e); };
+      cancelPointer = cancel; refreshPointer = onRefresh;
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', end);
+      window.addEventListener('pointercancel', end);
+      window.addEventListener('blur', cancel);
+      return stop;
+    }
+
+    const syncSpokePill = (instant = false) => slide($('spoke-pill'), document.querySelector('#desk-tabs .capsule.active'), instant);
+
+    // 2. Grid Engine + 1-Node SVG Tiled Cell-Field + Empty-Cell '+' Hover
+    function syncPattern(colW) {
+      if (Math.abs(colW - lastColW) < 0.5) return;
+      lastColW = colW; const step = colW + GAP;
+      const palette = getComputedStyle(document.documentElement);
+      const bg = `<svg xmlns="http://www.w3.org/2000/svg" width="${step}" height="${step}"><rect x=".5" y=".5" width="${Math.max(1,colW-1)}" height="${Math.max(1,colW-1)}" rx="12" fill="${palette.getPropertyValue('--nv-grid-tint')}" stroke="${palette.getPropertyValue('--nv-paper-glint')}"/></svg>`;
+      Object.assign($('cell-field').style, { backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(bg)}")`, backgroundSize: `${step}px ${step}px` });
+    }
+    const packLayout = (movingId, list = getStickers()) => grid.settle(list, movingId);
+    function organize(strategy) {
+      const before = grid.remember(getStickers());
+      strategy(getStickers());
+      const changed = pushBoardUndo(before,'undo');
+      if (changed) scheduleSave();
+      syncBoard(); return changed;
+    }
+    const currentUndo = () => deskGrip.pendingUndo() ?? historyForDesk().at(-1);
+    const restorePrevZ = () => {
+      clearTimeout(zTimer); zRev = false;
+      const pending = deskGrip.pendingUndo();
+      if (pending) {
+        if (pending.revert()) { syncBoard(); reportTools(); }
+        return;
+      }
+      const stack=historyForDesk(), saved=stack.at(-1);
+      if (!saved || saved.busy) return;
+      if (saved.revert) {
+        saved.busy=true;
+        return void saved.revert().then(()=>{
+          const index=stack.indexOf(saved); if(index>=0)stack.splice(index,1);
+          reportTools();
+        }).catch(()=>{saved.busy=false; postAction({kind:'undoBlocked'});});
+      }
+      stack.pop(); reportTools();
+      if (!grid.undo(getStickers(), saved.moves)) return postAction({ kind: 'undoBlocked' });
+      scheduleSave(saved.auto); syncBoard();
+    };
+
+    $('grid-board').addEventListener('click', e => { if (!e.target.closest('.sticker')) selectSticker(null); });
+
+    // 3. Cached-Rect Hit Testing + Zero-Reflow Continuous Drag Bus
+    const snapZones = () => {
+      const hasSpoke = currentViewMode === 'theme-room';
+      const sr = hasSpoke ? $('capsules').getBoundingClientRect() : null;
+      return {
+        spoke: sr && sr.width > 0 && sr.height > 0 ? sr : null,
+        caps: hasSpoke ? [...document.querySelectorAll('#capsules .capsule')].map(el => { const r = el.getBoundingClientRect(); return { id: el.dataset.capId, el, rect: r, mid: r.left + r.width / 2, w: r.width + 4 }; }) : [],
+      };
+    };
+    const zoneAt = (z,x,y) => {
+      const bin = trashHit(document,x,y);
+      if (bin) return bin.id === 'trash-btn' ? 'tb-btn' : 'tb-box';
+      return z.spoke && y >= z.spoke.top && y <= z.spoke.bottom && x >= z.spoke.left && x <= z.spoke.right ? 'spoke' : 'canvas';
+    };
+    const capIdxAt = (caps, x, ex = null) => { const list = caps.filter(c => c.id !== ex && !CAPS.find(tab => tab.id === c.id)?.tail), i = list.findIndex(c => x < c.mid); return i < 0 ? list.length : i; };
+    function partCaps(caps, idx, dragId = null, shift = 88) {
+      const di = dragId ? caps.findIndex(c => c.id === dragId) : -1, w = di >= 0 ? caps[di].w : shift;
+      caps.forEach((c, i) => { if (i !== di && !c.el.classList.contains('room-overview')) c.el.style.transform = (di < 0 ? (i >= idx ? shift : 0) : (di < idx && i > di && i <= idx ? -w : (di > idx && i >= idx && i < di ? w : 0))) ? `translate3d(${di < 0 ? shift : (di < idx ? -w : w)}px,0,0)` : ''; });
+    }
+    const clearCaps = caps => caps.forEach(c => { c.el.style.transform = ''; c.el.classList.remove('folder-drop-hot'); });
+
+    const hostPhys = () => { try { return window.parent !== window ? window.parent.__NOVEN_SPATIAL_PHYSICS__ : null; } catch { return null; } };
+    const hostFr = () => { try { return window.frameElement?.getBoundingClientRect() || null; } catch { return null; } };
+    const outsideDesk = (x, y) => x < 0 || x >= innerWidth || y < 0 || y >= innerHeight;
+    // A floating window can cover a folder without crossing the frame boundary.
+    // Only the frontmost surface may receive the drop, even if it rejects it.
+    function handToHost(x, y, frame) {
+      if (outsideDesk(x, y)) return true;
+      const canvas = window.frameElement;
+      return canvas && frame && (hostPhys()?.composerAt?.(frame.left + x, frame.top + y)
+        || canvas.ownerDocument.elementFromPoint(frame.left + x, frame.top + y) !== canvas);
+    }
+    function originOf(entity) {
+      return {
+        originScope: entity.originScope || currentScopeId, originCap: entity.originCap || getActiveCapId(),
+        originStickerId: entity.originStickerId || entity.id, originKey: entity.originKey || entityKeyOf(entity),
+      };
+    }
+    function deskTarget(capId = getActiveCapId()) {
+      return { capId, parentId: CAPS.find(c => c.id === capId)?.fileId };
+    }
+    function moveEntry(entity, cap, toDir, rect) {
+      const point = rect ? { col: rect.col + rect.w / 2, row: rect.row + rect.h / 2 } : {};
+      if (entity.isPortal || entity.entityKind === 'web.url') {
+        const origin = originOf(entity);
+        postAction({ kind: 'transferSticker', fromScope: origin.originScope, fromCap: origin.originCap, stickerId: origin.originStickerId, ...deskTarget(cap), ...point });
+        return;
+      }
+      const src = entity.path || entity.folderPath;
+      if (!src || !entity.fileId || src === toDir) return;
+      if (cap) {
+        postAction({ kind: 'placeOnDesk', fileId: entity.fileId, path: src, ...deskTarget(cap), ...point });
+      } else if (toDir && src.split('/').slice(0, -1).join('/') !== toDir) {
+        const folder = getStickers().find(s => s.folderPath === toDir);
+        if (folder?.fileId) postAction({ kind: 'moveIntoFolder', fileId: entity.fileId, from: src, toDir, toDirId: folder.fileId });
+      }
+    }
+    function releaseHost(airId, ev) {
+      const p = hostPhys(), fr = hostFr();
+      if (!fr || ev.type === 'pointercancel') p?.cancel(airId);
+      else {
+        const covered = !outsideDesk(ev.clientX, ev.clientY) && handToHost(ev.clientX, ev.clientY, fr);
+        p?.release(airId, fr.left + ev.clientX, fr.top + ev.clientY, false, covered);
+      }
+    }
+    function liftToHost(entity, lx, ly, rx, ry, w, h) {
+      const p = hostPhys(), fr = hostFr(); if (!p || !fr) return null;
+      const originKey = entity.originKey || entityKeyOf(entity);
+      hostLiftedKeys.add(originKey); syncBoard();
+      return p.lift({ entity: airPreview(entity), pointerX: fr.left + lx, pointerY: fr.top + ly, rectLeft: fr.left + rx, rectTop: fr.top + ry, width: w, height: h });
+    }
+    function startContinuousDrag({ ev, entity, sourceKind, initW = 340, initH = 220, grabX = initW / 2, grabY = 20 }) {
+      const originKey = entity.originKey || entityKeyOf(entity);
+      entity = { ...entity, ...originOf(entity) };
+      activeProxyKey = originKey;
+      const landing = sourceKind === 'capsule' ? activeCap() : null;
+      const folderDrop = entity.fromDrawer ? trackFolder(document, entity.path || entity.folderPath, currentUiCopy.folder) : null;
+      if (landing) renderCaps();
+      syncBoard();
+      const z = snapZones(), proxy = Object.assign(document.createElement('div'), { className: 'drag-proxy' });
+      proxy.style.borderRadius = '18px'; document.body.appendChild(proxy); $('trash-btn').classList.add('drag-reveal');
+      let isCap = null, curZ = zoneAt(z, ev.clientX, ev.clientY), ins = CAPS.length, raf = 0, lx = ev.clientX, ly = ev.clientY, airId = null;
+      const paint = (x, y, cap) => {
+        if (cap !== isCap) {
+          isCap = cap; proxy.classList.toggle('as-cap', cap); proxy.style.width = (cap ? 112 : initW) + 'px'; proxy.style.height = (cap ? 32 : initH) + 'px';
+          proxy.innerHTML = cap ? `${icon('theme')}<span>${esc(entity.title)}</span>` : `<div class="st-head"><span class="st-title">${esc(entity.title)}</span></div><div class="st-body"><div class="blank-slot"></div></div>`;
+        }
+        proxy.style.transform = `translate3d(${x - (cap ? 56 : grabX)}px,${y - (cap ? 16 : grabY)}px,0)`;
+      };
+      paint(lx, ly, curZ !== 'canvas');
+      const move = e => {
+        lx = e.clientX; ly = e.clientY;
+        if (airId) { const p = hostPhys(), fr = hostFr(); if (p && fr) p.move(airId, fr.left + lx, fr.top + ly, false); return; }
+        if (handToHost(lx, ly, hostFr())) {
+          airId = liftToHost({ ...entity, originKey }, lx, ly, lx - grabX, ly - grabY, initW, initH);
+          if (airId) { folderDrop?.clear(); cancelAnimationFrame(raf); activeProxyKey = null; proxy.remove(); clearCaps(z.caps); $('trash-btn').classList.remove('inhale', 'drag-reveal'); $('trash-board').classList.remove('drop-hot'); return; }
+        }
+        if (!raf) raf = requestAnimationFrame(() => {
+          raf = 0; curZ = zoneAt(z, lx, ly); $('trash-btn').classList.toggle('inhale', curZ === 'tb-btn'); $('trash-board').classList.toggle('drop-hot', curZ === 'tb-box');
+          if (curZ === 'spoke' && sourceKind === 'capsule') { ins = capIdxAt(z.caps, lx); partCaps(z.caps, ins); }
+          else {
+            clearCaps(z.caps);
+            if (curZ === 'spoke') document.elementFromPoint(lx, ly)?.closest('.capsule')?.classList.add('folder-drop-hot');
+          }
+          if (curZ === 'canvas') folderDrop?.hover(lx, ly); else folderDrop?.clear();
+          paint(lx, ly, curZ !== 'canvas');
+        });
+      };
+      const finish = e => {
+        if (!airId && e.type !== 'pointercancel') {
+          const x = e.clientX, y = e.clientY;
+          if (handToHost(x, y, hostFr())) airId = liftToHost(entity, x, y, x - grabX, y - grabY, initW, initH);
+          else curZ = zoneAt(z, x, y);
+        }
+        folderDrop?.clear(); cancelAnimationFrame(raf); activeProxyKey = null; proxy.remove(); clearCaps(z.caps); $('trash-btn').classList.remove('inhale', 'drag-reveal'); $('trash-board').classList.remove('drop-hot');
+        if (e.type === 'pointercancel' && sourceKind === 'capsule' && entity.wasActive && currentScopeId === entity.originScope) {
+          const prior = CAPS.find(c => c.fileId === entity.fileId && c.id === entity.originCapsule.id);
+          if (prior) CAPS.forEach(c => { c.active = c === prior; });
+        }
+        if (sourceKind === 'capsule') renderCaps();
+        if (airId) { releaseHost(airId, e); if (e.type === 'pointercancel') syncBoard(); return; }
+        if (e?.type === 'pointercancel') { syncBoard(); return; }
+        if (curZ === 'tb-btn' || curZ === 'tb-box') {
+          if (entity.isPortal) moveEntry(entity, null);
+          else deleteRealEntity(entity);
+          syncBoard();
+        } else if (curZ === 'spoke') {
+          if (sourceKind === 'capsule') {
+            const others = z.caps.filter(c => c.id !== entity.originCapsule.id);
+            const index = capIdxAt(others, e.clientX);
+            if (currentScopeId === entity.originScope) postAction({ kind: 'reorderSpoke', fileId: entity.fileId, capId: entity.originCapsule.id, before: others[index]?.id ?? null });
+          } else {
+            const hit = document.elementFromPoint(e.clientX, e.clientY);
+            const tab = hit?.closest('.capsule');
+            if (!tab && hit !== $('capsules') && hit !== $('desk-tabs')) { syncBoard(); return; }
+            const target = CAPS.find(c => c.folderPath && c.id === tab?.dataset.capId);
+            if (target) moveEntry(entity, target.id, target.folderPath);
+            else if (!entity.isPortal && entity.folderPath && !entity.isTheme)
+              postAction({ kind: 'setSpoke', fileId: entity.fileId, connected: true, folderPath: entity.folderPath });
+          }
+          syncBoard();
+        } else if (landing && e.clientY >= $('grid-board').getBoundingClientRect().top) {
+          // Dropping on a real desk finishes the action. Leaving the canvas still lifts it to the glass.
+          placeDesk(entity, landing);
+          syncBoard();
+        } else if (entity.fromDrawer) {
+          const cap = CAPS.find(c => c.active);
+          const { board, colW } = metrics(), rect = board.getBoundingClientRect();
+          const hit = folderDrop?.hit(e.clientX, e.clientY);
+          if (hit) moveEntry(entity, null, hit.dataset.folderPath);
+          else if (cap && e.clientY >= rect.top) moveEntry(entity, cap.id, cap.folderPath, {
+            col: (e.clientX - rect.left) / (colW + GAP), row: (e.clientY - rect.top) / (colW + GAP), w: 0, h: 0 });
+          syncBoard();
+        } else {
+          const x = Math.max(0, Math.min(innerWidth - initW, e.clientX - grabX)), y = Math.max(0, Math.min(innerHeight - 44, e.clientY - grabY));
+          spawnFree({ ...entity, kind: sourceKind === 'capsule' ? 'capsule' : (entity.kind || 'sticker'), originKey, x, y, w: initW, h: initH });
+          syncBoard();
+        }
+      };
+      if (ev.type === 'pointerup') finish(ev);
+      else {
+        trackPointer(move, finish);
+        move(ev);
+      }
+    }
+
+    // 4. SpokeTrack (sliding pill, live drag and damped tear-off)
+    // [设计意图] 文件上桌、保存和助手刷新不打断手下的标签。只比较可见工作台自身，
+    // 选中变化只移动底片。目录身份、顺序或入口变化才重建，失联的旧手势不能继续写入。
+    let renderedStrip;
+    function renderCaps() {
+      const box = $('capsules');
+      const tabs = CAPS.filter(c => currentViewMode === 'theme-room' && (c.tail || !isLifted(c)));
+      const strip = JSON.stringify([projectRootPath, currentScopeId, currentUiCopy?.roomOverview,
+        tabs.map(c => [c.id, c.fileId, c.folderPath, c.label, c.icon, c.tail])]);
+      if (renderedStrip === strip) {
+        const active = tabs.find(c => c.active)?.id;
+        if (box.querySelector('.capsule.active')?.dataset.capId !== active) {
+          box.querySelectorAll('.capsule').forEach(c => c.classList.toggle('active', c.dataset.capId === active));
+          fitRigidCapsules(false);
+        }
+        return;
+      }
+      renderedStrip = strip;
+      const prevPill = $('spoke-pill');
+      const prevTx = prevPill ? prevPill.style.transform : '', prevW = prevPill ? prevPill.style.width : '';
+      const previousLeft = $('desk-tabs')?.scrollLeft || 0;
+      const renderTab = c => {
+        const label = c.tail ? currentUiCopy?.roomOverview || c.label : c.label;
+        return `<div role="tab" class="capsule${c.tail ? ' room-overview' : ''}${c.active ? ' active' : ''}" data-cap-id="${esc(c.id)}" title="${esc(c.folderPath || c.label)}"><span class="cap-rigid"><span class="cap-slot">${capIcon(c.icon)}</span><span class="cap-lbl">${esc(label)}</span></span></div>`;
+      };
+      box.innerHTML = `<div class="desk-tabs" id="desk-tabs"><div class="spoke-pill" id="spoke-pill" style="${prevW ? `width:${prevW};transform:${prevTx}` : ''}"></div>`
+        + tabs.filter(c => !c.tail).map(renderTab).join('') + '</div>' + tabs.filter(c => c.tail).map(renderTab).join('');
+      const track = $('desk-tabs');
+      track.addEventListener('scroll', () => showTabEdges(track), { passive: true });
+      if (tabs.some(c => c.id === activeTab)) track.scrollLeft = previousLeft;
+      activeTab = null;
+
+      box.querySelectorAll('.capsule').forEach(el => {
+        const id = el.dataset.capId;
+        el.addEventListener('contextmenu', e => {
+          e.preventDefault();
+          if (spoke?.tail) return;
+          postAction({ kind: 'entryMenu', fileId: spoke?.fileId, capId: id, x: e.clientX, y: e.clientY });
+        });
+        const spoke = CAPS.find(cap => cap.id === id), movable = !!spoke?.folderPath && !spoke.tail;
+        el.addEventListener('pointerdown', e => {
+          if (e.button !== 0) return;
+          const sx = e.clientX, sy = e.clientY, z = snapZones(), pill = $('spoke-pill');
+          let mode = 'idle', raf = 0, lx = sx, ly = sy;
+          const stop = trackPointer(ev => {
+            if (!el.isConnected) { cancelAnimationFrame(raf); stop(); return; }
+            lx = ev.clientX; ly = ev.clientY;
+            const dx = lx - sx, dy = ly - sy;
+            if (mode !== 'torn' && movable && dy > 32) {
+              mode = 'torn'; cancelAnimationFrame(raf); stop();
+              el.classList.remove('dragging-cap'); el.style.transform = '';
+              clearCaps(z.caps);
+              const entity = liftDesk(CAPS.find(c => c.id === id && c.fileId === spoke.fileId));
+              if (entity) startContinuousDrag({ ev, sourceKind: 'capsule', entity, initW: 320, initH: 210 });
+              return;
+            }
+            if (mode === 'idle' && (Math.abs(dx) > 8 || dy > 8)) {
+              if (!movable) { mode = 'fixed'; return; }
+              try { document.documentElement.setPointerCapture(e.pointerId); } catch {}
+              mode = 'reorder';
+              el.classList.add('dragging-cap');
+              if (pill && el.classList.contains('active')) pill.style.opacity = '0';
+            }
+            if (mode === 'reorder' && !raf) {
+              raf = requestAnimationFrame(() => {
+                raf = 0;
+                const ddx = lx - sx, ddy = Math.max(0, ly - sy);
+                el.style.transform = `translate3d(${ddx}px,${ddy * 0.45}px,0) scale(1.03)`;
+                partCaps(z.caps, capIdxAt(z.caps, lx, id), id);
+              });
+            }
+          }, ev => {
+            cancelAnimationFrame(raf);
+            if (!el.isConnected) return;
+            if (ev.type === 'pointercancel') {
+              el.classList.remove('dragging-cap'); el.style.transform = ''; clearCaps(z.caps); syncSpokePill(false); return;
+            }
+            if (mode === 'reorder') {
+              el.classList.remove('dragging-cap'); el.style.transform = '';
+              clearCaps(z.caps);
+              const ti = capIdxAt(z.caps, ev.clientX, id);
+              if (movable && ti !== z.caps.findIndex(c => c.id === id))
+                postAction({ kind: 'reorderSpoke', fileId: spoke.fileId, capId: id, before: z.caps.filter(c => c.id !== id)[ti]?.id ?? null });
+              syncSpokePill(false);
+            } else if (mode === 'idle') {
+              activateTab(id);
+            }
+          });
+        });
+      });
+      fitRigidCapsules();
+      requestAnimationFrame(() => syncSpokePill(!prevW));
+    }
+    function deleteRealEntity(st) {
+      if (!isLiveHost || !st || st.isPortal) return;
+      if (st.entityKind === 'web.url') { postAction({ kind: 'trashWeb', id: st.originStickerId || st.id }); return; }
+      const target = st.path || st.folderPath;
+      if (target) postAction({ kind: 'trashPath', fileId: st.fileId, path: target, title: st.title });
+    }
+    // 5. Unified Box Resizer & FreeOverlay
+    function bindBoxResize(el, attr, getG, minW, minH, onChg) {
+      el.querySelectorAll('.corner').forEach(c => c.addEventListener('pointerdown', e => {
+        const g = getG(); if (!g) return; e.preventDefault(); e.stopPropagation();
+        const dir = c.getAttribute(attr), sx = e.clientX, sy = e.clientY, { x: ix, y: iy, w: iw, h: ih } = g;
+        trackPointer(ev => {
+          const dx = ev.clientX - sx, dy = ev.clientY - sy;
+          if (dir.includes('e')) g.w = Math.max(minW, iw + dx);
+          if (dir.includes('w')) { const nw = Math.max(minW, iw - dx); g.x = ix + iw - nw; g.w = nw; }
+          if (dir.includes('s')) g.h = Math.max(minH, ih + dy);
+          if (dir.includes('n')) { const nh = Math.max(minH, ih - dy); g.y = iy + ih - nh; g.h = nh; }
+          Object.assign(el.style, { left: g.x + 'px', top: g.y + 'px', width: g.w + 'px', height: g.h + 'px' });
+          if (onChg) onChg();
+        });
+      }));
+    }
+    function clearHits() { for (const el of hitEls) { el.classList.remove('hit-top', 'hit-bottom', 'hit-left', 'hit-right'); el.style.removeProperty('--hit-alpha'); } hitEls.clear(); }
+    function setHits(el, hits, fx = '50%', fy = '50%', a = 1) {
+      el.style.setProperty('--fx', fx); el.style.setProperty('--fy', fy); el.style.setProperty('--hit-alpha', String(a));
+      let any = false; for (const k of ['top', 'bottom', 'left', 'right']) { const on = !!hits[k]; el.classList.toggle('hit-' + k, on); if (on) any = true; }
+      if (any) hitEls.add(el);
+    }
+    function forceChain(src, side) {
+      const seen = new Set([src.id]), list = getStickers(); let fr = [src], d = 0;
+      while (fr.length && d++ < 4) {
+        const nx = [], a = Math.max(.24, .82 - d * .22);
+        for (const c of fr) for (const o of list) {
+          if (seen.has(o.id)) continue;
+          const ox = !(o.col + o.w <= c.col || c.col + c.w <= o.col);
+          if ((side === 'bottom' && ox && o.row + o.h === c.row) || (side === 'top' && ox && c.row + c.h === o.row)) { seen.add(o.id); nx.push(o); const el = tileEls.get(o.id); if (el) setHits(el, { [side]: true }, '50%', '50%', a); }
+        }
+        fr = nx;
+      }
+    }
+    let hostPaused = false;
+    function setHostPaused(p) {
+      hostPaused = !!p;
+      document.body.classList.toggle('host-paused', hostPaused);
+    }
+    const fileOf = grid.fileOf;
+    function openDocument(s) {
+      const path = fileOf(s);
+      if (path) postAction({ kind: 'openFocus', stickerId: s.id, entityKind: 'workspace.doc', path, fileId: s.portalTarget?.fileId || s.fileId, title: s.title });
+    }
+    function openStickerPrimary(id, peek = false) {
+      const s = getStickers().find(x => x.id === id); if (!s) return;
+      if (s.unavailable) { tileEls.get(id)?.querySelector('[data-link-action]')?.focus(); return; }
+      if (s.isPortal && s.portalTarget) {
+        if (s.portalTarget.id.startsWith('file-')) openDocument(s);
+        else if (s.entityKind === 'web.url' && s.url) window.open(s.url, '_blank', 'noopener,noreferrer');
+        else if (s.portalTarget.kind==='capsule') {
+          CAPS.forEach(c => { c.active = c.id === s.portalTarget.id; });
+          renderCaps(); morphBoardTransition(); reportView();
+        } else if (s.portalTarget.id.startsWith('dir-')) {
+          postAction({ kind: 'drillDownFolder', folderPath: s.portalTarget.id.slice(4), fileId: s.portalTarget.fileId });
+        }
+        return;
+      }
+      if (s.entityKind === 'web.url' && s.url) { window.open(s.url, '_blank', 'noopener,noreferrer'); return; }
+      if (s.folderPath) { if (!peek || s.isTheme) postAction({ kind: 'drillDownFolder', folderPath: s.folderPath, fileId: s.fileId }); else window.__NOVEN_OPEN_FOLDER__?.(s, postAction, { startDrag: startContinuousDrag }); return; }
+      if (s.entityKind === 'workbench.stage') { postAction({ kind: 'openFocus', entityKind: s.entityKind }); return; }
+      if (s.path) { openDocument(s); return; }
+      $('zoom-title').textContent = s.title || id;
+      const zb = $('zoom-body'), cov = stickerCoverOf(s), txt = s.excerpt || s.subtitle || '';
+      if (zb) zb.innerHTML = (cov ? `<img src="${esc(cov)}" alt="" style="max-width:100%;max-height:52vh;object-fit:contain;border-radius:14px;align-self:flex-start">` : '') + `<div style="white-space:pre-wrap;line-height:1.7;font-size:14px;color:var(--t1)">${esc(txt || s.title || '')}</div>`;
+      $('zoom-bg').classList.add('open');
+    }
+    let lastTap = { id: '', at: 0 };
+    function createStickerEl(s) {
+      const el = Object.assign(document.createElement('article'), { className: 'sticker' });
+      el.dataset.id = s.id;
+      el.dataset.ekey = entityKeyOf(s); el.dataset.path = s.path || '';
+      el.innerHTML = `<div class="eg top"></div><div class="eg bottom"></div><div class="eg left"></div><div class="eg right"></div>
+        <div class="st-head"><span class="st-tw"><span class="st-title"></span><span class="portal-slot"></span></span><span class="folder-count" hidden></span></div>
+        <div class="st-body"></div>${IC.corners('data-dir')}<div class="st-pill"></div>`;
+      const more = actionButton(document,'more');
+      more.setAttribute('aria-haspopup','menu');
+      more.classList.add('st-more');
+      more.onclick = event => openStMenu(event,el.dataset.id);
+      el.querySelector('.st-head').appendChild(more);
+      el.tabIndex = 0;
+      el.addEventListener('keydown', e => {
+        if (e.target !== el || el.dataset.fid || e.isComposing || e.repeat) return;
+        if (e.key === 'F2') { e.preventDefault(); startRename(el.dataset.id); return; }
+        if (e.key === 'Enter') { e.preventDefault(); openStickerPrimary(el.dataset.id,e.altKey); }
+        if (e.key === ' ') {
+          // An explicit keyboard pick supersedes stray text left by double-clicking a previous cover.
+          e.preventDefault(); window.getSelection()?.removeAllRanges(); selectSticker(el.dataset.id);
+        }
+        if (e.key === 'ContextMenu' || e.key === 'F10' && e.shiftKey) { e.preventDefault(); more.click(); }
+      });
+      el.addEventListener('click', e => { if (el.dataset.fid) return; if (el._dragged) { el._dragged = false; return; } if (e.target.closest('button,input,select,a,video,audio') || (el.classList.contains('is-live') && e.target.closest('.st-body'))) return; e.stopPropagation(); const now = performance.now(), id = el.dataset.id; if (lastTap.id === id && selectedSticker === id && now - lastTap.at < 380) { lastTap = { id: '', at: 0 }; openStickerPrimary(id,e.altKey); } else { lastTap = { id, at: now }; el.focus({preventScroll:true}); selectSticker(id); } });
+      bindSticker(el);
+      return el;
+    }
+    function morphBoardTransition() {
+      deskGrip.releaseForSync();
+      // A reused sticker can acquire the previous desk's double-click selection.
+      const range = window.getSelection();
+      if (range?.anchorNode && $('grid-board').contains(range.anchorNode)) range.removeAllRanges();
+      selectSticker(null);
+      const { board, colW } = metrics(), nextList = getVisibleStickers();
+      syncPattern(colW);
+      const prevPool = [];
+      for (const [oldId, el] of tileEls) {
+        clearTimeout(el._morphT);
+        if (window.__NOVEN_LIVE__?.park(el)) continue;
+        const l = parseFloat(el.style.left) || 0, t = parseFloat(el.style.top) || 0, w = parseFloat(el.style.width) || 200, h = parseFloat(el.style.height) || 140;
+        prevPool.push({ id:oldId, el, entityKey:el.dataset.ekey || '', cx:l + w / 2, cy:t + h / 2 });
+      }
+      tileEls.clear();
+      // Keep playing content on its mounted node. Only pair the static shells.
+      const matched = new Map(), destinations = [];
+      const spare = new Map(prevPool.map(p => [p.id, p.el]));
+      for (const s of nextList) {
+        const live = window.__NOVEN_LIVE__?.resume(s);
+        if (live) { matched.set(s.id, { el: live, shared: true }); continue; }
+        const r = rectOf(s, colW);
+        destinations.push({ id:s.id, entityKey:entityKeyOf(s), cx:r.left+r.width/2, cy:r.top+r.height/2 });
+      }
+      for (const {nextId,prevId,shared} of pairTiles(prevPool,destinations)) {
+        matched.set(nextId, { el:spare.get(prevId), shared });
+        spare.delete(prevId);
+      }
+      let maxR = 7;
+      for (const s of nextList) {
+        maxR = Math.max(maxR, s.row + s.h + 2);
+        const r = rectOf(s, colW), m = matched.get(s.id);
+        if (m) {
+          const el = m.el;
+          tileEls.set(s.id, el);
+          clearTimeout(el._morphT);
+          if (m.shared) {
+            el.classList.remove('morph-swap', 'morph-out');
+            applyStickerContent(el, s);
+            setRect(el, r);
+          } else {
+            el.classList.remove('morph-out');
+            el.classList.add('morph-swap');
+            delete el.dataset.sourceKey;
+            // [设计意图] 换房间时可以复用位置和淡入效果，内容始终由最新一份目录决定。
+            // 原件核对可能在过渡中返回。动画结束只能恢复可见性，不能再写回旧的链接。
+            applyStickerContent(el, s);
+            setRect(el, r);
+            el._morphT = setTimeout(() => el.classList.remove('morph-swap'), 72);
+          }
+        } else {
+          const el = createStickerEl(s);
+          applyStickerContent(el, s);
+          setRect(el, r);
+          el.classList.add('morph-in');
+          setTimeout(() => el.classList.remove('morph-in'), 190);
+          board.appendChild(el);
+          tileEls.set(s.id, el);
+        }
+      }
+      // Retire surplus old shells smoothly
+      for (const el of spare.values()) {
+        el.inert = true; delete el.dataset.id; el.classList.add('morph-out');
+        setTimeout(() => el.remove(), 155);
+      }
+      board.style.height = (maxR * (colW + GAP) + (nextList.length?72:28)) + 'px';
+      announceBoard(board, nextList, colW);
+    }
+    function announceBoard(board, tiles, colW, placed = false) {
+      const engineering = !!board.querySelector('.sticker[data-role="action"]:not(.morph-out)');
+      board.classList.toggle('project-files', engineering);
+      reportTools();
+      resetInsert(tiles);
+      window.__NOVEN_SYNC_EMPTY__?.(board, tiles, currentEmptyCopy, !placed && automaticDesk(), colW + GAP, GAP);
+      document.dispatchEvent(new Event('noven-board-changed'));
+    }
+    function syncBoard(skipId = null, popId = null) {
+      const { board, colW } = metrics(), list = getVisibleStickers(), alive = new Set(list.map(s => s.id));
+      // [设计意图] 拖去引用时只暂时移走外形，选择仍随原件。真被移走或换页仍清空，不能借用同名贴纸。
+      if (selectedSticker && !alive.has(selectedSticker) && !getStickers().some(s => s.id === selectedSticker && hostLiftedKeys.has(entityKeyOf(s)))) selectSticker(null); else reportView();
+      syncPattern(colW);
+      if (skipId === null) for (const [id, el] of tileEls) if (!alive.has(id)) {
+        clearTimeout(el._morphT);
+        if (!window.__NOVEN_LIVE__?.park(el)) el.remove();
+        tileEls.delete(id);
+      }
+      let maxR = 7;
+      for (const s of list) {
+        maxR = Math.max(maxR, s.row + s.h + 2);
+        if (s.id === skipId) continue;
+        let el = tileEls.get(s.id);
+        if (!el) {
+          el = window.__NOVEN_LIVE__?.resume(s) || createStickerEl(s);
+          if (!el.isConnected) board.appendChild(el);
+          tileEls.set(s.id, el);
+        }
+        applyStickerContent(el, s);
+        setRect(el, rectOf(s, colW));
+        if (popId && s.id === popId) { el.classList.remove('settle-pop'); void el.offsetWidth; el.classList.add('settle-pop'); }
+      }
+      board.style.height = (maxR * (colW + GAP) + 28) + 'px';
+      if (!skipId) announceBoard(board, list, colW, !!popId);
+    }
+    function deskCell(x,y) {
+      const { board,colW }=metrics(), box=board.getBoundingClientRect(),step=colW+GAP;
+      const col=Math.max(0,Math.min(COLS-1,Math.floor((x-box.left)/step)));
+      const row=Math.max(0,Math.floor((y-box.top)/step));
+      return {col,row};
+    }
+    const deskGrip = physicalDesk.bind(document, {
+      noteTarget:(point)=>{
+        const cell=point && deskCell(point.x,point.y);
+        return {...deskTarget(),col:cell?Math.min(COLS-4,cell.col):0,
+          row:cell?.row??getStickers().reduce((last,t)=>Math.max(last,t.row+t.h),0)};
+      },
+      describe:()=>({root:projectRootPath,scope:currentScopeId,cap:getActiveCapId(),busy:!!activeProxyKey||getStickers().some(isLifted)||
+        (!!cancelPointer && !!document.querySelector('.sticker.dragging,.sticker.resizing,.dragging-cap'))}),
+      metrics, rectOf, setRect, syncBoard, tiles:getStickers, element:id=>tileEls.get(id),
+      pickCover:(id)=>{
+        const tile = getStickers().find(item => item.id === id);
+        if (tile && !tile.unavailable) pickMedia('sticker', tile);
+      },
+      facePreview: previewStickerContent,
+      reportTools,
+      history:()=>{
+        const history=historyForDesk();
+        return revert=>{
+          const entry={action:'undo',revert};
+          pushDeskUndo(entry,history);
+          return ()=>{ if (history===historyForDesk() && history.at(-1)===entry) restorePrevZ(); };
+        };
+      },
+    });
+    function bindSticker(el) {
+      el.addEventListener('contextmenu', e => { e.preventDefault(); if (!el.dataset.fid) openStMenu(e, el.dataset.id); });
+      el.addEventListener('pointerdown', e => {
+        if (el.dataset.fid || e.button !== 0 || e.target.closest('button,input,select,a,video,audio,.corner') || (el.classList.contains('is-live') && e.target.closest('.st-body'))) return;
+        const sid = el.dataset.id; let s = getStickers().find(x => x.id === sid); if (!s) return; cancelDock();
+        // The first pointermove can land beyond the frame. Preserve the actual
+        // click target until motion crosses the drag threshold.
+        try { e.target.setPointerCapture(e.pointerId); } catch { /* Already released. */ }
+        const { board, colW } = metrics(), ghost = $('snap-ghost'), z = snapZones(), sx = e.clientX, sy = e.clientY;
+        const caught = deskGrip.inherit(e, el, s, colW);
+        const init = caught || rectOf(s, colW), scr = el.getBoundingClientRect(), host = hostFr(), maxL = (COLS - s.w) * (colW + GAP);
+        let started = false, handed = false, airId = null, raf = 0, lx = sx, ly = sy, dl = init.left, dt = init.top, dwell = 0, hoverSlot = { col: s.col, row: s.row }; let original;
+        const stage = $('stage-wrap'), grip = scrollGrip(stage), inset = $('desktop').classList.contains('fit-room') ? Math.max(0, board.offsetTop - 10) : 0;
+        let scrolled = false;
+        const followScroll = () => {
+          if (!started || handed || airId) return;
+          scrolled = true;
+          if (z.spoke) Object.assign(z, snapZones());
+          if (!raf) raf = requestAnimationFrame(paint);
+        };
+        const clearDwell = () => { if (dwell) { clearTimeout(dwell); dwell = 0; } };
+        const source = s.path || s.folderPath;
+        const targetFolder = isLiveHost && !s.isPortal && source && s.fileId
+          ? trackFolder(document, source, currentUiCopy.folder, el) : null;
+        const endCls = () => { stage.removeEventListener('scroll', followScroll); if (!airId) $('trash-btn').classList.remove('drag-reveal'); cancelAnimationFrame(raf); clearDwell(); clearHits(); deskGrip.lower(el); };
+        const passToTools = ev => {
+          handed = true; stop(); endCls(); targetFolder?.clear(); el.style.transform = '';
+          grid.restore(getStickers(), original);
+          startContinuousDrag({ ev, sourceKind: 'sticker', entity: s, initW: init.width, initH: init.height,
+            grabX: sx - scr.left, grabY: sy - scr.top });
+        };
+        function paint(time) {
+          raf = 0;
+          if (grip.step(ly, time)) followScroll();
+          if (scrolled) targetFolder?.clear();
+          const rawL = init.left + lx - sx, rawT = init.top + ly - sy + grip.offset();
+          const hL = rawL < 0, hR = rawL > maxL, hT = rawT < -inset;
+          dl = hL && !(host?.left > 0) ? rawL * .2 : (hR && !(host?.right < parent.innerWidth) ? maxL + (rawL - maxL) * .2 : rawL); dt = hT ? (rawT + inset) * .2 - inset : rawT;
+          const tx = dl - init.left, ty = dt - init.top;
+          el.style.transform = `translate3d(${tx}px,${ty}px,0)`;
+          clearHits();
+          if (!scrolled && targetFolder?.hover(lx, ly)) {
+            clearDwell(); ghost.classList.remove('show'); return;
+          }
+          ghost.classList.add('show');
+          if (hL || hR || hT) {
+            const fx = Math.max(12, Math.min(88, Math.round(((lx - (scr.left + tx)) / init.width) * 100))) + '%';
+            const fy = Math.max(12, Math.min(88, Math.round(((ly - (scr.top + ty)) / init.height) * 100))) + '%';
+            setHits(el, { left: hL, right: hR, top: hT }, fx, fy, 1); if (hT) forceChain(s, 'top');
+          }
+          const nc = Math.max(0, Math.min(COLS - s.w, Math.round(rawL / (colW + GAP)))), nr = Math.max(0, Math.round((rawT + inset) / (colW + GAP)));
+          if (nc !== hoverSlot.col || nr !== hoverSlot.row) { hoverSlot = { col: nc, row: nr }; setRect(ghost, rectOf({ col: nc, row: nr, w: s.w, h: s.h }, colW, inset)); clearDwell(); dwell = setTimeout(() => { dwell = 0; if (!started || handed) return; grid.restore(getStickers(), original); s.col = nc; s.row = nr; packLayout(s.id); setRect(ghost, rectOf(s, colW, inset)); syncBoard(s.id); }, 200); }
+        }
+        const stop = trackPointer(ev => {
+          lx = ev.clientX; ly = ev.clientY;
+          if (!started) { if (Math.hypot(lx - sx, ly - sy) < 8) return; deskGrip.startGrip(e); started = true; stage.addEventListener('scroll', followScroll, {passive:true}); original = grid.remember(getStickers()); try { document.documentElement.setPointerCapture(e.pointerId); } catch {} deskGrip.lift(el,init,false); $('trash-btn').classList.add('drag-reveal'); }
+          if (airId) { const p = hostPhys(), fr = hostFr(); if (p && fr) p.move(airId, fr.left + lx, fr.top + ly, false); return; }
+          // Hand off the gesture synchronously. A release may precede the next paint.
+          const outOfStage = handToHost(lx, ly, host);
+          if (outOfStage && !handed) {
+            airId = liftToHost(s, lx, ly, scr.left + lx - sx, scr.top + ly - sy, scr.width, scr.height);
+            if (airId) { handed = true; endCls(); targetFolder?.clear(); el.style.transform = ''; grid.restore(getStickers(), original); syncBoard(); return; }
+          }
+          if (!outOfStage && zoneAt(z, lx, ly) !== 'canvas') return passToTools(ev);
+          scrolled = false;
+          if (!raf) raf = requestAnimationFrame(paint);
+        }, ev => {
+          if (!started) { if (caught || deskGrip.received(e)) { deskGrip.lower(el); syncBoard(); } return; }
+          el._dragged = true; setTimeout(() => { el._dragged = false; }, 120);
+          if (airId) { releaseHost(airId, ev); return; }
+          const canceled = ev.type === 'pointercancel';
+          if (!canceled && !handed && getStickers().includes(s)) {
+            const x = ev.clientX, y = ev.clientY;
+            if (handToHost(x, y, hostFr()) || zoneAt(z, x, y) !== 'canvas') return passToTools(ev);
+          }
+          const target = !canceled && !handed && !scrolled && targetFolder?.hit(ev.clientX, ev.clientY);
+          targetFolder?.clear();
+          if (getStickers().includes(s)) grid.restore(getStickers(), original);
+          if (target || canceled || !getStickers().includes(s)) {
+            el.style.transform = ''; endCls(); syncBoard();
+            if (target && !canceled && getStickers().includes(s)) moveEntry(s, null, target.dataset.folderPath);
+            return;
+          }
+          if (!handed) {
+            const col = Math.max(0, Math.min(COLS - s.w, Math.round((init.left + ev.clientX - sx) / (colW + GAP))));
+            const row = Math.max(0, Math.round((init.top + ev.clientY - sy + grip.offset() + inset) / (colW + GAP)));
+            s.col = col; s.row = row;
+            el.style.left = dl + 'px'; el.style.top = dt + 'px'; el.style.transform = '';
+            void el.offsetWidth;
+            endCls();
+            packLayout(s.id); syncBoard(null, s.id); saveGrip(s,original);
+          } else {
+            endCls();
+          }
+        }, deskGrip.followGrip(e, s, () => cancelPointer?.(), (next, saved) => {
+          s = next; original = saved;
+          if ((started || deskGrip.received(e)) && !handed) return sid;
+        }));
+      });
+      el.querySelectorAll('.corner').forEach(corner => corner.addEventListener('pointerdown', e => {
+        const sid = el.dataset.id; let s = getStickers().find(x => x.id === sid); if (!s || s.locked) return; e.preventDefault(); e.stopPropagation();
+        const dir = corner.dataset.dir, { board, colW } = metrics(), ghost = $('snap-ghost'), pill = el.querySelector('.st-pill');
+        const sx = e.clientX, sy = e.clientY, init = { ...s }, rE = init.col + init.w, bE = init.row + init.h, scr = el.getBoundingClientRect();
+        // Preventing the pointer default also suppresses focus. Undo must reach this desk.
+        board.focus({ preventScroll: true });
+        let previous = grid.remember(getStickers());
+        try { document.documentElement.setPointerCapture(e.pointerId); } catch {}
+        deskGrip.startGrip(e);
+        deskGrip.lift(el,rectOf(s,colW),true);
+        trackPointer(ev => {
+          const dc = Math.round((ev.clientX - sx) / (colW + GAP)), dr = Math.round((ev.clientY - sy) / (colW + GAP));
+          let nc = init.col, nw = init.w, nr = init.row, nh = init.h, hits = {};
+          if (dir.includes('e')) { const rw = init.w + dc, mx = Math.min(COLS, COLS - init.col); nw = Math.max(1, Math.min(mx, rw)); if (rw > mx || rw < 1) hits.right = true; }
+          if (dir.includes('w')) { const rw = init.w - dc, mx = Math.min(COLS, rE), cw = Math.max(1, Math.min(mx, rw)); nc = rE - cw; nw = cw; if (rw > mx || rw < 1) hits.left = true; }
+          if (dir.includes('s')) { const rh = init.h + dr; nh = Math.max(1, Math.min(grid.maxHeight, rh)); if (rh > grid.maxHeight || rh < 1) hits.bottom = true; }
+          if (dir.includes('n')) { const rh = init.h - dr, mx = Math.min(grid.maxHeight, bE), ch = Math.max(1, Math.min(mx, rh)); nr = bE - ch; nh = ch; if (rh > mx || rh < 1) hits.top = true; }
+          clearHits();
+          if (hits.left || hits.right || hits.top || hits.bottom) {
+            const cr = rectOf(s, colW);
+            setHits(el, hits, Math.max(12, Math.min(88, Math.round(((ev.clientX - scr.left) / cr.width) * 100))) + '%', Math.max(12, Math.min(88, Math.round(((ev.clientY - scr.top) / cr.height) * 100))) + '%', 1);
+            if (hits.bottom) forceChain(s, 'bottom'); if (hits.top) forceChain(s, 'top');
+          }
+          if (nc !== s.col || nw !== s.w || nr !== s.row || nh !== s.h) {
+            grid.restore(getStickers(), previous);
+            s.col = nc; s.w = nw; s.row = nr; s.h = nh; packLayout(s.id);
+            const lr = rectOf(s, colW); setRect(el, lr); setRect(ghost, lr); el.classList.toggle('compact', s.w <= 3 || s.h <= 2); pill.textContent = `${s.w} × ${s.h}`; syncBoard(s.id);
+          }
+        }, ev => {
+          clearHits(); deskGrip.lower(el);
+          if (!getStickers().includes(s)) { syncBoard(); return; }
+          if (ev.type === 'pointercancel') { if (getStickers().includes(s)) grid.restore(getStickers(), previous); syncBoard(); return; }
+          if (s.col !== init.col || s.row !== init.row || s.w !== init.w || s.h !== init.h) {
+            saveGrip(s,previous,'undoResize');
+          }
+          syncBoard(null, s.id);
+        }, deskGrip.followGrip(e, s, () => cancelPointer?.(), (next, saved) => {
+          const { col, row, w, h } = s;
+          s = Object.assign(next, { col, row, w, h }); previous = saved;
+          packLayout(sid);
+          return sid;
+        }));
+      }));
+    }
+
+    // [设计意图] 编辑眼前的贴纸标题。主题标题在封面上，普通贴纸在牌头。
+    // 保留原节点，取消、空值或存储失败都不冒用新名字。成功后由共享外观刷新所有引用。
+    function startRename(id) {
+      const s = getStickers().find(x => x.id === id), el = tileEls.get(id);
+      const label = el?.querySelector(s?.isTheme && !s.illustration ? '.tc-title' : '.st-title');
+      if (!s || !label || !currentUiCopy) return;
+      const cap = getActiveCapId(), scope = currentScopeId;
+      const input = Object.assign(document.createElement('input'), { className: 'st-in', value: s.title });
+      input.setAttribute('aria-label', currentUiCopy.editLabel);
+      label.replaceWith(input);
+      input.onblur = () => {
+        input.onblur = null;
+        input.replaceWith(label);
+        const next = input.value.trim();
+        if (next && next !== s.title && cap === getActiveCapId() && scope === currentScopeId &&
+            tileEls.get(id) === el && label.isConnected) editFace(s, 'label', next);
+      };
+      input.onkeydown = event => {
+        event.stopPropagation();
+        if (canvasComposition.guards(event) || !['Enter', 'Escape'].includes(event.key)) return;
+        event.preventDefault();
+        if (event.key === 'Escape') input.value = s.title;
+        input.blur();
+        el.focus({preventScroll:true});
+      };
+      input.focus({preventScroll:true});
+      input.select();
+    }
+    const toggleLockSt = (id) => {
+      const s = getStickers().find(x => x.id === id); if (!s) return;
+      s.locked = !s.locked;
+      syncBoard(); scheduleSave();
+    };
+    // 重新读原件。已运行的网页只重载眼前这一份，保留网址、参数和锚点。
+    function reloadSt(id) {
+      const el = tileEls.get(id);
+      if (!el) return;
+      const frame = el.querySelector('.html-thumb-frame');
+      if (frame && el.dataset.runId) {
+        const key = frame.hasAttribute('srcdoc') ? 'srcdoc' : 'src';
+        if (frame.hasAttribute(key)) frame.setAttribute(key, frame.getAttribute(key));
+      }
+      const cover = 'frame:' + id;
+      if (loadMediaOverrides(currentScopeId)[cover]) saveMediaOverride(cover, '');
+      postAction({ kind: 'refreshCanvas' });
+    }
+    function openStMenu(e, id) {
+      e.stopPropagation();
+      const box = e.type === 'click' ? e.currentTarget.getBoundingClientRect() : null;
+      postAction({ kind: 'entryMenu', capId: getActiveCapId(), id, fileId: getStickers().find(s => s.id === id)?.fileId,
+        x: box ? box.left : e.clientX, y: box ? box.bottom + 4 : e.clientY });
+    }
+    function runEntryCommand({ command, id, capId, fileId }) {
+      if (!id && command === 'float') {
+        const entity = liftDesk(CAPS.find(cap => cap.id === capId && cap.fileId === fileId));
+        if (!entity) return;
+        const { left, top } = $('grid-board').getBoundingClientRect();
+        spawnFree({ ...entity, x: Math.max(0, left + GAP), y: Math.max(0, Math.min(innerHeight - 48, top + GAP)), w: 320, h: 210 });
+        syncBoard(); return;
+      }
+      const s = getStickers().find(it => it.id === id);
+      if (!s || s.fileId !== fileId || capId !== getActiveCapId()) return;
+      switch (command) {
+        case 'open': openStickerPrimary(id); break;
+        case 'float': {
+          const box = tileEls.get(id)?.getBoundingClientRect();
+          if (!box || s.unavailable) return;
+          spawnFree({ ...s, kind: 'sticker', x: Math.min(box.left + GAP, innerWidth - box.width), y: Math.min(innerHeight - 48, box.top + GAP), w: box.width, h: box.height });
+          syncBoard(); break;
+        }
+        case 'lock': toggleLockSt(id); break;
+        case 'rename': startRename(id); break;
+        case 'resetLabel': editFace(s, 'label', ''); break;
+        case 'cover': pickMedia('sticker', s); break;
+        case 'clearCover': editFace(s, 'cover', '__none__'); break;
+        case 'resetFace': editFace(s, 'illustration', ''); break;
+        case 'reload': reloadSt(id); break;
+        case 'clearLink': if (s.isPortal) delPortal(id); break;
+        case 'promote': if (s.folderPath) postAction({kind:'promoteFolderToTheme',folderPath:s.folderPath,fileId:s.fileId}); break;
+        case 'duplicate': if (s.url) postAction({ kind: 'createWebSticker', url: s.url, title: s.title, ...deskTarget(capId) }); break;
+        case 'discard': if (s.entityKind === 'web.url' && !s.isPortal) deleteRealEntity(s); break;
+      }
+    }
+    let canPaste = false;
+    $('grid-board').addEventListener('contextmenu', e => {
+      if (e.target.closest('.sticker,.free-layer,.sw-board-empty')) return;
+      e.preventDefault();
+      const {col,row}=deskCell(e.clientX,e.clientY);
+      deskContext(e,'cell',{paste:canPaste,cell:{col,row}});
+    });
+    $('grid-board').addEventListener('click', e => {
+      const button = e.target.closest('[data-link-action]');
+      if (!button) return;
+      const id = button.closest('.sticker')?.dataset.id;
+      const item = getStickers().find(a => a.id === id);
+      if (!item?.isPortal || !item.unavailable) return;
+      if (button.dataset.linkAction === 'removeLink') delPortal(id);
+      if (button.dataset.linkAction === 'restoreTrash' && item.trashId) postAction({ kind: 'restoreTrash', id: item.trashId });
+      if (button.dataset.linkAction === 'retargetLink' && !item.trashId) postAction({ kind: 'retargetLink', capId: getActiveCapId(), id });
+    });
+    const delPortal = id => { const s = getStickers().find(x => x.id === id); if (s?.isPortal) moveEntry(s, null); };
+    // 7. TrashBoard & Modals (Empty-Cell Add Sticker + Spoke Add Directory)
+    function updateTrashBtn(isNew = false) {
+      const btn = $('trash-btn'), b = $('trash-badge');
+      if (currentUiCopy) {
+        btn.setAttribute('aria-label', currentUiCopy.trash);
+        btn.setAttribute('aria-description',currentUiCopy.trashHelp);
+      }
+      clearTimeout(trashTimer);
+      if (trash.length > 0) { b.textContent = String(trash.length); if (isNew) { b.classList.remove('pop'); void b.offsetWidth; } b.classList.add('pop'); }
+      else { b.classList.remove('pop'); trashPop = 0; }
+    }
+    let trashClickTimer = null;
+    function onTrashClick() {
+      clearTimeout(trashClickTimer);
+      trashClickTimer = setTimeout(() => { toggleTrash(); }, 220);
+    }
+    function restoreLastTrash() {
+      if (!trash.length) return false;
+      postAction({ kind: 'restoreTrash', id: trash[0].id });
+      return true;
+    }
+    function onTrashDblClick(e) {
+      e.preventDefault();
+      clearTimeout(trashClickTimer);
+      restoreLastTrash();
+    }
+    function toggleTrash(force) {
+      const tb = $('trash-board'), open = force !== undefined ? force : !tb.classList.contains('open'); tb.classList.toggle('open', open);
+      if (open) {
+        if (!trashGeom) { const dr = $('desktop').getBoundingClientRect(), br = $('trash-btn').getBoundingClientRect(), w = Math.max(290, Math.round(dr.width * .4)); trashGeom = { x: Math.max(12, Math.round(br.right - w + 8)), y: Math.round(br.bottom + 8), w, h: Math.round(w * .7) }; }
+        Object.assign(tb.style, { left: trashGeom.x + 'px', top: trashGeom.y + 'px', width: trashGeom.w + 'px', height: trashGeom.h + 'px' }); renderTrash();
+      }
+    }
+    const setTrashTab = (t, el) => { trashTab = t; document.querySelectorAll('.td-tab').forEach(x=>x.setAttribute('aria-pressed',String(x===el))); renderTrash(); };
+    function renderTrash() {
+      const grid = $('tb-grid'), items = trash.filter(it => trashTab === 'all' || trashTab === (it.isDir ? 'folder' : it.web ? 'web' : 'file'));
+      const copy = currentUiCopy, empty = $('trash-empty');
+      $('trash-title').textContent = copy.trash; $('trash-all').textContent = copy.trashAll; $('trash-folders').textContent = copy.trashFolders;
+      $('trash-files').textContent = copy.trashFiles; $('trash-web').textContent = copy.webPage;
+      $('trash-filter').hidden=trashFailed;
+      const disposable = items.filter(it => !it.recoverOnly);
+      empty.disabled = !disposable.length; empty.querySelector('.nv-caption').textContent = copy.trashEmpty + (disposable.length?' ('+disposable.length+')':'');
+      empty.setAttribute('aria-label',empty.textContent);
+      empty.onclick = () => { if (disposable.length) postAction({ kind: 'emptyTrash', ids: disposable.map(it => it.id) }); };
+      if (trashFailed) {
+        const state=document.createElement('div'),retry=actionButton(document,'retry',copy.trashRetry);
+        state.className='tb-retry';
+        state.setAttribute('role','alert');
+        state.innerHTML=icon('alert')+'<span>'+esc(copy.trashError)+'</span>';
+        retry.onclick=()=>postAction({kind:'refreshTrash'});
+        state.append(retry);
+        grid.replaceChildren(state);
+        return;
+      }
+      grid.innerHTML = items.map(it => `<div class="tb-tile" data-tid="${esc(it.id)}" title="${esc(it.web ? it.name : it.originPath || it.name)}">${icon(it.isDir ? 'folder' : it.web ? 'globe' : fileIconName(it.originPath))}<span>${esc(it.name)}</span></div>`).join('');
+      grid.querySelectorAll('.tb-tile').forEach((tile, i) => {
+        const item = items[i], restore = actionButton(document,'restore',copy.restoreTrash+' '+item.name);
+        const more = actionButton(document,'more');
+        more.dataset.hit = restore.dataset.hit = '24';
+        more.setAttribute('aria-haspopup','menu');
+        more.onclick = () => postAction({kind:'trashActions',id:item.id});
+        restore.onclick = () => postAction({kind:'restoreTrash',id:item.id});
+        tile.append(restore,more);
+        tile.addEventListener('contextmenu',e=>{e.preventDefault();more.click();});
+        tile.addEventListener('dblclick', e => { if (!e.target.closest('button') && isLiveHost) restore.click(); });
+        tile.addEventListener('pointerdown', e => startRestoreDrag(e,tile,item));
+      });
+    }
+    // [设计意图] 篓外只预告回到原位。松手才改变原件，拖回、失焦或取消都留在篓里。
+    function startRestoreDrag(e,tile,item) {
+      if (!e.isPrimary || e.button !== 0 || e.target.closest('button')) return;
+      const tray = $('trash-board');
+      const outside = ev => {
+        const hit = document.elementFromPoint(ev.clientX,ev.clientY);
+        return !!hit && !tray.contains(hit) && tile.isConnected && tray.classList.contains('open');
+      };
+      const hint = document.createElement('div');
+      hint.className = 'tb-return';
+      hint.innerHTML = icon('undo')+'<span>'+esc(item.web?item.name:item.originPath||item.name)+'</span>';
+      let dragged = false;
+      trackPointer(ev=>{
+        if (ev.pointerId !== e.pointerId) return;
+        if (!dragged && Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<4) return;
+        dragged = true;
+        if (!outside(ev)) { hint.remove(); return; }
+        if (!hint.isConnected) document.body.append(hint);
+        const left = ev.clientX+16+hint.offsetWidth>innerWidth ? ev.clientX-16-hint.offsetWidth : ev.clientX+16;
+        hint.style.left = Math.max(0,left)+'px';
+        hint.style.top = (ev.clientY+16+hint.offsetHeight>innerHeight ? ev.clientY-16-hint.offsetHeight : ev.clientY+16)+'px';
+      }, ev=>{
+        hint.remove();
+        if (dragged && ev.type==='pointerup' && ev.pointerId===e.pointerId && outside(ev))
+          postAction({kind:'restoreTrash',id:item.id});
+      });
+    }
+    $('trash-head').addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return; e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, ox = trashGeom.x, oy = trashGeom.y, tb = $('trash-board');
+      trackPointer(ev => { trashGeom.x = ox + ev.clientX - sx; trashGeom.y = oy + ev.clientY - sy; tb.style.left = trashGeom.x + 'px'; tb.style.top = trashGeom.y + 'px'; });
+    });
+    bindBoxResize($('trash-board'), 'data-tdir', () => trashGeom, 260, 190, renderTrash);
+
+    // Open the host form with the target captured before the first keystroke.
+    function requestCreation(cell = null, createKind, initial = '') {
+      if (!isLiveHost || (createKind === 'desk' && currentViewMode !== 'theme-room')) return;
+      const col = cell ? Math.min(COLS - 4, cell.col) : 0;
+      const row = cell?.row ?? getStickers().reduce((bottom, item) => Math.max(bottom, item.row + item.h), 0);
+      const target = deskTarget();
+      if (createKind === 'desk') target.parentId = currentFolderId;
+      postAction({ kind: 'requestCreation', initial, ...target, createKind, col, row });
+    }
+
+    // Search results are resolved against this session's live project. Only clicks update personal history.
+    let catalogFiles = [], projectRootPath = '', searchSession = '';
+    function runSearchPick({ kind, key, title, fileId }) {
+      if (kind === 'cap' && !CAPS.some(c => c.id === key && c.fileId === fileId)) return;
+      if (kind === 'sticker' && !getStickers().some(s => s.id === key && s.fileId === fileId)) return;
+      search.remember(projectRootPath, searchSession, { kind, key, fileId });
+      if (kind === 'url') {
+        postAction({ kind: 'createWebSticker', url: key, ...deskTarget() });
+      } else if (kind === 'cap') {
+        const cap = CAPS.find(c => c.id === key);
+        if (cap) { CAPS.forEach(c => { c.active = c.id === key; }); renderCaps(); morphBoardTransition(); reportView(); }
+      } else if (kind === 'file') {
+        postAction({ kind: 'openFocus', fromSearch: true, entityKind: 'workspace.doc', path: key, fileId, title });
+      } else if (kind === 'sticker') {
+        jumpSt(key, true);
+      }
+      closeSearch();
+      $('sky-in').blur();
+    }
+    function positionSkyPop() {
+      const cap = $('sky-cap'), pop = $('sky-pop'); if (!cap || !pop) return;
+      const r = cap.getBoundingClientRect();
+      // Focus can scroll the room after the input was measured. Keep results inside
+      // the frame until the title bar settles, including when returning from a link.
+      pop.style.maxWidth = Math.max(0, innerWidth - 16) + 'px';
+      pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
+      pop.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8)) + 'px';
+    }
+    const shownSearch = new WeakMap();
+    function buildSearch(q, pop) {
+      const copy = currentUiCopy?.search;
+      if (!copy) return;
+      const groups = search.results(q, { root: projectRootPath, session: searchSession, files: catalogFiles,
+        caps: CAPS, stickers: getStickers(), legacy: readStore('noven.sp3.history') });
+      // A cached tree may arrive before a rename. Refresh open results without stealing the keyboard.
+      const signature = JSON.stringify([copy, groups]);
+      if (shownSearch.get(pop) === signature) return;
+      shownSearch.set(pop, signature);
+      const focused = pop.contains(document.activeElement) ? document.activeElement : null;
+      let replacement;
+      pop.replaceChildren();
+      const header = text => {
+        const el = document.createElement('div'); el.className = 'sp-group'; el.textContent = text; pop.append(el);
+      };
+      if (!groups.length) header(copy.empty);
+      for (const { name, rows } of groups) {
+        if(groups.length>1||name!=='files')header(copy[name]);
+        for (const row of rows) {
+          const button = deskItem(document,[row.title,row.detail].filter(Boolean).join(' · '));
+          button.classList.add('sp-row'); button.dataset.kind = row.kind; button.dataset.key = row.key;
+          const symbol=row.kind==='file'?fileIconName(row.key):row.kind==='url'?'globe':row.kind==='cap'?'layers':'aim';
+          button.innerHTML=icon(symbol);
+          const title = document.createElement('span'); title.textContent = row.title; button.append(title);
+          if (row.detail) {
+            const detail = document.createElement('span'); detail.textContent = row.detail; button.append(detail);
+          }
+          button.dataset.identity = JSON.stringify([row.kind, row.kind === 'file' ? row.fileId || row.key : row.key]);
+          if (button.dataset.identity === focused?.dataset.identity) replacement = button;
+          button.onclick = () => runSearchPick(row);
+          const pair=document.createElement('div');
+          pair.className='sp-pick';
+          pair.append(button);
+          if(row.placement){
+            const locate=actionButton(document,'onDesk');
+            locate.onclick=()=>runSearchPick(row.placement);
+            locate.dataset.identity='locate:'+button.dataset.identity;
+            if(locate.dataset.identity===focused?.dataset.identity)replacement=locate;
+            pair.append(locate);
+          }
+          pop.append(pair);
+        }
+      }
+      if (pop === $('sky-pop') && pop.classList.contains('open')) positionSkyPop();
+      if (focused) (replacement || $(pop === $('sky-pop') ? 'sky-in' : 'orb-in')).focus({ preventScroll: true });
+    }
+    function renderCrumbs() {
+      const nav = $('folder-path');
+      const box = nav || $('crumbs'); if (!box) return;
+      if (nav) {
+        $('crumbs').style.display = 'none';
+        const up = actionButton(document,'back');
+        const index = breadcrumbs.length - 2;
+        up.title = breadcrumbs[index]?.label || up.title;
+        up.onclick = () => postAction({kind:'popBreadcrumb',index});
+        nav.parentNode.replaceChildren(up, nav);
+      }
+      if (!breadcrumbs || breadcrumbs.length <= 1) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      box.style.display = 'flex';
+      box.replaceChildren();
+      breadcrumbs.forEach((crumb,index)=>{
+        const last=index===breadcrumbs.length-1;
+        if(index){
+          const sep=document.createElement('span'); sep.className='crumb-sep'; sep.textContent='/'; box.append(sep);
+        }
+        const node=last?document.createElement('span'):deskItem(document,crumb.label);
+        node.textContent=crumb.label;
+        node.classList.add(last?'crumb-cur':'crumb-btn');
+        if(!last)node.onclick=()=>postAction({kind:'popBreadcrumb',index});
+        node.title = crumb.label;
+        box.append(node);
+      });
+      if (nav) nav.scrollLeft = nav.scrollWidth;
+    }
+    function applyHostPayload(p) {
+      if (!p || typeof p !== 'object') return;
+      deskGrip.releaseForSync();
+      isLiveHost = true;
+      const resting = hostPhys()?.getBodies().some(b => b.state === 'parked' && b.entity.root === p.projectRoot);
+      const lookup = window.__NOVEN_LIVE__?.reconcile(p, freeLayers.length || resting);
+      const projectChanged = projectRootPath !== (p.projectRoot || '');
+      if (projectChanged) parents.clear();
+      const { changed: scopeChanged, resume, remember } = visits.move(p, projectChanged,
+        currentScopeId, currentFolderId, $('stage-wrap'), currentView);
+      const returning = remember && rememberParent(p);
+      if (scopeChanged || currentFolderId !== p.folderId) headingEdit?.cancel();
+      cancelDock();
+      if (scopeChanged) {
+        cancelPointer?.(); selectSticker(null); activeProxyKey = null;
+        window.__NOVEN_CLOSE_DRAWER__?.();
+      }
+      if (!scopeChanged && p.drawer) window.__NOVEN_SYNC_DRAWER__?.(p.drawer);
+      if (projectChanged) {
+        hostLiftedKeys.clear(); freeLayers = []; renderFree(); historyByDesk.clear();
+      }
+      if (scopeChanged) { selectSticker(null); clearTimeout(zTimer); zRev = false; }
+      currentScopeId = p.scopeId || 'workspace';
+      observed = p.observed;
+      if (p.persisted && typeof p.persisted === 'object') {
+        hostPersisted = { ...p.persisted };
+      }
+      if (p.emptyCopy) currentEmptyCopy = p.emptyCopy;
+      currentViewMode = p.viewMode || 'theme-room'; currentFolderPath = p.folderPath || ''; currentFolderId = p.folderId; canDemoteTheme = !!p.canDemoteTheme;
+      if (p.uiCopy) currentUiCopy = p.uiCopy;
+      if (projectChanged || p.sessionId !== searchSession) {
+        closeSearch(); $('sky-in').value = ''; $('orb-in').value = ''; searchSession = p.sessionId;
+      }
+      if (currentUiCopy?.search) {
+        const { hint } = currentUiCopy.search;
+        $('search-kbd').hidden = !!currentUiCopy.studioSearch;
+        for (const input of [$('sky-in'), $('orb-in')]) { input.placeholder = hint; input.setAttribute('aria-label', hint); }
+      }
+      window.__NOVEN_SYNC_HALL__?.(p);
+
+      catalogFiles = (p.catalog || []).filter(row => !row.dir);
+      projectRootPath = typeof p.projectRoot === 'string' ? p.projectRoot : '';
+      breadcrumbs = Array.isArray(p.breadcrumbs) ? p.breadcrumbs : [];
+      renderCrumbs();
+      defaultSkyUrl = p.skyUrl || p.defaultSkyUrl || '';
+      defaultAvatarUrl = p.logoUrl || '';
+      const mediaOv = loadMediaOverrides(currentScopeId);
+      setSkySrc(mediaOv.sky === '__none__' ? p.defaultSkyUrl : mediaOv.sky || defaultSkyUrl);
+      const tVal = p.title || '';
+      const sVal = mediaOv.mh_sub === '__empty__' ? '' : (mediaOv.mh_sub ?? p.subtitle ?? '');
+      const eVal = mediaOv.mh_epi === '__empty__' ? '' : (mediaOv.mh_epi ?? p.epigraph ?? '');
+      displayHeading('title', tVal);
+      displayHeading('sub', sVal);
+      displayHeading('epi', eVal);
+      const logo = $('mh-logo'), finalAvatar = mediaOv.avatar === '__none__' ? '' : (mediaOv.avatar || defaultAvatarUrl);
+      if (finalAvatar) { logo.src = projectArt(finalAvatar); logo.style.display = 'block'; } else { logo.style.display = 'none'; }
+      requestAnimationFrame(syncAvatarSize);
+
+      if (Array.isArray(p.trash)) {
+        trash = p.trash;
+        trashFailed = p.trashFailed === true;
+        updateTrashBtn(false);
+        if ($('trash-board').classList.contains('open')) renderTrash();
+      }
+      const authored = readStore('noven.sp3:' + currentScopeId);
+      $('stage-wrap').classList.toggle('illustrated', !mediaOv.sky && !!p.skyUrl && (!!authored?.header || typeof authored?.tall === 'boolean'));
+      $('stage-wrap').classList.toggle('panorama', authored?.header === 'panorama' || !!authored?.tall);
+      const incomingCaps = Array.isArray(p.caps) ? [...p.caps] : [];
+      const prior = resume ? resume.view : !scopeChanged && CAPS.length && !p.visit ? currentView() : undefined;
+      const curActive = prior ? selection.resolve(prior, incomingCaps, p.entitiesByCap || {}) : {};
+      const activeId = curActive.cap?.id || p.activeCap || incomingCaps[0]?.id;
+      const selected = p.visit?.file
+        ? p.entitiesByCap?.[activeId]?.find(item => item.fileId === p.visit.file.fileId && item.id === 'file-' + p.visit.file.path)
+        : curActive.sticker;
+      if (selectedSticker !== (selected?.id ?? null)) {
+        lastTap = { id: '', at: 0 };
+        selectedSticker = selected?.id ?? null;
+      }
+      deskKey = p.deskKey;
+      CAPS = incomingCaps.map(c => ({ ...c, icon: c.tail ? 'grid' : authored?.icons?.[c.id] || c.icon, active: c.id === activeId }));
+      for (const id of Object.keys(stickersByCap)) delete stickersByCap[id];
+      for (const cap of CAPS) {
+        const list = (p.entitiesByCap?.[cap.id] || []).map(s => ({ ...s }));
+        stickersByCap[cap.id] = list;
+      }
+      refreshFree(lookup); lastBoardView = boardView();
+      const held = refreshPointer?.(); renderCaps();
+      if ($('sky-pop').classList.contains('open')) buildSearch($('sky-in').value, $('sky-pop'));
+      if ($('orb-dd').classList.contains('open')) buildSearch($('orb-in').value, $('orb-pop'));
+      // [设计意图] 新房间第一次绘制就处于原点。只让贴纸承接上一个动作，
+      // 不让旧房间的滚动距离再推一次天幕。换页和普通同步保留原有视野。
+      if (scopeChanged) {
+        const stage = $('stage-wrap');
+        stage.classList.toggle('expanded', !!resume?.expanded);
+        stage.scrollTo({ top: 0, behavior: 'instant' });
+        morphBoardTransition();
+        if (selected && tileEls.has(selected.id)) selectSticker(selected.id);
+        if (resume) stage.scrollTo({ top: resume.top, behavior: 'instant' });
+        if (returning) {
+          if (returning.id && tileEls.has(returning.id)) selectSticker(returning.id);
+          stage.scrollTo({ top: returning.top, behavior: 'instant' });
+        }
+      } else syncBoard(held);
+      reportTools();
+    }
+    window.addEventListener('message', e => {
+      if (e.origin !== window.location.origin || e.source !== window.parent) return;
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_THEME') {
+        window.parent.__NOVEN_SPATIAL_RUNTIME__.paintTheme(document, e.data);
+        return;
+      }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_SYNC') applyHostPayload(e.data.payload);
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_AI_ACTIVE') { window.NovenSwarm?.setActiveOps(e.data.ops); return; }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_AI_RESULT') { window.NovenSwarm?.playResult(e.data.result); return; }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_CLIPBOARD') { canPaste = !!e.data.hasItem; return; }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_HOST_LIFTED' && e.data.projectRoot === projectRootPath && Array.isArray(e.data.keys)) { hostLiftedKeys.clear(); for (const k of e.data.keys) hostLiftedKeys.add(k); renderCaps(); syncBoard(); return; }
+      const focusHit = (cid, sid) => {
+        if (cid && CAPS.some(c => c.id === cid) && getActiveCapId() !== cid) { CAPS.forEach(c => { c.active = c.id === cid; }); renderCaps(); morphBoardTransition(); reportView(); setTimeout(() => jumpSt(sid, false), 140); }
+        else jumpSt(sid, false);
+      };
+      const findAcrossCaps = (pred) => {
+        for (const c of CAPS) { const hit = (stickersByCap[c.id] || []).find(pred); if (hit) return { capId: c.id, st: hit }; }
+        const hit = getStickers().find(pred); return hit ? { capId: getActiveCapId(), st: hit } : null;
+      };
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_ENTRY_COMMAND') {
+        if (e.data.projectRoot === projectRootPath && e.data.scope === currentScopeId) runEntryCommand(e.data);
+        return;
+      }
+      if (e.data?.type === 'NOVEN_SPATIAL_TOOL') return runDeskTool(e.data);
+      if (e.data?.type === 'NOVEN_SPATIAL_HOME' && e.data.projectRoot === projectRootPath) {
+        window.__NOVEN_CLOSE_DRAWER__?.(); selectSticker(null); $('stage-wrap').scrollTop=0; return;
+      }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_PAUSE') {
+        if (e.data.paused) deskGrip.releaseForSync();
+        setHostPaused(!!e.data.paused);
+      }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_SELECT_CAP' && e.data.capId) {
+        window.__NOVEN_CLOSE_DRAWER__?.();
+        const cid = e.data.capId;
+        if (CAPS.some(c => c.id === cid) && getActiveCapId() !== cid) { CAPS.forEach(c => { c.active = c.id === cid; }); renderCaps(); morphBoardTransition(); reportView(); }
+      }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_OPEN_DRAWER' && e.data.folderPath) {
+        const cid = e.data.capId;
+        if (cid && CAPS.some(c => c.id === cid) && getActiveCapId() !== cid) { CAPS.forEach(c => { c.active = c.id === cid; }); renderCaps(); syncBoard(); reportView(); }
+        const st = e.data.folderData || getStickers().find(x => x.folderPath === e.data.folderPath);
+        const keepStack = Boolean(document.getElementById('folder-drawer-bg')?.classList.contains('open'));
+        if (st) window.__NOVEN_OPEN_FOLDER__?.(st, postAction, { startDrag: startContinuousDrag, keepStack });
+      }
+      if (e.data && e.data.type === 'NOVEN_SPATIAL_FOCUS_STICKER' && e.data.stickerId) {
+        if (e.data.projectRoot !== projectRootPath || e.data.scope !== currentScopeId) return;
+        if (e.data.floating && e.data.runId) return window.__NOVEN_LIVE__?.focus(e.data.runId, e.data.stickerId, true);
+        const hit = findAcrossCaps(s => s.id === e.data.stickerId);
+        if (hit) {
+          window.__NOVEN_CLOSE_DRAWER__?.();
+          focusHit(hit.capId, hit.st.id);
+          selectSticker(hit.st.id);
+          if (e.data.runId) window.__NOVEN_LIVE__?.focus(e.data.runId, hit.st.id);
+        } else if (e.data.runId) {
+          // 工作台可在点击清单和真正跳转之间收起，最后按运行编号找回。
+          window.__NOVEN_LIVE__?.focus(e.data.runId, e.data.stickerId, true);
+        }
+      }
+    });
+    function jumpSt(id, rec) {
+      if (rec) { savedY = $('stage-wrap').scrollTop; $('ret-btn').classList.add('show'); $('orb-ret').classList.add('show'); $('search-kbd').style.display = 'none'; }
+      const el = tileEls.get(id); if (!el) return;
+      el.scrollIntoView({ behavior: searchScrolling(), block: 'center' }); el.classList.add('search-flash'); setTimeout(() => el.classList.remove('search-flash'), 1600);
+    }
+    const returnOrigin = () => { $('stage-wrap').scrollTo({ top: savedY ?? 0, behavior: searchScrolling() }); savedY = null; $('ret-btn').classList.remove('show'); $('orb-ret').classList.remove('show'); $('search-kbd').style.display = ''; };
+    const closeSearch = () => { $('sky-pop').classList.remove('open'); $('orb-dd').classList.remove('open'); $('search-box').classList.remove('pop-open'); };
+    const toggleOrb = () => { const open = $('orb-dd').classList.toggle('open'); if (open) { buildSearch($('orb-in').value, $('orb-pop')); $('orb-in').focus(); } };
+
+    for (const [i, p] of [['sky-in', 'sky-pop'], ['orb-in', 'orb-pop']]) {
+      $(i).addEventListener('input', e => buildSearch(e.target.value, $(p)));
+      const keydown = e => {
+        if (canvasComposition.guards(e)) { e.stopPropagation(); return; }
+        if (e.key === 'Escape') { e.stopPropagation(); closeSearch(); $(i).blur(); return; }
+        if(e.target.closest('[data-action=onDesk]')&&e.key==='Enter')return;
+        if (!['ArrowDown','ArrowUp','Enter'].includes(e.key)) return;
+        const rows = [...$(p).querySelectorAll('.sp-row')];
+        if (!rows.length) return;
+        const at = rows.indexOf(e.target.closest('.sp-pick')?.querySelector('.sp-row'));
+        if (e.key === 'Enter' && at >= 0) return;
+        e.preventDefault();
+        if (e.key === 'Enter') rows[0].click();
+        else rows[at < 0 ? (e.key === 'ArrowDown' ? 0 : rows.length - 1) : (at + rows.length + (e.key === 'ArrowDown' ? 1 : -1)) % rows.length].focus();
+      };
+      $(i).addEventListener('keydown', keydown); $(p).addEventListener('keydown', keydown);
+    }
+    window.addEventListener('resize', () => { if ($('sky-pop').classList.contains('open')) positionSkyPop(); });
+    $('sky-cap').addEventListener('click',e=>{if(!e.target.closest('button'))$('sky-in').focus();});
+    $('sky-in').addEventListener('focus', e => { buildSearch(e.target.value, $('sky-pop')); $('sky-pop').classList.add('open'); $('search-box').classList.add('pop-open'); positionSkyPop(); });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.sticker')) selectSticker(null);
+      if (!e.target.closest('.search-box,.orb-wrap,#sky-pop')) closeSearch();
+      if (armedId && !e.target.closest('.free-layer')) cancelDock();
+    });
+    window.addEventListener('keydown', e => {
+      if (!e.isComposing && !e.shiftKey && !e.altKey && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (currentUiCopy?.studioSearch || (currentViewMode !== 'theme-room' && !$('stage-wrap').classList.contains('is-empty-hall'))) postAction({kind:'searchTree'}); else if ($('stage-wrap').classList.contains('expanded')) { if (!$('orb-dd').classList.contains('open')) toggleOrb(); else $('orb-in').focus(); } else $('sky-in').focus(); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c') {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable || window.getSelection()?.toString()) return;
+        const target = tileEls.get(selectedSticker) || document.activeElement?.closest('.sticker');
+        if (target?.dataset.id && !target.inert && tileEls.get(target.dataset.id)===target) {
+          e.preventDefault();
+          postAction({kind:'copyEntity', id:target.dataset.id, capId:getActiveCapId()});
+        }
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v' && canPaste) {
+        const tag = document.activeElement?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !document.activeElement?.isContentEditable) { e.preventDefault(); postAction({ kind: 'pasteEntity', capId: getActiveCapId(), mode: e.shiftKey ? 'portal' : 'clone' }); }
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const tag = document.activeElement?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !document.activeElement?.isContentEditable) {
+          e.preventDefault();
+          restorePrevZ();
+        }
+      }
+      if (e.key === 'Escape' && cancelPointer) { e.preventDefault(); cancelPointer(); return; }
+      if (e.key === 'Escape') { window.__NOVEN_CLOSE_DRAWER__?.(); cancelDock(); closeImgLightbox(); $('stage-wrap').classList.remove('sky-peek'); $('zoom-bg').classList.remove('open'); closeSearch(); postAction({ kind: 'closeFocus' }); }
+    });
+    let rRaf = 0;
+    const onResize = () => { if (!rRaf) rRaf = requestAnimationFrame(() => { rRaf = 0; fitRigidCapsules(); syncBoard(); syncAvatarSize(); if ($('trash-board').classList.contains('open')) renderTrash(); }); };
+    window.addEventListener('resize', onResize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(onResize).observe($('spoke'));
+
+    renderCaps(); syncBoard();
+  </script>
+  <script src="api/noven-assets?name=spatial-swarm.js"></script>
+  <link rel="stylesheet" href="api/noven-assets?name=spatial-attention.css" />
+  <script src="api/noven-assets?name=spatial-attention.js"></script>
+  <script>postAction({ kind: 'ready' });</script>
+</body>
+</html>

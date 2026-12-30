@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for README.md (文档/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write native/README.md
+/noven-desktop-window:
+  en: 0f2953983486c588
+  zh: 4434ac5c32d157eb
+/noven-desktop-window/where-to-make-changes:
+  en: 1269e46d75f8809d
+  zh: ee75e5a76a0c18f4
+/noven-desktop-window/where-to-make-changes/data-separation:
+  en: a20e70ec57f98b9b
+  zh: f868e1efeace5c39
+/noven-desktop-window/where-to-make-changes/import-projects-and-conversations:
+  en: 9ccf988e4c2a75f4
+  zh: 304fcfc3872d4d6a
+/noven-desktop-window/where-to-make-changes/local-checks:
+  en: e1e65a2d7d35465f
+  zh: 7e4676bec5a51127
+/noven-desktop-window/where-to-make-changes/canvas-conversations-and-queues:
+  en: 63ba75eebc1a70c7
+  zh: e08a739ade3a10b1
+/noven-desktop-window/where-to-make-changes/inspecting-and-testing-the-window:
+  en: 8ecbf07f40f5f965
+  zh: 8193f637944bb83f
+/noven-desktop-window/where-to-make-changes/try-a-work-on-the-canvas:
+  en: a6ecd63274010e57
+  zh: 3e1488ae63f24d0b
+/noven-desktop-window/building-on-apple-silicon:
+  en: 5f949d4d60c7d4c7
+  zh: e72a664e565d51d0
+/noven-desktop-window/reproducing-changes:
+  en: dec6c2b13c2556c2
+  zh: dc98e1f057e3c20a

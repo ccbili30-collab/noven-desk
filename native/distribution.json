@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/stablyai/orca.git",
+  "tag": "v1.4.311",
+  "commit": "5ab18171c12851e0b51cde5a23745be43c55a80e",
+  "name": "Noven Desk",
+  "packageName": "noven-desk",
+  "appId": "com.noven.native.desk",
+  "protocol": "noven-desk",
+  "version": "1.4.311-noven.23",
+  "home": ".noven-desk"
+}

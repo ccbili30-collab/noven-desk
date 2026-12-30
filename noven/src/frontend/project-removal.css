@@ -1,0 +1,10 @@
+.nv-project-removal {
+  display: grid;
+  gap: 8px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.nv-project-removal p { margin: 0; }
+.nv-project-removal p:nth-child(2) { color: var(--nv-secondary-text); }
+.nv-project-removal [role=alert] { color: var(--nv-danger); }

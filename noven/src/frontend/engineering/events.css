@@ -1,0 +1,28 @@
+.nv-engine-events[role="dialog"] {
+  width: min(680px, 100%); max-height: 100%; overflow: auto; color: var(--nv-primary-text);
+  font-size: 13px; line-height: 1.55;
+}
+.nv-engine-events .nv-event-lead {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -18px 0 6px;
+  color: var(--nv-secondary-text);
+}
+.nv-engine-events ol {
+  margin: 0; padding: 0; list-style: none; max-height: min(55vh, 500px); overflow-y: auto;
+  overscroll-behavior: contain; user-select: text; border-top: 1px solid var(--nv-divider);
+}
+.nv-engine-events li {
+  display: grid; align-items: baseline; gap: var(--nv-space-3); padding-block: 12px;
+  grid-template-columns: max-content 5em minmax(0,1fr) minmax(70px,max-content);
+}
+.nv-engine-events li + li { border-top: 1px solid var(--nv-divider); }
+.nv-engine-events :is(time,small,li span,bdi,[role="status"]) { color: var(--nv-secondary-text); }
+.nv-engine-events :is(time,small,bdi) { font-size: 12px; font-variant-numeric: tabular-nums; }
+.nv-engine-events li b { margin-right: 8px; font-weight: 550; }
+.nv-engine-events li span, .nv-engine-events bdi { overflow-wrap: anywhere; }
+.nv-engine-events bdi, .nv-engine-events small { display: block; margin-top: 3px; }
+.nv-engine-events bdi { font-family: var(--nv-font-mono); }
+.nv-engine-events .nv-outcome { text-align: end; padding-right: 6px; }
+.nv-engine-events :is([data-outcome="succeeded"], [data-outcome="started"]) .nv-outcome { color: var(--nv-accent-ink); }
+.nv-engine-events :is([data-outcome="failed"],[data-outcome="timeout"],[data-outcome="denied"],[data-outcome="unknown"]) .nv-outcome,
+.nv-engine-events [role="alert"] { color: var(--nv-danger); }
+.nv-engine-events [role="status"] { text-align: center; margin: 36px 0; }

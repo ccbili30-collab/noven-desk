@@ -1,0 +1,23 @@
+<style>.lighting{border-radius:8rem;background:var(--well);position:relative;overflow:hidden}
+ .light-study{position:absolute;inset:0;display:grid;place-items:center}
+ .orb{position:relative;width:47%;aspect-ratio:1;border-radius:50%;box-shadow:inset -7rem -7rem 14rem var(--line),0 18rem 12rem -10rem color-mix(in srgb,var(--t1) 25%,transparent)}
+ .orb:after{content:'';position:absolute;inset:0;border:1px solid var(--line);border-radius:50%}
+ .orb{background:radial-gradient(ellipse at 30% 26%,var(--sf) 2%,color-mix(in srgb,var(--sample-3) 76%,var(--sf)) 11%,color-mix(in srgb,var(--sample-2) 55%,var(--well)) 43%,var(--sample-1) 66%,var(--sample-0) 78%,var(--sample-4) 93%)}
+ .lighting>div:not(.light-study){position:absolute;font-size:9rem;font-weight:550;max-width:32%;color:var(--t2)}
+ .key{top:12%;left:6%}.shade{top:28%;right:5%}.bounce{bottom:9%;right:6%}
+ .key:after,.shade:after,.bounce:after{content:'';position:absolute;top:110%;right:0;width:36rem;height:1px;background:var(--t3);transform:rotate(38deg);transform-origin:right}
+ .key:after{right:auto;left:77%;transform-origin:left}.shade:after{right:104%;transform:rotate(-34deg)}.bounce:after{top:5%;transform:rotate(28deg);right:91%}
+</style>
+<div class="grid" style="grid-template-columns:3fr 1fr;grid-template-rows:1fr;gap:13rem"><div class="lighting" style="--sample-0:#1a2238;--sample-1:#2a3158;--sample-2:#5a457d;--sample-3:#dce5f2;--sample-4:#f5a623" data-light=""><div class="light-study"><div class="orb"></div></div><div class="key"><span data-field="highlight" data-placeholder="主光源方向" aria-label="主光源方向" contenteditable="plaintext-only">冷月背光</span></div><div class="bounce"><span data-field="bounce" data-placeholder="地面反射" aria-label="地面反射" contenteditable="plaintext-only">暖色反光</span></div><div class="shade"><span data-field="shade" data-placeholder="暗部环境" aria-label="暗部环境" contenteditable="plaintext-only">夜幕蓝紫</span></div></div>
+<div class="stack"><div class="line"><input type="color" aria-label="配色" style="width:33rem;height:33rem" value="#1a2238" data-swatch-id="0"><div ><b data-caption="" data-hex="0">#1A2238</b><br><small contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 2">夜幕靛蓝</small></div>
+</div>
+<div class="line"><input type="color" aria-label="配色" style="width:33rem;height:33rem" value="#2a3158" data-swatch-id="1"><div ><b data-caption="" data-hex="1">#2A3158</b><br><small contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 4">夜空深紫</small></div>
+</div>
+<div class="line"><input type="color" aria-label="配色" style="width:33rem;height:33rem" value="#5a457d" data-swatch-id="2"><div ><b data-caption="" data-hex="2">#5A457D</b><br><small contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 6">星雾冷紫</small></div>
+</div>
+<div class="line"><input type="color" aria-label="配色" style="width:33rem;height:33rem" value="#dce5f2" data-swatch-id="3"><div ><b data-caption="" data-hex="3">#DCE5F2</b><br><small contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 8">月白高光</small></div>
+</div>
+<div class="line"><input type="color" aria-label="配色" style="width:33rem;height:33rem" value="#f5a623" data-swatch-id="4"><div ><b data-caption="" data-hex="4">#F5A623</b><br><small contenteditable="plaintext-only" data-placeholder="填写内容" aria-label="内容 10">琥珀暖光</small></div>
+</div>
+</div>
+</div>
