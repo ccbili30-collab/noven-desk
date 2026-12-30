@@ -16771,7 +16771,7 @@ index 8a057b38c4ca87de95bda14f368ffacde046832e..542e7a60a4e693e47e8eed0e5569b22a
    </body>
  </html>
 diff --git a/src/renderer/src/App.tsx b/src/renderer/src/App.tsx
-index 6a6fac3ae7b75bef3ae800b81632ea4ae4648a71..64d6ad0958c3258de95801b3c729d705d68f0c83 100644
+index 6a6fac3ae7b75bef3ae800b81632ea4ae4648a71..4bb3016ca48f8246282518ffc3d4d0e2c869dcba 100644
 --- a/src/renderer/src/App.tsx
 +++ b/src/renderer/src/App.tsx
 @@ -1,3 +1,6 @@
@@ -16802,18 +16802,19 @@ index 6a6fac3ae7b75bef3ae800b81632ea4ae4648a71..64d6ad0958c3258de95801b3c729d705
    const nativeControls = useWindowControlsOverlay()
    // A native overlay was fixed at window creation; tiling's close-only chrome applies to frameless windows only.
    const tilingControls = tilingWindowMode && !nativeControls.active
-@@ -178,7 +188,19 @@ function App(): React.JSX.Element {
+@@ -178,7 +188,20 @@ function App(): React.JSX.Element {
                  <CollapsedSidebarHeaderWidthContext.Provider
                    value={layout.collapsedSidebarHeaderWidth}
                  >
 -                  <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
 +                  {inStudio ? (
 +                    <StudioShell>
-+                      {(docked) => (
++                      {(docked, showRightSidebar) => (
 +                        <AppWorkspaceShell
 +                          layout={layout}
 +                          floatingWorkspace={floatingWorkspace}
 +                          docked={docked}
++                          showDockedRightSidebar={showRightSidebar}
 +                        />
 +                      )}
 +                    </StudioShell>
@@ -16823,7 +16824,7 @@ index 6a6fac3ae7b75bef3ae800b81632ea4ae4648a71..64d6ad0958c3258de95801b3c729d705
                  </CollapsedSidebarHeaderWidthContext.Provider>
                  {nativeControls.active && (
                    <TitleBarOverlaySync layout={layout} nativeControls={nativeControls} />
-@@ -197,13 +219,17 @@ function App(): React.JSX.Element {
+@@ -197,13 +220,17 @@ function App(): React.JSX.Element {
            </>
          )}
          {createPortal(
@@ -17030,7 +17031,7 @@ index 3710316331de3eca49d6d0a3624889b37e400e69..911e4d0e94a7d4572aae0c4c34b7ba34
          <Suspense fallback={null}>
            <OverlayBoundary boundaryId="overlay.dictation" resetKey={activeView}>
 diff --git a/src/renderer/src/app-shell/AppWorkspaceShell.tsx b/src/renderer/src/app-shell/AppWorkspaceShell.tsx
-index 0dddf733eff224466113cac15de55a999776a857..9851c18da348648b6d55c600cfcfb6f9b0aff206 100644
+index 0dddf733eff224466113cac15de55a999776a857..58d3a3051f8dec36349bf6a9af9f94a0730c8f55 100644
 --- a/src/renderer/src/app-shell/AppWorkspaceShell.tsx
 +++ b/src/renderer/src/app-shell/AppWorkspaceShell.tsx
 @@ -7,7 +7,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
@@ -17082,25 +17083,27 @@ index 0dddf733eff224466113cac15de55a999776a857..9851c18da348648b6d55c600cfcfb6f9
        {activeView === 'plugins' ? <PluginsPage /> : null}
        <BotDialogMounts />
        {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
-@@ -129,15 +136,14 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element
+@@ -129,15 +136,16 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element
  }
 
  export function AppWorkspaceShell(props: {
 +  docked?: boolean
++  showDockedRightSidebar?: boolean
    layout: AppChromeLayout
    floatingWorkspace: FloatingWorkspacePanelState
  }): React.JSX.Element {
    const t = useTranslate()
 -  const { layout, floatingWorkspace } = props
 -  const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
-+  const { layout, floatingWorkspace, docked } = props
++  const { layout, floatingWorkspace, docked, showDockedRightSidebar } = props
++  const hideRightSidebar = Boolean(docked && !showDockedRightSidebar)
    const pageColumnRef = useRef<HTMLDivElement | null>(null)
    useRailPageFocusRecovery(pageColumnRef)
 -  const titlebarMainStrip = <TitlebarMainStrip layout={layout} />
    // Keep scroll memory above sidebar view remounts to preserve list position.
    const scrollOffsetRef = useRef(0)
    const scrollAnchorRef = useRef<VirtualizedScrollAnchor>(null)
-@@ -150,14 +156,6 @@ export function AppWorkspaceShell(props: {
+@@ -150,16 +158,9 @@ export function AppWorkspaceShell(props: {
      [setOpenWithFocus]
    )
 
@@ -17113,9 +17116,21 @@ index 0dddf733eff224466113cac15de55a999776a857..9851c18da348648b6d55c600cfcfb6f9
 -  // never cross the card edge; the rounded card starts cleanly below the header row.
 -  const cardBelowHeader = layout.appRailWidth > 0 && layout.leftTitlebarChromeLayout.isFloating
    // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
-   const connectedToRightSidebar = layout.showRightSidebarControls && layout.rightSidebarOpen
+-  const connectedToRightSidebar = layout.showRightSidebarControls && layout.rightSidebarOpen
++  const connectedToRightSidebar =
++    !hideRightSidebar && layout.showRightSidebarControls && layout.rightSidebarOpen
    // Defer fetching RightSidebar until opened, then retain it when closed so plugin panels survive toggles.
-@@ -191,56 +189,22 @@ export function AppWorkspaceShell(props: {
+   const [hasOpenedRightSidebar, setHasOpenedRightSidebar] = useState(layout.rightSidebarOpen)
+   if (layout.rightSidebarOpen && !hasOpenedRightSidebar) {
+@@ -184,63 +185,29 @@ export function AppWorkspaceShell(props: {
+           and sidebar look the same either way; the content column paints nothing of its own. */}
+       <div
+         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
+-        data-shell-card=""
++        data-shell-card={docked ? undefined : ''}
+         data-shell-card-no-status-bar={layout.statusBarShown === false ? '' : undefined}
+         data-workspace-window={layout.workspaceWindowMode ? '' : undefined}
+         data-bot-window={layout.botWindowMode ? '' : undefined}
        >
          {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
          <div className="flex flex-col flex-1 min-w-0 min-h-0">
@@ -17178,16 +17193,16 @@ index 0dddf733eff224466113cac15de55a999776a857..9851c18da348648b6d55c600cfcfb6f9
                    <div
                      className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
                      style={
-@@ -303,7 +267,7 @@ export function AppWorkspaceShell(props: {
+@@ -303,7 +270,7 @@ export function AppWorkspaceShell(props: {
            </div>
          </div>
          {/* Retain the shell for stable layout while heavy panels disconnect; tasks can unmount it. */}
 -        {shouldMountRightSidebar ? (
-+        {!docked && shouldMountRightSidebar ? (
++        {!hideRightSidebar && shouldMountRightSidebar ? (
            <Suspense
              fallback={
                layout.rightSidebarOpen ? <RightSidebarLoadingFallback layout={layout} /> : null
-@@ -328,7 +292,8 @@ export function AppWorkspaceShell(props: {
+@@ -328,7 +295,8 @@ export function AppWorkspaceShell(props: {
            </Suspense>
          ) : null}
          {/* Why: outside the content column so the parked launcher stays above the right sidebar too; hide while Settings is shown (unless open) so it never covers Settings switches. */}
@@ -19195,7 +19210,7 @@ index 4219fc3c5f7d13ac5449a4f8a70c7e5fb0a68a14..23ba7ad58fa301127c54273c095714b5
        autocomplete: mentions.autocomplete,
        mentionFiles: mentions.mentionFiles,
 diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-index 3100ad2316823c48efd141252f88e40988736610..e26e2a5fb12da13f48f2e5345b2fd853b92228b3 100644
+index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521964e7dc4 100644
 --- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
 +++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
 @@ -1,7 +1,19 @@
@@ -19295,7 +19310,13 @@ index 3100ad2316823c48efd141252f88e40988736610..e26e2a5fb12da13f48f2e5345b2fd853
    const left: NativeChatComposerControl[] = [
      { id: 'attach', priority: 6, content: attach },
      ...(roomReplies ? [{ id: 'room-replies', priority: 6, content: roomReplies }] : []),
-@@ -297,9 +345,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+@@ -292,14 +340,14 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+       ? [
+           {
+             id: 'context',
+-            priority: 0,
++            priority: 5,
+             content: <NativeChatContextUsageRing usage={contextUsage} />
            }
          ]
        : []),
@@ -19361,7 +19382,7 @@ index 7f4665260ae3be92f7e10d4b22ece95392d85131..f4b5145e6bfc764b9ea2d46f8f1b76fa
              <X />
            </Button>
 diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
-index 19d1d4e3ae7ca3dd16e70f716b8d4d8116333c6f..7a308e71d1b2537b8fcc039629c01dc41aacf462 100644
+index 19d1d4e3ae7ca3dd16e70f716b8d4d8116333c6f..9f22ae9d9a4d21206ae12a978ab1471991c32b9c 100644
 --- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
 +++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerToolbar.tsx
 @@ -13,7 +13,7 @@ export type NativeChatComposerControl = {
@@ -19386,7 +19407,7 @@ index 19d1d4e3ae7ca3dd16e70f716b8d4d8116333c6f..7a308e71d1b2537b8fcc039629c01dc4
 +            (item) =>
 +              item.id !== active &&
 +              item.priority !== undefined &&
-+              (item.id === 'permissions' || item.id === 'context' || item.id === 'dictation')
++              (item.id === 'permissions' || item.id === 'dictation')
 +          )
 +          .map((item) => item.id)
 +      : []
@@ -20856,6 +20877,68 @@ index 9a0a0a458bc4ca92673a6eac0df6f6ae88f480c1..17e89431441153552c6db55231a4d459
        data-native-chat-message-tone={isSystem ? 'faint' : undefined}
        className={cn(
          'group relative max-w-full select-text text-sm leading-relaxed text-chat-foreground',
+diff --git a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+index c1679484504341f7e230d9075c765a53823ed114..6c86b0e5abc65107dd8b97574ac89ba543d7ddce 100644
+--- a/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
++++ b/src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx
+@@ -1,4 +1,4 @@
+-import { Fragment } from 'react'
++import { Fragment, useEffect } from 'react'
+ import { MessageSquarePlus, SquareSplitVertical } from 'lucide-react'
+ import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
+ import { Button } from '@/components/ui/button'
+@@ -30,6 +30,23 @@ const HEADER_STYLE: React.CSSProperties & Record<'--orca-pane-title-bg', string>
+
+ export type NativeChatHeaderHandOff = { open: () => void; disabled: boolean }
+
++export type FocusedNativeChatPaneActions = {
++  splitRight: () => void
++  handOff?: NativeChatHeaderHandOff
++}
++
++let activePaneActions: FocusedNativeChatPaneActions | null = null
++const activePaneActionListeners = new Set<() => void>()
++
++export function subscribeFocusedNativeChatPaneActions(listener: () => void): () => void {
++  activePaneActionListeners.add(listener)
++  return () => activePaneActionListeners.delete(listener)
++}
++
++export function getFocusedNativeChatPaneActions(): FocusedNativeChatPaneActions | null {
++  return activePaneActions
++}
++
+ export function NativeChatPaneHeader({
+   tabId,
+   worktreeId,
+@@ -74,6 +91,27 @@ export function NativeChatPaneHeader({
+   const documentDark = useDocumentDarkTheme()
+   const light = colorScheme ? colorScheme === 'light' : !documentDark
+   const split = t('components.native-chat.splitRight', 'Split Right')
++  useEffect(() => {
++    if (!focused) {
++      return
++    }
++    const entry: FocusedNativeChatPaneActions = {
++      splitRight: actions.onSplitRight,
++      ...(handOff ? { handOff } : {})
++    }
++    activePaneActions = entry
++    for (const notify of activePaneActionListeners) {
++      notify()
++    }
++    return () => {
++      if (activePaneActions === entry) {
++        activePaneActions = null
++        for (const notify of activePaneActionListeners) {
++          notify()
++        }
++      }
++    }
++  }, [focused, actions.onSplitRight, handOff])
+   const splitShortcutCombos = useShortcutKeyComboDetails('terminal.splitRight')
+   const handOffLabel = t(
+     'components.agentSessionContinuation.handOffToAnotherAgent',
 diff --git a/src/renderer/src/components/native-chat/prompts/NativeChatApprovalCard.tsx b/src/renderer/src/components/native-chat/prompts/NativeChatApprovalCard.tsx
 index 5d71beb11b12805023af8751d443b89dbe2e74c9..0376c4b350fb34b5fff0506a28a3ae46e3fb6755 100644
 --- a/src/renderer/src/components/native-chat/prompts/NativeChatApprovalCard.tsx
@@ -22120,6 +22203,46 @@ index ca126efbadc39e08d6e4154ee4ba45f9731fb6c1..98c002fe9402cc0bbb0bc47f2b9b87c7
              expanded={props.expanded}
              listId={id}
              onToggle={(by) => {
+diff --git a/src/renderer/src/components/native-chat/usage/NativeChatContextUsageRing.tsx b/src/renderer/src/components/native-chat/usage/NativeChatContextUsageRing.tsx
+index 12a9938227c147d3ba1c1f7d3cf31404ca95b341..4c917ac72220b2a14217e18a7abb0806cfeaf440 100644
+--- a/src/renderer/src/components/native-chat/usage/NativeChatContextUsageRing.tsx
++++ b/src/renderer/src/components/native-chat/usage/NativeChatContextUsageRing.tsx
+@@ -139,7 +139,7 @@ export function NativeChatContextUsageRing({
+             data-native-chat-context-usage={usage.percentage}
+             data-native-chat-context-usage-estimated={usage.estimated ? 'true' : undefined}
+             className={cn(
+-              'flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11',
++              'flex h-7 items-center justify-center gap-1.5 rounded-md px-1.5 text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 pointer-coarse:px-2.5',
+               critical && 'text-destructive'
+             )}
+             // A read-only readout: clicking it must not pull focus out of the composer.
+@@ -155,7 +155,7 @@ export function NativeChatContextUsageRing({
+               height={RING_SIZE}
+               viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+               aria-hidden="true"
+-              className="-rotate-90"
++              className="shrink-0 -rotate-90"
+             >
+               <circle
+                 cx={RING_SIZE / 2}
+@@ -178,6 +178,17 @@ export function NativeChatContextUsageRing({
+                 strokeDashoffset={RING_CIRCUMFERENCE * (1 - filled / 100)}
+               />
+             </svg>
++            <span
++              data-composer-label=""
++              className="inline-flex items-center gap-1 whitespace-nowrap text-xs tabular-nums"
++            >
++              <span>{percent}%</span>
++              {tokens && (
++                <span data-context-tokens="" className="text-muted-foreground">
++                  · {tokens.used}/{tokens.window}
++                </span>
++              )}
++            </span>
+           </button>
+         </PopoverTrigger>
+         <PopoverContent
 diff --git a/src/renderer/src/components/native-chat/viewport/find/NativeChatFindLayoutAnchor.tsx b/src/renderer/src/components/native-chat/viewport/find/NativeChatFindLayoutAnchor.tsx
 index 4628e5a7056a1b41cee1d723c3f8d39c97344209..fc1829690b3efca584b2e515d4635864f1c7638b 100644
 --- a/src/renderer/src/components/native-chat/viewport/find/NativeChatFindLayoutAnchor.tsx
@@ -30728,25 +30851,69 @@ index d65af6ec13ffb39925dd0b6e8587bf3f5a6f5e34..e950a31137dcc676da0ce65d40e47b87
    }
 diff --git a/src/renderer/src/studio/AssistantPlace.tsx b/src/renderer/src/studio/AssistantPlace.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..96027565da6339ea9928b6b14bb5cf946a287a3e
+index 0000000000000000000000000000000000000000..b28f58673cb83ab84691345e038740684fcfe46b
 --- /dev/null
 +++ b/src/renderer/src/studio/AssistantPlace.tsx
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,286 @@
 +import {
-+  ArrowLeft,
++  BellRing,
++  Check,
 +  ChevronDown,
 +  FolderClosed,
++  ListChecks,
++  MessageSquare,
 +  MessagesSquare,
 +  Settings,
-+  Sparkles
++  Sparkles,
++  SquarePen
 +} from 'lucide-react'
 +import { Button } from '@/components/ui/button'
 +import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
++import { BotNameInlineEdit } from '@/components/bots/BotNameInlineEdit'
++import { openBotSettingsPage } from '@/components/bots/bot-settings-open'
++import { updateBotReporting } from '@/components/bots/bot-update-reporting'
++import { useBotNewChatLaunch } from '@/components/bots/use-bot-new-chat-launch'
++import { useBotNeedsYouCount, useBotNow } from '@/components/bots/use-bot-now'
++import { useBotHostOffline } from '@/lib/bot-host-views'
++import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
++import { useAppStore } from '@/store'
++import { appStoreActions } from '@/store/actions'
 +import { useAppStoreKey } from '@/store/use-app-store-keys'
 +import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
++import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
++import type { Tab } from '../../../shared/workspace-layout/tab-groups/tab-types'
++import { ActiveChatPaneMenuItems } from './StudioConversation'
++import { StudioTools } from './StudioNavigation'
 +import { useStudioCopy } from './locales'
 +import type { useStudioRoom } from './use-studio-room'
 +import type { useStudioShelf } from './StudioShelf'
++
++const EMPTY_TABS: Tab[] = []
++
++function BotNewChatButton({
++  bot,
++  workspaceId
++}: {
++  bot: NonNullable<ReturnType<typeof useStudioShelf>['selected']> & { agent: string }
++  workspaceId: string
++}) {
++  const t = useStudioCopy()
++  const { startSideChat } = useBotNewChatLaunch(
++    bot as Parameters<typeof useBotNewChatLaunch>[0],
++    workspaceId
++  )
++  return (
++    <Button
++      size="sm"
++      variant="ghost"
++      className="w-full justify-start"
++      onClick={() => startSideChat(bot.agent as Parameters<typeof startSideChat>[0])}
++    >
++      <SquarePen />
++      {t.start}
++    </Button>
++  )
++}
 +
 +type Props = {
 +  shelf: ReturnType<typeof useStudioShelf>
@@ -30759,6 +30926,14 @@ index 0000000000000000000000000000000000000000..96027565da6339ea9928b6b14bb5cf94
 +  const t = useStudioCopy()
 +  const active = shelf.selected
 +  const local = active?.hostId === LOCAL_EXECUTION_HOST_ID
++  const singleBot = active && 'agent' in active ? active : null
++  const hostId = active?.hostId ?? LOCAL_EXECUTION_HOST_ID
++  const readOnly = useSharedBotHostOf(hostId) !== null
++  const offline = useBotHostOffline(hostId)
++  const botNow = useBotNow(singleBot)
++  const botNeedsYou = useBotNeedsYouCount(singleBot, botNow)
++  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
++  const rightSidebarTab = useAppStoreKey('rightSidebarTab')
 +  const directory = useAppStoreKey(
 +    'folderWorkspaces',
 +    (rows) =>
@@ -30771,13 +30946,20 @@ index 0000000000000000000000000000000000000000..96027565da6339ea9928b6b14bb5cf94
 +      )?.folderPath
 +  )
 +  const projectId = active && 'agent' in active && active.projectId
++  const workspaceId = active ? folderWorkspaceKey(active.folderWorkspaceId) : undefined
++  const botTabs = useAppStoreKey('unifiedTabsByWorktree', (rows) =>
++    workspaceId && rows ? (rows[workspaceId] ?? EMPTY_TABS) : EMPTY_TABS
++  )
++  const activeTabId = useAppStoreKey('activeTabIdByWorktree', (rows) =>
++    workspaceId && rows ? rows[workspaceId] : undefined
++  )
 +  const linked = useAppStoreKey('projects', (rows) =>
 +    projectId && local ? rows.find((p) => p.id === projectId)?.displayName : undefined
 +  )
 +  if (!active) {
 +    return null
 +  }
-+  const group = !('agent' in active)
++  const group = !singleBot
 +  const host = local ? t.local : shelf.server || t.otherComputer
 +  const place = group ? t.roomHome : t.botHome
 +  const state = shelf.assistantState
@@ -30795,21 +30977,28 @@ index 0000000000000000000000000000000000000000..96027565da6339ea9928b6b14bb5cf94
 +              : place
 +  const Icon = group ? MessagesSquare : Sparkles
 +  const target = room.project && (room.title || room.project.title)
-+  const control = (
++  const activityOpen = rightSidebarOpen && rightSidebarTab === 'bot-activity'
++  const needsAttention = botNeedsYou > 0 || (group && (state === 'waiting' || state === 'blocked'))
++  const toggleActivity = () => {
++    if (activityOpen) {
++      appStoreActions.setRightSidebarOpen(false)
++    } else {
++      appStoreActions.setRightSidebarTab('bot-activity')
++      appStoreActions.setRightSidebarOpen(true)
++    }
++  }
++  const openSettings = () => {
++    if (group) {
++      shelf.editMembers()
++    } else {
++      openBotSettingsPage(singleBot.id)
++    }
++  }
++  const settingsLabel = group ? t.editMembers : t.botSettings
++  const canRename = !compact && !!singleBot && !readOnly && !offline
++  const locationPopover = (trigger: React.ReactNode) => (
 +    <Popover>
-+      <PopoverTrigger asChild>
-+        <Button size="sm" variant="ghost" className="min-w-0 text-left" data-assistant-location="">
-+          <Icon aria-hidden />
-+          <span className="min-w-0 truncate">{active.name}</span>
-+          {compact ? (
-+            <span className="truncate text-xs text-muted-foreground" role="status">
-+              {status}
-+            </span>
-+          ) : (
-+            <ChevronDown aria-hidden />
-+          )}
-+        </Button>
-+      </PopoverTrigger>
++      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
 +      <PopoverContent align={compact ? 'center' : 'start'} className="w-72">
 +        <div className="space-y-2 text-sm">
 +          <div className="flex items-center gap-2 font-medium">
@@ -30829,41 +31018,126 @@ index 0000000000000000000000000000000000000000..96027565da6339ea9928b6b14bb5cf94
 +              {t.inCanvas} · {target}
 +            </div>
 +          )}
-+          <Button
-+            size="sm"
-+            variant="ghost"
-+            onClick={group ? shelf.editMembers : () => room.openSettings('bots')}
-+          >
++          {workspaceId && (botTabs.length > 0 || singleBot) && (
++            <div className="space-y-1 border-t border-border pt-2" data-assistant-chats="">
++              {botTabs.map((tab) => (
++                <Button
++                  key={tab.id}
++                  size="sm"
++                  variant="ghost"
++                  className="w-full justify-start"
++                  aria-current={tab.id === activeTabId ? 'page' : undefined}
++                  onClick={() =>
++                    useAppStore.getState().activateTab?.(tab.id, { worktreeId: workspaceId })
++                  }
++                >
++                  {tab.id === activeTabId ? <Check className="text-ring" /> : <MessageSquare />}
++                  <span className="min-w-0 truncate">{tab.label || t.threads}</span>
++                </Button>
++              ))}
++              {singleBot && !readOnly && !offline && (
++                <BotNewChatButton bot={singleBot} workspaceId={workspaceId} />
++              )}
++            </div>
++          )}
++          <Button size="sm" variant="ghost" onClick={openSettings}>
 +            <Settings />
-+            {group ? t.editMembers : t.editAssistants}
++            {settingsLabel}
 +          </Button>
 +        </div>
 +      </PopoverContent>
 +    </Popover>
 +  )
 +  if (compact) {
-+    return <div className="watch-controls">{control}</div>
++    return (
++      <div className="watch-controls">
++        {locationPopover(
++          <Button
++            size="sm"
++            variant="ghost"
++            className="min-w-0 text-left"
++            data-assistant-location=""
++          >
++            <Icon aria-hidden />
++            <span className="min-w-0 truncate">{active.name}</span>
++            <span className="truncate text-xs text-muted-foreground" role="status">
++              {status}
++            </span>
++          </Button>
++        )}
++      </div>
++    )
 +  }
 +  return (
 +    <div
 +      data-studio-bar=""
-+      className="flex h-[var(--studio-header)] items-center gap-1 border-b px-2"
++      className="flex h-[var(--studio-header)] shrink-0 items-center gap-1 border-b px-2"
 +    >
-+      {target && (
++      {canRename ? (
++        <div className="flex min-w-0 items-center gap-1">
++          <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
++          <BotNameInlineEdit
++            bot={singleBot}
++            update={(updates) => updateBotReporting(singleBot, updates)}
++            className="text-sm font-medium"
++          />
++          {locationPopover(
++            <Button
++              size="icon-toolbar"
++              variant="ghost"
++              aria-label={`${place} · ${host}`}
++              title={`${place} · ${host}`}
++              data-assistant-location=""
++            >
++              <ChevronDown aria-hidden />
++            </Button>
++          )}
++        </div>
++      ) : (
++        locationPopover(
++          <Button
++            size="sm"
++            variant="ghost"
++            className="min-w-0 text-left"
++            data-assistant-location=""
++          >
++            <Icon aria-hidden />
++            <span className="min-w-0 truncate">{active.name}</span>
++            <ChevronDown aria-hidden />
++          </Button>
++        )
++      )}
++      <div className="ml-auto flex shrink-0 items-center gap-1">
++        <Button
++          size="sm"
++          variant={needsAttention ? 'default' : 'ghost'}
++          aria-pressed={activityOpen}
++          data-assistant-activity=""
++          onClick={toggleActivity}
++        >
++          {needsAttention ? <BellRing aria-hidden /> : <ListChecks aria-hidden />}
++          <span>
++            {needsAttention
++              ? botNeedsYou > 0
++                ? `${t.needsYouBadge} · ${botNeedsYou}`
++                : t.needsYouBadge
++              : t.activityPanel}
++          </span>
++        </Button>
 +        <Button
 +          size="icon-toolbar"
 +          variant="ghost"
-+          title={`${t.back} · ${target}`}
-+          aria-label={t.back}
-+          onClick={shelf.back}
++          title={settingsLabel}
++          aria-label={settingsLabel}
++          data-assistant-settings=""
++          onClick={openSettings}
 +        >
-+          <ArrowLeft />
++          <Settings aria-hidden />
 +        </Button>
-+      )}
-+      {control}
-+      <span className="ml-auto min-w-0 truncate pr-2 text-xs text-muted-foreground" title={host}>
-+        {place} · {host}
-+      </span>
++        <StudioTools>
++          <ActiveChatPaneMenuItems includeAppearance />
++        </StudioTools>
++      </div>
 +    </div>
 +  )
 +}
@@ -31110,10 +31384,10 @@ index 0000000000000000000000000000000000000000..13c80dd556c5d70abe58112ba45c556b
 +}
 diff --git a/src/renderer/src/studio/FollowPage.tsx b/src/renderer/src/studio/FollowPage.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..dcde7bae695fea4805c3dce46da5e333854e8a64
+index 0000000000000000000000000000000000000000..82765ec09ae1f62213aeaef759b32358c85fd854
 --- /dev/null
 +++ b/src/renderer/src/studio/FollowPage.tsx
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,171 @@
 +import { useEffect, useMemo, useRef, useState } from 'react'
 +import { Check, CircleAlert, FileText, FolderOpen, Search, Terminal, Wrench } from 'lucide-react'
 +import { motionPreference } from '../../../../../../noven/src/controls/motion/timing'
@@ -31137,7 +31411,7 @@ index 0000000000000000000000000000000000000000..dcde7bae695fea4805c3dce46da5e333
 +  visible,
 +  frozen,
 +  concise,
-+  pause
++  pause: _pause
 +}: {
 +  root: string
 +  pose: TipPose
@@ -31246,20 +31520,7 @@ index 0000000000000000000000000000000000000000..dcde7bae695fea4805c3dce46da5e333
 +          {labels.changedEarlier}
 +        </div>
 +      )}
-+      <div
-+        ref={body}
-+        className="watch-content scrollbar-sleek"
-+        tabIndex={0}
-+        onWheel={pause}
-+        onPointerDown={pause}
-+        onKeyDown={(event) => {
-+          if (
-+            ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)
-+          ) {
-+            pause()
-+          }
-+        }}
-+      >
++      <div ref={body} className="watch-content scrollbar-sleek" tabIndex={0}>
 +        {search && query && (
 +          <div className="watch-query">
 +            <Search className="size-4 shrink-0" />
@@ -32489,13 +32750,14 @@ index 0000000000000000000000000000000000000000..2357eb49b78909dac2e68cba44bcf52f
 +}
 diff --git a/src/renderer/src/studio/QuickFind.tsx b/src/renderer/src/studio/QuickFind.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..206c098a5ca7b2cfaff65745e57c3518d60c80f6
+index 0000000000000000000000000000000000000000..9760fd1f016506580bb7786e56e25e6634a02c2f
 --- /dev/null
 +++ b/src/renderer/src/studio/QuickFind.tsx
-@@ -0,0 +1,393 @@
+@@ -0,0 +1,399 @@
 +import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 +import { ArchiveRestore, File, Folder, History, MessageSquare, Search, X } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
++import { appStoreActions } from '@/store/actions'
 +import { useLatestHandler } from '@/lib/use-latest-handler'
 +import { useStudioPaint } from './studio-theme'
 +import { localDraft } from './studio-draft'
@@ -32562,21 +32824,17 @@ index 0000000000000000000000000000000000000000..206c098a5ca7b2cfaff65745e57c3518
 +
 +/** Preserve the user's words in narrow rows, even for a match near the end of a long path. */
 +function matchExcerpt(text: string, query: string, compact: boolean) {
-+  if (!query) {
-+    return text
-+  }
-+  const at = text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase())
++  const at = query ? text.toLocaleLowerCase().indexOf(query.toLocaleLowerCase()) : -1
 +  if (at === -1) {
 +    return text
 +  }
 +  const start = compact ? Math.max(0, at - 6) : 0
-+  const end = at + query.length
 +  return (
 +    <>
 +      {start ? '…' : ''}
 +      {text.slice(start, at)}
-+      <mark>{text.slice(at, end)}</mark>
-+      {text.slice(end)}
++      <mark>{text.slice(at, at + query.length)}</mark>
++      {text.slice(at + query.length)}
 +    </>
 +  )
 +}
@@ -32650,25 +32908,16 @@ index 0000000000000000000000000000000000000000..206c098a5ca7b2cfaff65745e57c3518
 +    return () => pipe.port1.close()
 +  }, [link, id, needle, tab])
 +  const results = useMemo(() => {
-+    const rows: (Entry | FileResult)[] = []
-+    const chats = list.filter((a) => !archived(a))
-+    if (tab === 'all' || tab === 'findChats') {
-+      rows.push(...chats)
-+    }
-+    if (tab === 'archivedChats') {
-+      rows.push(...list.filter(archived))
-+    }
-+    if (tab === 'all' || tab === 'places') {
-+      rows.push(...places)
-+    }
-+    if (
-+      (tab === 'all' || tab === 'findFiles') &&
-+      files &&
-+      files.id === id &&
-+      files.needle === needle
-+    ) {
-+      rows.push(...files.items)
-+    }
++    const fileItems =
++      (tab === 'all' || tab === 'findFiles') && files && files.id === id && files.needle === needle
++        ? files.items
++        : []
++    const rows: (Entry | FileResult)[] = [
++      ...(tab === 'all' || tab === 'findChats' ? list.filter((a) => !archived(a)) : []),
++      ...(tab === 'archivedChats' ? list.filter(archived) : []),
++      ...(tab === 'all' || tab === 'places' ? places : []),
++      ...fileItems
++    ]
 +    if (!needle) {
 +      return rows
 +    }
@@ -32733,6 +32982,11 @@ index 0000000000000000000000000000000000000000..206c098a5ca7b2cfaff65745e57c3518
 +      void model.resume(item)
 +    }
 +  }
++  const openHistory = () => {
++    exit()
++    appStoreActions.openSettingsTarget({ pane: 'session-history', repoId: null })
++    appStoreActions.openSettingsPage()
++  }
 +  const groups: Tab[] = [
 +    'all',
 +    'places',
@@ -32740,158 +32994,171 @@ index 0000000000000000000000000000000000000000..206c098a5ca7b2cfaff65745e57c3518
 +    ...(id ? ['findFiles' as const] : []),
 +    'archivedChats'
 +  ]
++  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
++    if (event.nativeEvent.isComposing || event.keyCode === 229) {
++      return
++    }
++    const toggle =
++      (event.metaKey || event.ctrlKey) &&
++      !event.altKey &&
++      !event.shiftKey &&
++      event.key.toLowerCase() === 'k'
++    if (event.key === 'Escape' || toggle) {
++      event.preventDefault()
++      event.stopPropagation()
++      restore.current = true
++      exit()
++    } else if (event.key === 'Enter' && event.target === field.current && selected) {
++      event.preventDefault()
++      activate(selected)
++    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
++      event.preventDefault()
++      const next = results.indexOf(selected) + (event.key === 'ArrowDown' ? 1 : -1)
++      point(results[Math.min(results.length - 1, Math.max(0, next))]?.key || '')
++    }
++  }
++  const statusText = missed
++    ? t.missingTarget
++    : problem
++      ? t[problem]
++      : found.partial
++        ? t.partialText
++        : t.archiveUnavailable
 +  return (
-+    <aside
-+      ref={shell}
-+      data-studio-finder=""
++    <div
++      data-studio-finder-backdrop=""
++      data-nd-overlay=""
++      role="dialog"
++      aria-modal="true"
 +      aria-label={t.findWork}
-+      style={{ ...colors, width: room.navigation >= 210 ? room.navigation : 258 }}
-+      onKeyDown={(event) => {
-+        if (event.nativeEvent.isComposing || event.keyCode === 229) {
-+          return
-+        }
-+        if (event.key === 'Escape') {
-+          event.preventDefault()
-+          event.stopPropagation()
++      onPointerDown={(event) => {
++        if (event.target === event.currentTarget) {
 +          restore.current = true
 +          exit()
 +        }
-+        if (event.key === 'Enter' && event.target === field.current && selected) {
-+          event.preventDefault()
-+          activate(selected)
-+        }
-+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-+          event.preventDefault()
-+          point(
-+            results[
-+              Math.min(
-+                results.length - 1,
-+                Math.max(0, results.indexOf(selected) + (event.key === 'ArrowDown' ? 1 : -1))
-+              )
-+            ]?.key || ''
-+          )
-+        }
 +      }}
 +    >
-+      <div data-find-field="">
-+        <Search size={15} />
-+        <input
-+          ref={field}
-+          aria-label={t.findWork}
-+          maxLength={160}
-+          placeholder={t.findWork}
-+          value={query}
-+          onChange={(event) => {
-+            search(event.target.value)
-+            point('')
-+            failed(false)
-+          }}
-+        />
-+        <Button size="icon-toolbar" variant="ghost" aria-label={t.exitFind} onClick={exit}>
-+          <X />
-+        </Button>
-+      </div>
-+      <div data-find-tabs="">
-+        {groups.map((name) => (
-+          <Button
-+            size="sm"
-+            variant="ghost"
-+            key={name}
-+            aria-pressed={tab === name}
-+            onClick={() => {
-+              select(name)
-+              point('')
-+              field.current?.focus()
-+            }}
-+          >
-+            {t[name]}
-+          </Button>
-+        ))}
-+      </div>
-+      {(problem || missed || found.error || found.partial) && (
-+        <p role="status">
-+          {missed
-+            ? t.missingTarget
-+            : problem
-+              ? t[problem]
-+              : found.partial
-+                ? t.partialText
-+                : t.archiveUnavailable}
-+        </p>
-+      )}
-+      <nav
-+        aria-busy={opening || found.pending || !!model.reading || !!model.sources.source?.pending}
++      <aside
++        ref={shell}
++        data-studio-finder=""
++        aria-label={t.findWork}
++        style={colors}
++        onKeyDown={handleKeyDown}
 +      >
-+        {results.map((item) => {
-+          const hidden = archived(item)
-+          const Icon =
-+            item.type === 'file'
-+              ? item.dir
-+                ? Folder
-+                : File
-+              : item.type === 'place' && !item.original && !item.tab
-+                ? Folder
-+                : MessageSquare
-+          const title = item.type === 'file' ? item.title : item.value.title
-+          const [origin, excerpt] =
-+            item.type === 'file' ? ['', item.path] : details(item, model, room)
-+          const address = item.type === 'place' ? item.value.directory : excerpt
-+          const info = [origin, address].filter(Boolean).join(' · ')
-+          return (
-+            <div data-find-row="" key={item.key} data-selected={item === selected}>
-+              <Button
-+                variant="ghost"
-+                size="navigation-row"
-+                className="min-w-0 flex-1"
-+                title={`${title} · ${info}`}
-+                onClick={() => activate(item)}
-+                disabled={opening}
-+              >
-+                <Icon />
-+                <span data-find-target="">
-+                  <strong>{matchExcerpt(title || t.unnamed, needle, false)}</strong>
-+                  <small>
-+                    {origin && matchExcerpt(origin, needle, false)}
-+                    {origin && excerpt && ' · '}
-+                    {excerpt && matchExcerpt(excerpt, needle, true)}
-+                  </small>
-+                </span>
-+              </Button>
-+              {hidden && (
++        <div data-find-field="">
++          <Search size={15} />
++          <input
++            ref={field}
++            aria-label={t.findWork}
++            maxLength={160}
++            placeholder={t.findWork}
++            value={query}
++            onChange={(event) => {
++              search(event.target.value)
++              point('')
++              failed(false)
++            }}
++          />
++          <Button size="icon-toolbar" variant="ghost" aria-label={t.exitFind} onClick={exit}>
++            <X />
++          </Button>
++        </div>
++        <div data-find-tabs="">
++          {groups.map((name) => (
++            <Button
++              size="sm"
++              variant="ghost"
++              key={name}
++              aria-pressed={tab === name}
++              onClick={() => {
++                select(name)
++                point('')
++                field.current?.focus()
++              }}
++            >
++              {t[name]}
++            </Button>
++          ))}
++        </div>
++        {(problem || missed || found.error || found.partial) && <p role="status">{statusText}</p>}
++        <nav
++          aria-busy={opening || found.pending || !!model.reading || !!model.sources.source?.pending}
++        >
++          {results.map((item) => {
++            const hidden = archived(item)
++            const Icon =
++              item.type === 'file'
++                ? item.dir
++                  ? Folder
++                  : File
++                : item.type === 'place' && !item.original && !item.tab
++                  ? Folder
++                  : MessageSquare
++            const title = item.type === 'file' ? item.title : item.value.title
++            const [origin, excerpt] =
++              item.type === 'file' ? ['', item.path] : details(item, model, room)
++            const info = [origin, item.type === 'place' ? item.value.directory : excerpt]
++              .filter(Boolean)
++              .join(' · ')
++            return (
++              <div data-find-row="" key={item.key} data-selected={item === selected}>
 +                <Button
 +                  variant="ghost"
-+                  size="icon-toolbar"
-+                  aria-label={t.unarchiveChat}
-+                  title={t.unarchiveChat}
-+                  onClick={() => {
-+                    if (!markChat(hidden, { archived: false })) {
-+                      failed(true)
-+                    }
-+                  }}
++                  size="navigation-row"
++                  className="min-w-0 flex-1"
++                  title={`${title} · ${info}`}
++                  onClick={() => activate(item)}
++                  disabled={opening}
 +                >
-+                  <ArchiveRestore />
++                  <Icon />
++                  <span data-find-target="">
++                    <strong>{matchExcerpt(title || t.unnamed, needle, false)}</strong>
++                    <small>
++                      {origin && matchExcerpt(origin, needle, false)}
++                      {origin && excerpt && ' · '}
++                      {excerpt && matchExcerpt(excerpt, needle, true)}
++                    </small>
++                  </span>
 +                </Button>
-+              )}
-+            </div>
-+          )
-+        })}
-+        {!results.length && !model.reading && !found.pending && !model.sources.source?.pending && (
-+          <p>{tab === 'findFiles' && !needle ? t.findHere : t.findEmpty}</p>
-+        )}
-+      </nav>
-+      <Button variant="ghost-muted" size="sm" onClick={model.showDetail}>
-+        <History />
-+        {t.libraryFull}
-+      </Button>
-+    </aside>
++                {hidden && (
++                  <Button
++                    variant="ghost"
++                    size="icon-toolbar"
++                    aria-label={t.unarchiveChat}
++                    title={t.unarchiveChat}
++                    onClick={() => {
++                      if (!markChat(hidden, { archived: false })) {
++                        failed(true)
++                      }
++                    }}
++                  >
++                    <ArchiveRestore />
++                  </Button>
++                )}
++              </div>
++            )
++          })}
++          {!results.length &&
++            !model.reading &&
++            !found.pending &&
++            !model.sources.source?.pending && (
++              <p>{tab === 'findFiles' && !needle ? t.findHere : t.findEmpty}</p>
++            )}
++        </nav>
++        <Button variant="ghost-muted" size="sm" onClick={openHistory}>
++          <History />
++          {t.libraryFull}
++        </Button>
++      </aside>
++    </div>
 +  )
 +}
 diff --git a/src/renderer/src/studio/RemoteCanvas.tsx b/src/renderer/src/studio/RemoteCanvas.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..6bf911bb131252e981aa34b0b05152c5bf27812a
+index 0000000000000000000000000000000000000000..f6a3aa7e300a1ecb9d5ddc423e79822a6c903456
 --- /dev/null
 +++ b/src/renderer/src/studio/RemoteCanvas.tsx
-@@ -0,0 +1,385 @@
+@@ -0,0 +1,372 @@
 +import { createPortal } from 'react-dom'
 +import { useIntlLocale } from '@/i18n/use-translate'
 +import { useRemoteList } from './use-remote-list'
@@ -32908,7 +33175,6 @@ index 0000000000000000000000000000000000000000..6bf911bb131252e981aa34b0b05152c5
 +import { EmptyRemoteNote } from './RemoteStarter'
 +import { liveLabel } from './work-status'
 +import {
-+  ArrowLeft,
 +  ArrowUp,
 +  Folder,
 +  MoreHorizontal,
@@ -32995,17 +33261,6 @@ index 0000000000000000000000000000000000000000..6bf911bb131252e981aa34b0b05152c5
 +      className="m-auto size-5 animate-spin text-primary"
 +      aria-label={t.remoteConnecting}
 +    />
-+  )
-+  const back = (
-+    <Button
-+      size="icon-toolbar"
-+      variant="ghost"
-+      aria-label={t.backLocal}
-+      title={t.backLocal}
-+      onClick={() => room.visitRemote(null)}
-+    >
-+      <ArrowLeft />
-+    </Button>
 +  )
 +  const menu = (
 +    <DropdownMenu>
@@ -33104,7 +33359,6 @@ index 0000000000000000000000000000000000000000..6bf911bb131252e981aa34b0b05152c5
 +              data-remote-location=""
 +              className="flex h-[var(--studio-header)] shrink-0 items-center gap-1 border-b border-border px-3"
 +            >
-+              {back}
 +              {folderShown && !path && !watching && (
 +                <Button
 +                  size="icon-toolbar"
@@ -35689,10 +35943,10 @@ index 0000000000000000000000000000000000000000..bec50e9775f3008be7d8b43457e193d7
 +}
 diff --git a/src/renderer/src/studio/StudioAction.tsx b/src/renderer/src/studio/StudioAction.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..0458ae9ef80663c7c32d960bc717fe345f96385e
+index 0000000000000000000000000000000000000000..9ebcb934116f896800a730fb1e4f430b65f4dad3
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioAction.tsx
-@@ -0,0 +1,371 @@
+@@ -0,0 +1,349 @@
 +import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 +import { createPortal } from 'react-dom'
 +import {
@@ -35813,7 +36067,7 @@ index 0000000000000000000000000000000000000000..0458ae9ef80663c7c32d960bc717fe34
 +  still,
 +  hasTip,
 +  replay,
-+  pause,
++  pause: _pause,
 +  artifact
 +}: ActionProps) {
 +  const labels = useStudioCopy().watch
@@ -35973,28 +36227,6 @@ index 0000000000000000000000000000000000000000..0458ae9ef80663c7c32d960bc717fe34
 +          data-assigned={assigned || undefined}
 +          aria-label={title}
 +          data-warning={warning || undefined}
-+          onWheel={() => {
-+            if (!held) {
-+              pause()
-+            }
-+          }}
-+          onPointerDown={(e) => {
-+            if (
-+              !held &&
-+              !(e.target instanceof Element && e.target.closest('button, input, select'))
-+            ) {
-+              pause()
-+            }
-+          }}
-+          onKeyDown={(e) => {
-+            if (
-+              !held &&
-+              !(e.target instanceof Element && e.target.closest('button, input, select')) &&
-+              ['PageDown', 'PageUp', ' ', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(e.key)
-+            ) {
-+              pause()
-+            }
-+          }}
 +        >
 +          <header>
 +            <i className="stage-badge">
@@ -36208,13 +36440,17 @@ index 0000000000000000000000000000000000000000..2f04c0478b726c90682b4fb49e1d2a57
 +}
 diff --git a/src/renderer/src/studio/StudioBar.tsx b/src/renderer/src/studio/StudioBar.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..d55274f03972e9204e99c6e78a791e9ab250afbe
+index 0000000000000000000000000000000000000000..feed85ed18f82b7c7145e3a78d95595acdb8c739
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioBar.tsx
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,78 @@
 +import { ArrowLeft, Maximize2, Minimize2, X } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
-+import { StudioConversation, ConversationActions } from './StudioConversation'
++import {
++  ActiveChatPaneMenuItems,
++  ConversationActions,
++  StudioConversation
++} from './StudioConversation'
 +import { StudioTools } from './StudioNavigation'
 +import { useStudioCopy } from './locales'
 +import type { useStudioRoom } from './use-studio-room'
@@ -36248,7 +36484,12 @@ index 0000000000000000000000000000000000000000..d55274f03972e9204e99c6e78a791e9a
 +      )}
 +      <div className="flex-1" />
 +      <StudioTools versions={!room.utility ? room.showVersions : undefined}>
-+        {!room.utility && <ConversationActions room={room} />}
++        {!room.utility && (
++          <>
++            <ConversationActions room={room} />
++            <ActiveChatPaneMenuItems />
++          </>
++        )}
 +      </StudioTools>
 +      {!room.utility && (
 +        <>
@@ -36283,10 +36524,10 @@ index 0000000000000000000000000000000000000000..d55274f03972e9204e99c6e78a791e9a
 +}
 diff --git a/src/renderer/src/studio/StudioCanvasInput.tsx b/src/renderer/src/studio/StudioCanvasInput.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..a1ec2c4ccd5f0f30c72d2b84ea6c74cb25dfd7af
+index 0000000000000000000000000000000000000000..365c093dc4110ff040aa0822e6c44ce925d5ee11
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioCanvasInput.tsx
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,195 @@
 +import { measureOnMount } from './StudioSend'
 +import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 +import { CircleAlert, Clock, MessageCircle, Pencil, Sparkles, Square } from 'lucide-react'
@@ -36297,7 +36538,6 @@ index 0000000000000000000000000000000000000000..a1ec2c4ccd5f0f30c72d2b84ea6c74cb
 +import { Button } from '@/components/ui/button'
 +import { requestNativeChatComposerFocus } from '@/components/native-chat/composer/focus/native-chat-composer-focus-intent'
 +import { NativeChatComposerDraftNotSavedIcon } from '@/components/native-chat/drafts/NativeChatComposerDraftNotSavedIcon'
-+import { firstSentence } from '../../../../../../noven/src/protocol/studio-reply'
 +import { useStudioCopy } from './locales'
 +import { PreviewTrigger } from './preview/PreviewTrigger'
 +import type { useStudioRoom } from './use-studio-room'
@@ -36321,7 +36561,6 @@ index 0000000000000000000000000000000000000000..a1ec2c4ccd5f0f30c72d2b84ea6c74cb
 +  const busy = work?.working && !work.end
 +  const stopping = !!work?.stopping
 +  const stop = !!(busy && work.canStop && !work.waiting)
-+  const reply = !room.speaking && !work?.end && !busy && work?.reply && firstSentence(work.reply)
 +  // Read the same refusal the composer owns. No extra toast or automatic focus change.
 +  const notice = useSyncExternalStore(
 +    useCallback(
@@ -36338,6 +36577,7 @@ index 0000000000000000000000000000000000000000..a1ec2c4ccd5f0f30c72d2b84ea6c74cb
 +    : room.live.queueAttention && !work?.waiting
 +      ? copy.queueCheck
 +      : null
++  const attention = failed || (work?.waiting ? copy.waiting : undefined)
 +  const write = () => {
 +    if (room.opening) {
 +      return
@@ -36468,15 +36708,15 @@ index 0000000000000000000000000000000000000000..a1ec2c4ccd5f0f30c72d2b84ea6c74cb
 +        variant="ghost"
 +        size={edge ? 'xs' : 'icon-toolbar'}
 +        data-studio-read=""
-+        aria-label={edge && failed ? failed : copy.full}
-+        title={edge ? notice?.text || failed || reply || copy.full : copy.full}
++        aria-label={edge && attention ? attention : copy.full}
++        title={edge ? notice?.text || attention || copy.full : copy.full}
 +        className={edge ? 'min-w-0 flex-1 justify-start' : 'shrink-0'}
 +        onClick={read}
 +      >
 +        {edge && failed ? <CircleAlert /> : edge && work?.waiting ? <Clock /> : <MessageCircle />}
-+        {edge && (failed || reply) && (
++        {edge && attention && (
 +          <span data-studio-reply="" className="truncate" aria-live="polite">
-+            {failed || reply}
++            {attention}
 +          </span>
 +        )}
 +      </Button>
@@ -36485,11 +36725,29 @@ index 0000000000000000000000000000000000000000..a1ec2c4ccd5f0f30c72d2b84ea6c74cb
 +}
 diff --git a/src/renderer/src/studio/StudioConversation.tsx b/src/renderer/src/studio/StudioConversation.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..6e006da9272e980708b298542e1d57ebfa276705
+index 0000000000000000000000000000000000000000..f80794755fc28b4f5f929750346bc9ae7fe98f9b
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioConversation.tsx
-@@ -0,0 +1,183 @@
-+import { Archive, Check, ChevronDown, Cloud, History, Pin, SquarePen, Type, X } from 'lucide-react'
+@@ -0,0 +1,247 @@
++import { useSyncExternalStore } from 'react'
++import {
++  Archive,
++  Check,
++  ChevronDown,
++  Cloud,
++  History,
++  MessageSquarePlus,
++  Pin,
++  SquarePen,
++  SquareSplitVertical,
++  Type,
++  X
++} from 'lucide-react'
++import { useTranslate } from '@/i18n/use-translate'
++import {
++  getFocusedNativeChatPaneActions,
++  subscribeFocusedNativeChatPaneActions
++} from '@/components/native-chat/pane/actions/NativeChatPaneHeader'
 +import { Button } from '@/components/ui/button'
 +import {
 +  DropdownMenu,
@@ -36666,6 +36924,52 @@ index 0000000000000000000000000000000000000000..6e006da9272e980708b298542e1d57eb
 +        >
 +          <X />
 +          {copy.closeChat}
++        </DropdownMenuItem>
++      )}
++      <DropdownMenuSeparator />
++    </>
++  )
++}
++
++/** Pane-level actions hoisted from the hidden embedded NativeChatPaneHeader into the single top-bar menu. */
++export function ActiveChatPaneMenuItems({
++  includeAppearance = false
++}: {
++  includeAppearance?: boolean
++}) {
++  const t = useTranslate()
++  const copy = useStudioCopy()
++  const pane = useSyncExternalStore(
++    subscribeFocusedNativeChatPaneActions,
++    getFocusedNativeChatPaneActions,
++    () => null
++  )
++  if (!pane && !includeAppearance) {
++    return null
++  }
++  return (
++    <>
++      {includeAppearance && (
++        <DropdownMenuSub>
++          <DropdownMenuSubTrigger>
++            <Type className="size-4" />
++            {copy.chatAppearance}
++          </DropdownMenuSubTrigger>
++          <DropdownMenuSubContent>
++            <NativeChatSettingsMenuItems />
++          </DropdownMenuSubContent>
++        </DropdownMenuSub>
++      )}
++      {pane?.handOff && (
++        <DropdownMenuItem disabled={pane.handOff.disabled} onSelect={() => pane.handOff?.open()}>
++          <MessageSquarePlus />
++          {t('components.agentSessionContinuation.handOffToAnotherAgent', 'Hand off to agent')}
++        </DropdownMenuItem>
++      )}
++      {pane && (
++        <DropdownMenuItem onSelect={() => pane.splitRight()}>
++          <SquareSplitVertical />
++          {t('components.native-chat.splitRight', 'Split Right')}
 +        </DropdownMenuItem>
 +      )}
 +      <DropdownMenuSeparator />
@@ -37693,10 +37997,10 @@ index 0000000000000000000000000000000000000000..7b5bedfcddfbfadbfa4c8adf54498299
 +}
 diff --git a/src/renderer/src/studio/StudioFollow.tsx b/src/renderer/src/studio/StudioFollow.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..a857c224552f66aeca8275067426b4ec43068553
+index 0000000000000000000000000000000000000000..2a9d52fc280323f25235dfd9005ba814060ef09c
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioFollow.tsx
-@@ -0,0 +1,311 @@
+@@ -0,0 +1,315 @@
 +import { ArrowRight, ChevronDown, FastForward, Pause, Play, RotateCcw, X } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
 +import { RunPlayback, useRunActive, usePlaybackRuns } from './RunPictures'
@@ -37997,12 +38301,16 @@ index 0000000000000000000000000000000000000000..a857c224552f66aeca8275067426b4ec
 +        <ProblemButton show={showProblem} />
 +        <Button
 +          variant="ghost"
-+          size="icon-toolbar"
++          size="sm"
++          className="shrink-0"
++          data-follow-toggle="following"
++          aria-pressed={true}
 +          title={copy.close}
 +          aria-label={copy.close}
 +          onClick={close}
 +        >
-+          <X />
++          <X className="size-3.5" />
++          <span>{copy.close}</span>
 +        </Button>
 +      </div>
 +    </section>
@@ -39263,10 +39571,10 @@ index 0000000000000000000000000000000000000000..40e8767a569a20d9577c61d4c7b36ca6
 +}
 diff --git a/src/renderer/src/studio/StudioShelf.tsx b/src/renderer/src/studio/StudioShelf.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88de5366492
+index 0000000000000000000000000000000000000000..c3d77c285e4211ea78d1241efb7cf1c51f8a05c2
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioShelf.tsx
-@@ -0,0 +1,405 @@
+@@ -0,0 +1,387 @@
 +import { rememberStudio, studioValue } from './studio-memory'
 +import { useStudioPaint } from './studio-theme'
 +import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -39277,14 +39585,20 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +import { openBotGroupRoom } from '@/lib/bot-group-catalog'
 +import { botGroupRoomLabel } from '@/lib/bot-group-room-label'
 +import type { BotGroup } from '../../../shared/bots/bot-group'
-+import { LazyBotGroupMembersDialog, LazyNewBotDialog } from '@/components/bots/lazy-bot-dialogs'
 +import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 +import type { ShelfRequest, ShelfResult } from '../../../../../../noven/src/protocol/studio-shelf'
 +import { useStudioCopy } from './locales'
 +import { remoteChat } from './remote-chat'
 +import { navigateShelfThread } from './library-navigation'
-+import { cloneLocal, projectParent } from './shelf-project'
++import { cloneLocal } from './shelf-project'
 +import { placeKey } from './shelf-places'
++import {
++  StudioShelfDialogs,
++  replyShelfPortQuery,
++  runBotShelfAction,
++  useExternalBotSync,
++  useRestoreLastBot
++} from './StudioShelfDialogs'
 +import { useShelfIndex, isGroup, botId, assistantComputer, type Assistant } from './use-shelf-index'
 +import { stillPaired } from './remote-project'
 +import type { useStudioRoom } from './use-studio-room'
@@ -39303,6 +39617,7 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +  const [bot, show] = useState<Assistant>()
 +  const {
 +    active,
++    activeAssistant,
 +    enabled,
 +    bots,
 +    individuals,
@@ -39316,8 +39631,12 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +  const id = useRef(0)
 +  const newBot = useRef<{ key: string; version: number } | null>(null)
 +  const pending = useRef<string | undefined>(undefined)
++  const dismissed = useRef<string | null>(null)
++  const activeRef = useRef(active)
++  activeRef.current = active
 +  const leaveAssistant = useLatestHandler(() => {
 +    id.current++
++    dismissed.current = activeRef.current
 +    show(undefined)
 +    room.visitRemote(null)
 +  })
@@ -39347,10 +39666,12 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +  }, [enabled, bot, active, leaveAssistant, room.utility])
 +  useLayoutEffect(() => {
 +    id.current++
++    dismissed.current = activeRef.current
 +    show(undefined)
 +    pending.current = undefined
 +  }, [room.project, port])
 +  const enterBot = useLatestHandler((picked: Assistant) => {
++    dismissed.current = null
 +    room.visitRemote(null, false)
 +    show(picked)
 +    restored.current = true
@@ -39358,6 +39679,15 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +      rememberStudio([lastAssistant, botId(picked)])
 +    }
 +    room.setMode(room.project ? 'dock' : 'full')
++  })
++  useExternalBotSync({
++    enabled,
++    utility: room.utility,
++    active,
++    activeAssistant,
++    bot,
++    dismissed,
++    enterBot
 +  })
 +  const chooseBot = useLatestHandler(async (picked: Assistant) => {
 +    if (!port || !enabled) {
@@ -39382,43 +39712,17 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +      }
 +    }
 +  })
-+  useEffect(() => {
-+    if (
-+      !ready ||
-+      !port ||
-+      !room.catalogReady ||
-+      restored.current ||
-+      room.utility ||
-+      room.modalOpen ||
-+      making
-+    ) {
-+      return
-+    }
-+    if (room.project || room.projects.length || remote || selected) {
-+      restored.current = true
-+      return
-+    }
-+    const last = studioValue(lastAssistant)
-+    const saved = last && bots.find((row) => botId(row) === last)
-+    if (!saved) {
-+      return
-+    }
-+    restored.current = true
-+    void chooseBot(saved)
-+  }, [
++  useRestoreLastBot({
++    lastKey: lastAssistant,
 +    ready,
 +    port,
-+    room.catalogReady,
-+    room.utility,
-+    room.modalOpen,
-+    room.project,
-+    room.projects,
-+    remote,
-+    selected,
++    catalogReady: room.catalogReady,
++    restored,
++    blocked: room.utility || room.modalOpen || making,
++    hasWorkspace: Boolean(room.project || room.projects.length || remote || selected),
 +    bots,
-+    making,
 +    chooseBot
-+  ])
++  })
 +  const returns = useRef(0)
 +  const latest = useLatestHandler(() => room)
 +  useEffect(
@@ -39467,31 +39771,12 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +      returns.current++
 +      room.archiveFolder.cancelStale()
 +    }
-+    if (data.kind === 'project-parent') {
-+      const response = ports[0]
-+      if (!response) {
-+        return
-+      }
-+      const folder = await projectParent(data.computer, computers).catch(() => '')
-+      response.postMessage(room.isConnected(port) ? folder : '')
-+      response.close()
-+      return
-+    }
-+    if (data.kind === 'folder-drop') {
-+      const response = ports[0]
-+      if (!response) {
-+        return
-+      }
-+      let path = ''
-+      try {
-+        if (!room.project && !room.remoteProject && !selected && data.file instanceof File) {
-+          path = window.api.fs.getPathForFile?.(data.file) ?? ''
-+        }
-+      } catch {
-+        // A file synthesized by the web page has no local path.
-+      }
-+      response.postMessage(path)
-+      response.close()
++    if (data.kind === 'project-parent' || data.kind === 'folder-drop') {
++      await replyShelfPortQuery(data, ports[0], {
++        computers,
++        connected: () => room.isConnected(port),
++        canDropFolder: !room.project && !room.remoteProject && !selected
++      })
 +      return
 +    }
 +    if (data.kind === 'bot-mode') {
@@ -39519,6 +39804,15 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +      }
 +      return
 +    }
++    if (data.kind === 'bot-rename' || data.kind === 'bot-settings') {
++      runBotShelfAction(data, {
++        enabled,
++        bots,
++        openGlobalSettings: () => room.openSettings('bots'),
++        editGroup: (group) => startGroup({ id: ++id.current, group })
++      })
++      return
++    }
 +    if (data.kind === 'bot') {
 +      if (!enabled) {
 +        return room.openSettings('bots')
@@ -39534,6 +39828,7 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +    }
 +    if (data.kind === 'local-place') {
 +      id.current++
++      dismissed.current = active
 +      if (bot || room.remoteProject) {
 +        show(undefined)
 +        room.visitRemote(null)
@@ -39632,52 +39927,229 @@ index 0000000000000000000000000000000000000000..cc6866f39cdb2ff17dc097fe0266d88d
 +        startGroup({ id: ++id.current, group: selected })
 +      }
 +    },
-+    dialog:
-+      groupIntent !== undefined ? (
-+        <LazyBotGroupMembersDialog
-+          group={groupIntent.group}
-+          studioStyle={studioStyle}
-+          onDeleted={removedGroup}
-+          onClose={() => startGroup(undefined)}
-+          onCreated={(created) => {
-+            if (groupIntent.id === id.current && port && room.isConnected(port)) {
-+              void chooseBot(created)
-+            }
-+          }}
-+        />
-+      ) : making ? (
-+        <LazyNewBotDialog
-+          studioStyle={studioStyle}
-+          open
-+          onOpenChange={(open, created) => {
-+            make(open)
-+            if (created) {
-+              newBot.current = { key: botId(created), version: ++id.current }
-+            }
-+          }}
-+          onCreated={(created) => {
-+            // The dialog opens the workspace itself. A second open cancels its first chat.
-+            const made = newBot.current
-+            if (
-+              made?.key === botId(created) &&
-+              made.version === id.current &&
-+              port &&
-+              room.isConnected(port)
-+            ) {
-+              newBot.current = null
-+              enterBot(created)
-+            }
-+          }}
-+        />
-+      ) : null
++    dialog: (
++      <StudioShelfDialogs
++        groupIntent={groupIntent}
++        making={making}
++        studioStyle={studioStyle}
++        onDeletedGroup={removedGroup}
++        onCloseGroup={() => startGroup(undefined)}
++        onCreatedGroup={(created) => {
++          if (groupIntent && groupIntent.id === id.current && port && room.isConnected(port)) {
++            void chooseBot(created)
++          }
++        }}
++        onNewBotOpenChange={(open, created) => {
++          make(open)
++          if (created) {
++            newBot.current = { key: botId(created), version: ++id.current }
++          }
++        }}
++        onCreatedBot={(created) => {
++          // The dialog opens the workspace itself. A second open cancels its first chat.
++          const made = newBot.current
++          if (
++            made?.key === botId(created) &&
++            made.version === id.current &&
++            port &&
++            room.isConnected(port)
++          ) {
++            newBot.current = null
++            enterBot(created)
++          }
++        }}
++      />
++    )
 +  }
++}
+diff --git a/src/renderer/src/studio/StudioShelfDialogs.tsx b/src/renderer/src/studio/StudioShelfDialogs.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a3dd344441ef7fa4120b2991e2856a7e950e1db
+--- /dev/null
++++ b/src/renderer/src/studio/StudioShelfDialogs.tsx
+@@ -0,0 +1,176 @@
++import { useEffect, useLayoutEffect, type MutableRefObject } from 'react'
++import { openBotSettingsPage } from '@/components/bots/bot-settings-open'
++import { updateBotReporting } from '@/components/bots/bot-update-reporting'
++import { LazyBotGroupMembersDialog, LazyNewBotDialog } from '@/components/bots/lazy-bot-dialogs'
++import type { BotGroup } from '../../../shared/bots/bot-group'
++import type { ShelfRequest } from '../../../../../../noven/src/protocol/studio-shelf'
++import { projectParent } from './shelf-project'
++import type { PairedComputer } from './remote-project'
++import { studioValue } from './studio-memory'
++import { botId, isGroup, type Assistant } from './use-shelf-index'
++
++/** Restore the last chosen assistant on empty-project launch when none is active yet. */
++export function useRestoreLastBot(opts: {
++  lastKey: string
++  ready: boolean
++  port: MessagePort | null
++  catalogReady: boolean
++  restored: MutableRefObject<boolean>
++  blocked: boolean
++  hasWorkspace: boolean
++  bots: readonly Assistant[]
++  chooseBot: (picked: Assistant) => Promise<void>
++}): void {
++  const { lastKey, ready, port, catalogReady, restored, blocked, hasWorkspace, bots, chooseBot } =
++    opts
++  useEffect(() => {
++    if (!ready || !port || !catalogReady || restored.current || blocked) {
++      return
++    }
++    if (hasWorkspace) {
++      restored.current = true
++      return
++    }
++    const last = studioValue(lastKey)
++    const saved = last && bots.find((row) => botId(row) === last)
++    if (!saved) {
++      return
++    }
++    restored.current = true
++    void chooseBot(saved)
++  }, [lastKey, ready, port, catalogReady, restored, blocked, hasWorkspace, bots, chooseBot])
++}
++
++/** Sync external bot activations (e.g. clicking Open on a new-bot offer card) into the shelf. */
++export function useExternalBotSync(opts: {
++  enabled: boolean
++  utility: boolean
++  active: string | null
++  activeAssistant: Assistant | undefined
++  bot: Assistant | undefined
++  dismissed: MutableRefObject<string | null>
++  enterBot: (picked: Assistant) => void
++}): void {
++  const { enabled, utility, active, activeAssistant, bot, dismissed, enterBot } = opts
++  useLayoutEffect(() => {
++    if (active !== dismissed.current) {
++      dismissed.current = null
++    }
++    if (
++      !enabled ||
++      utility ||
++      !activeAssistant ||
++      active === dismissed.current ||
++      (bot && botId(bot) === botId(activeAssistant))
++    ) {
++      return
++    }
++    enterBot(activeAssistant)
++  }, [enabled, utility, active, activeAssistant, bot, dismissed, enterBot])
++}
++
++export async function replyShelfPortQuery(
++  data: Extract<ShelfRequest, { kind: 'project-parent' | 'folder-drop' }>,
++  response: MessagePort | undefined,
++  opts: {
++    computers: readonly PairedComputer[]
++    connected: () => boolean
++    canDropFolder: boolean
++  }
++): Promise<void> {
++  if (!response) {
++    return
++  }
++  if (data.kind === 'project-parent') {
++    const folder = await projectParent(data.computer, opts.computers).catch(() => '')
++    response.postMessage(opts.connected() ? folder : '')
++    response.close()
++    return
++  }
++  let path = ''
++  try {
++    if (opts.canDropFolder && data.file instanceof File) {
++      path = window.api.fs.getPathForFile?.(data.file) ?? ''
++    }
++  } catch {
++    // A file synthesized by the web page has no local path.
++  }
++  response.postMessage(path)
++  response.close()
++}
++
++/** Handle sidebar bot rename and settings actions without duplicating bot UI dialogs. */
++export function runBotShelfAction(
++  data: Extract<ShelfRequest, { kind: 'bot-rename' | 'bot-settings' }>,
++  opts: {
++    enabled: boolean
++    bots: readonly Assistant[]
++    openGlobalSettings: () => void
++    editGroup: (group: BotGroup) => void
++  }
++): void {
++  if (data.kind === 'bot-rename') {
++    const name = typeof data.name === 'string' ? data.name.trim() : ''
++    const target = opts.bots.find((row) => botId(row) === data.key)
++    if (opts.enabled && target && !isGroup(target) && name) {
++      void updateBotReporting(target, { name })
++    }
++    return
++  }
++  if (!opts.enabled) {
++    opts.openGlobalSettings()
++    return
++  }
++  const target = opts.bots.find((row) => botId(row) === data.key)
++  if (!target) {
++    return
++  }
++  if (isGroup(target)) {
++    opts.editGroup(target)
++  } else {
++    openBotSettingsPage(target.id)
++  }
++}
++
++export function StudioShelfDialogs({
++  groupIntent,
++  making,
++  studioStyle,
++  onDeletedGroup,
++  onCloseGroup,
++  onCreatedGroup,
++  onNewBotOpenChange,
++  onCreatedBot
++}: {
++  groupIntent: { id: number; group?: BotGroup } | undefined
++  making: boolean
++  studioStyle: Record<string, string> | undefined
++  onDeletedGroup: (deleted: BotGroup) => void
++  onCloseGroup: () => void
++  onCreatedGroup: (created: BotGroup) => void
++  onNewBotOpenChange: (open: boolean, created?: Assistant) => void
++  onCreatedBot: (created: Assistant) => void
++}): React.JSX.Element | null {
++  if (groupIntent !== undefined) {
++    return (
++      <LazyBotGroupMembersDialog
++        group={groupIntent.group}
++        studioStyle={studioStyle}
++        onDeleted={onDeletedGroup}
++        onClose={onCloseGroup}
++        onCreated={onCreatedGroup}
++      />
++    )
++  }
++  if (making) {
++    return (
++      <LazyNewBotDialog
++        studioStyle={studioStyle}
++        open
++        onOpenChange={onNewBotOpenChange}
++        onCreated={onCreatedBot}
++      />
++    )
++  }
++  return null
 +}
 diff --git a/src/renderer/src/studio/StudioShell.tsx b/src/renderer/src/studio/StudioShell.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..6b76808aac3f86280bc67caadc09f2aa77f97998
+index 0000000000000000000000000000000000000000..b2d8f594afb9506863008296ab35f6119fb88bfb
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioShell.tsx
-@@ -0,0 +1,396 @@
+@@ -0,0 +1,395 @@
 +import { WorkDisplay } from './WorkDisplay'
 +import { RunObserver } from './RunPictures'
 +import { PictureOwner } from './ObservedPicture'
@@ -39714,7 +40186,11 @@ index 0000000000000000000000000000000000000000..6b76808aac3f86280bc67caadc09f2aa
 +const AssistantPlace = lazy(() => import('./AssistantPlace'))
 +const VersionDesk = lazy(() => import('./VersionDesk'))
 +
-+export function StudioShell({ children }: { children: (docked: boolean) => ReactNode }) {
++export function StudioShell({
++  children
++}: {
++  children: (docked: boolean, showRightSidebar: boolean) => ReactNode
++}) {
 +  const {
 +    inputHost,
 +    room,
@@ -39871,7 +40347,9 @@ index 0000000000000000000000000000000000000000..6b76808aac3f86280bc67caadc09f2aa
 +                  ref={inputHost}
 +                  data-noven-assistant=""
 +                  data-conversation-list={
-+                    (room.conversation || room.live.remote) && !room.utility ? '' : undefined
++                    (room.conversation || room.live.remote || shelf.selected) && !room.utility
++                      ? ''
++                      : undefined
 +                  }
 +                  data-studio-settings={room.visiting ? '' : undefined}
 +                  inert={room.held || yieldToDialog || (!reading && !floating)}
@@ -39991,13 +40469,6 @@ index 0000000000000000000000000000000000000000..6b76808aac3f86280bc67caadc09f2aa
 +                    artifact={files.artifact}
 +                    room={room}
 +                    host={inputHost}
-+                    assistant={
-+                      shelf.selected ? (
-+                        <Suspense fallback={null}>
-+                          <AssistantPlace compact shelf={shelf} room={room} />
-+                        </Suspense>
-+                      ) : null
-+                    }
 +                    controls={<StudioCanvasInput room={room} edge={edge} active={floating} />}
 +                    standalone={floating && !edge && !input && !room.notice}
 +                  >
@@ -40049,7 +40520,7 @@ index 0000000000000000000000000000000000000000..6b76808aac3f86280bc67caadc09f2aa
 +                                  value={remote ? observer.locate : files.actions}
 +                                >
 +                                  <StudioHost.Provider value={room}>
-+                                    {children(true)}
++                                    {children(true, Boolean(shelf.selected))}
 +                                  </StudioHost.Provider>
 +                                </StudioFileLink.Provider>
 +                              </StudioReadingWidth.Provider>
@@ -40076,10 +40547,10 @@ index 0000000000000000000000000000000000000000..6b76808aac3f86280bc67caadc09f2aa
 +}
 diff --git a/src/renderer/src/studio/StudioStatus.tsx b/src/renderer/src/studio/StudioStatus.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..6ce164bbc1f4f984a165f8e34c577c041c5515a0
+index 0000000000000000000000000000000000000000..0fb87d121931c545e7087fefc5dd52703f8d9c29
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioStatus.tsx
-@@ -0,0 +1,305 @@
+@@ -0,0 +1,317 @@
 +import { useContext, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 +import { CircleAlert, CornerDownLeft, MousePointer2, Sparkles, History } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
@@ -40211,6 +40682,8 @@ index 0000000000000000000000000000000000000000..6ce164bbc1f4f984a165f8e34c577c04
 +          variant="ghost"
 +          size="sm"
 +          className="min-w-0 shrink"
++          data-follow-toggle={canFollow ? 'free' : undefined}
++          aria-pressed={canFollow ? false : undefined}
 +          title={
 +            here
 +              ? copy.watch.windows.followed
@@ -40329,8 +40802,18 @@ index 0000000000000000000000000000000000000000..6ce164bbc1f4f984a165f8e34c577c04
 +  const preview = useContext(PreviewContext)
 +  const bar = useRef<HTMLDivElement>(null)
 +  const line = room.mode === 'compact' && !room.attention.edge
++  const activeInFull =
++    room.following ||
++    !!room.trial.preview ||
++    !!room.live.work?.working ||
++    !!room.live.work?.waiting ||
++    !!room.showProblem
 +  const visible =
-+    !room.remoteProject && (!!room.project || !!assistant) && !room.utility && !room.modalOpen
++    !room.remoteProject &&
++    (!!room.project || !!assistant) &&
++    !room.utility &&
++    !room.modalOpen &&
++    (room.mode !== 'full' || activeInFull)
 +  useLayoutEffect(() => {
 +    const node = bar.current,
 +      input = host.current
@@ -44657,10 +45140,10 @@ index 0000000000000000000000000000000000000000..ef9e4b281ac0f3859f490ebf82be4bb3
 +}
 diff --git a/src/renderer/src/studio/follow.css b/src/renderer/src/studio/follow.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..1437579859fd14928d4f4607f40b3c5cfd069fc1
+index 0000000000000000000000000000000000000000..c6094c921d8e91948c685bb259cfe0ea22f2fabd
 --- /dev/null
 +++ b/src/renderer/src/studio/follow.css
-@@ -0,0 +1,952 @@
+@@ -0,0 +1,956 @@
 +@import '../../../../../../noven/src/controls/motion/work-glyph.css';
 +@import './stage.css';
 +@import './work-windows.css';
@@ -44736,6 +45219,9 @@ index 0000000000000000000000000000000000000000..1437579859fd14928d4f4607f40b3c5c
 +  button[aria-label]:not(:has(.truncate, [data-composer-label]))::after {
 +  content: attr(aria-label);
 +}
++[data-compact='true'] [data-context-tokens] {
++  display: none;
++}
 +
 +/* Both live surfaces keep their own input, selection, and scroll state.
 +   The space on either side is also reported to the embedded canvas. */
@@ -44755,7 +45241,7 @@ index 0000000000000000000000000000000000000000..1437579859fd14928d4f4607f40b3c5c
 +  initial-value: 0px;
 +}
 +[data-noven-layout][data-studio-perspective] {
-+  --studio-header: 56px;
++  --studio-header: 44px;
 +  --studio-turn: 0;
 +  --studio-progress: var(--studio-turn);
 +  --studio-lift: min(calc(2 * var(--studio-turn)), calc(2 - 2 * var(--studio-turn)));
@@ -44798,7 +45284,8 @@ index 0000000000000000000000000000000000000000..1437579859fd14928d4f4607f40b3c5c
 +[data-studio-space='dock'] :is([data-studio-status], .studio-media) {
 +  inset-inline: var(--studio-left) var(--studio-after);
 +}
-+[data-conversation-list] [data-tab-group-strip-id] {
++[data-conversation-list] [data-tab-group-strip-id],
++[data-noven-assistant] .pane-title-bar {
 +  display: none;
 +}
 +[data-studio-crew] {
@@ -44975,7 +45462,7 @@ index 0000000000000000000000000000000000000000..1437579859fd14928d4f4607f40b3c5c
 +  transform: translateX(-50%);
 +  width: min(680px, 100vw - var(--studio-nav) - 24px);
 +}
-+[data-studio-space='full'] > [data-noven-assistant] {
++[data-studio-space='full'] > [data-noven-assistant]:has(> [data-studio-status]:not([hidden])) {
 +  padding-bottom: 58px;
 +}
 +[data-studio-status] [data-studio-recording] {
@@ -52967,22 +53454,33 @@ index 0000000000000000000000000000000000000000..2812c6d7c71dbd8702fce68b1df1a408
 +}
 diff --git a/src/renderer/src/studio/quick-find.css b/src/renderer/src/studio/quick-find.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..cb34987698e6e03fd50e585480f2b17d1f327034
+index 0000000000000000000000000000000000000000..8f9b10fc820decd4271e65b1908b09921df8bfbb
 --- /dev/null
 +++ b/src/renderer/src/studio/quick-find.css
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,125 @@
++[data-studio-finder-backdrop][data-nd-overlay] {
++  position: fixed;
++  inset: 0;
++  z-index: 60;
++  display: grid;
++  place-items: start center;
++  padding: min(14vh, 112px) 16px 24px;
++  background: color-mix(in srgb, var(--foreground) 16%, transparent);
++  backdrop-filter: blur(2px);
++}
 +[data-studio-finder] {
-+  position: absolute;
-+  inset: var(--studio-header, 54px) auto 0 0;
-+  z-index: 42;
++  position: relative;
 +  display: flex;
 +  flex-direction: column;
-+  gap: 12px;
-+  max-width: 100%;
-+  padding: 8px 12px 12px;
-+  background: linear-gradient(180deg, var(--sidebar), var(--background) 55%);
++  gap: 10px;
++  width: min(560px, calc(100vw - 32px));
++  max-height: min(68vh, 520px);
++  padding: 12px;
++  border-radius: 14px;
++  background: var(--background);
 +  color: var(--foreground);
-+  border-inline-end: 1px solid var(--border);
++  border: 1px solid var(--border);
++  box-shadow: var(--shadow-lg);
 +  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
 +  animation: stage-result var(--nv-dur-glide) var(--nv-ease-out) backwards;
 +}
@@ -55821,10 +56319,10 @@ index 0000000000000000000000000000000000000000..c6ed677ed29d36494ac5f19f698fe8de
 +}
 diff --git a/src/renderer/src/studio/settings-copy.ts b/src/renderer/src/studio/settings-copy.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..23cc18c43d65535daa0bec8f4594f59b7da60f2a
+index 0000000000000000000000000000000000000000..cee042adf48d90560c92da476a2d28662854a29f
 --- /dev/null
 +++ b/src/renderer/src/studio/settings-copy.ts
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,120 @@
 +/** Names shared by the settings sidebar, configuration pages and credits. */
 +export const settingsZH = {
 +  checkLocalDraft: '还没确认本机草稿已备份',
@@ -55849,7 +56347,7 @@ index 0000000000000000000000000000000000000000..23cc18c43d65535daa0bec8f4594f59b
 +  teamLauncher: '内置团队启动器',
 +  telemetryDisabled: '启动环境已关闭使用情况统计。如需开启，请调整启动配置并重新打开诺文。',
 +  credits: '开源明细',
-+  creditThanks: '诺文使用了 Orca（欧卡）项目的开源成果。感谢欧卡项目的作者及所有贡献者。',
++  creditThanks: '诺文使用了 Orca（欧卡）项目的开源成果。感谢欧卡项目的作者及所有贡献者。', // @nd-allow: 开源鸣谢文本
 +  creditLicense: 'MIT 许可协议原文',
 +  daily: '工作台',
 +  buildName: '诺文',
@@ -55859,6 +56357,9 @@ index 0000000000000000000000000000000000000000..23cc18c43d65535daa0bec8f4594f59b
 +  contextProject: '关联项目',
 +  inCanvas: '画布',
 +  editAssistants: '管理助手',
++  botSettings: '助手设置',
++  activityPanel: '动态',
++  needsYouBadge: '需要你',
 +  editMembers: '管理成员',
 +  failedMember: '任务失败',
 +  checkMember: '结果待核实',
@@ -55923,6 +56424,9 @@ index 0000000000000000000000000000000000000000..23cc18c43d65535daa0bec8f4594f59b
 +  contextProject: 'Linked project',
 +  inCanvas: 'Canvas',
 +  editAssistants: 'Manage assistants',
++  botSettings: 'Assistant settings',
++  activityPanel: 'Activity',
++  needsYouBadge: 'Needs you',
 +  editMembers: 'Manage members',
 +  failedMember: 'Task failed',
 +  checkMember: 'Outcome unconfirmed',
@@ -56220,10 +56724,10 @@ index 0000000000000000000000000000000000000000..215231770ca1ad2c49cf271db75616ef
 +}
 diff --git a/src/renderer/src/studio/shelf-project.ts b/src/renderer/src/studio/shelf-project.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..09f6b15163f985356a981e3220d0d43054b50405
+index 0000000000000000000000000000000000000000..9b175a703c8036ef52d26702edac32f1961c3411
 --- /dev/null
 +++ b/src/renderer/src/studio/shelf-project.ts
-@@ -0,0 +1,231 @@
+@@ -0,0 +1,258 @@
 +import { createNonSecureContextUuid } from '../../../shared/identifiers/non-secure-context-uuid'
 +import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 +import { upsertAddedRepoWithProjectHostSetup } from '@/components/sidebar/project-admission/completion/add-repo-store-upsert'
@@ -56378,9 +56882,35 @@ index 0000000000000000000000000000000000000000..09f6b15163f985356a981e3220d0d430
 +        exclusiveCreate?: boolean
 +      }>(target, 'repo.list', { deferInlineIcons: true }, options)
 +      assertCurrent()
-+      // Earlier peers can delete a folder on a failed initial commit. Avoid that request entirely.
++      // Earlier peers lack requireNewDirectory and may delete a pre-existing folder on a failed
++      // initial commit. Confirm the target directory is absent via read-only listing first.
++      let verifiedAbsent = false
 +      if (git && exclusiveCreate !== true) {
-+        return 'legacyGit' as const
++        try {
++          const listing = await callRuntimeRpc<{
++            resolvedPath: string
++            entries: { name: string }[]
++            pathFlavor?: 'posix' | 'windows'
++          }>(target, 'files.browseServerDir', { path: parentPath }, options)
++          assertCurrent()
++          const targetName = title.trim()
++          const foldCase =
++            listing.pathFlavor === 'windows' || /^[A-Za-z]:[/\\]|^\\\\/.test(parentPath)
++          const exists = listing.entries.some((entry) =>
++            foldCase
++              ? entry.name.toLowerCase() === targetName.toLowerCase()
++              : entry.name === targetName
++          )
++          if (exists) {
++            return 'conflict' as const
++          }
++          verifiedAbsent = true
++        } catch (error) {
++          if (error instanceof Error && error.message === 'remote') {
++            throw error
++          }
++          return 'legacyGit' as const
++        }
 +      }
 +      const registered = new Set(repos.map((row) => row.id))
 +      const data = await callRuntimeRpc<{ repo: Repo; created?: boolean } | RepoCreateFailure>(
@@ -56404,8 +56934,9 @@ index 0000000000000000000000000000000000000000..09f6b15163f985356a981e3220d0d430
 +      if (!data.repo || (data.repo.kind ?? 'git') !== (git ? 'git' : 'folder')) {
 +        return null
 +      }
-+      // A reply lacking a creation receipt may describe a different client's project.
-+      needsOpen = data.created !== true
++      // A reply lacking a creation receipt may describe a different client's project unless
++      // we verified the target directory did not exist before creating it.
++      needsOpen = data.created !== true && !verifiedAbsent
 +      repo = data.repo
 +    } else {
 +      const add = (kind: 'folder' | 'git') =>
@@ -59062,10 +59593,10 @@ index 0000000000000000000000000000000000000000..b4b45cd961ae146de5b6031a3da83bc7
 +}
 diff --git a/src/renderer/src/studio/use-follow-route.ts b/src/renderer/src/studio/use-follow-route.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee4fe8ea632455e48e948dd63dbda485987d19fe
+index 0000000000000000000000000000000000000000..dd532b3847d40be65d22f5c28a212b46d566e960
 --- /dev/null
 +++ b/src/renderer/src/studio/use-follow-route.ts
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,212 @@
 +import { useEffect, useRef, useState } from 'react'
 +import { createNonSecureContextUuid } from '../../../shared/identifiers/non-secure-context-uuid'
 +import { useLatestHandler } from '@/lib/use-latest-handler'
@@ -59181,8 +59712,8 @@ index 0000000000000000000000000000000000000000..ee4fe8ea632455e48e948dd63dbda485
 +  const [arrived, land] = useState<{ key: string; shown: boolean; time: number; token: string }>()
 +  const from = useRef(origin)
 +  const stop = useRef<() => void>(undefined)
-+  const leave = useLatestHandler(close)
 +  const hold = useLatestHandler(pause)
++  void close
 +  const readDestination = useLatestHandler(async () => {
 +    if (!current) {
 +      return
@@ -59231,18 +59762,7 @@ index 0000000000000000000000000000000000000000..ee4fe8ea632455e48e948dd63dbda485
 +      if (data?.token !== token) {
 +        return
 +      }
-+      if (data.kind === 'take') {
-+        leave()
-+        return
-+      }
-+      if (cancelled) {
-+        return
-+      }
-+      if (data.kind === 'stay') {
-+        suspend(true)
-+        return
-+      }
-+      if (data.kind !== 'located') {
++      if (cancelled || data.kind !== 'located') {
 +        return
 +      }
 +      if (!data.shown && data.at) {
@@ -59285,20 +59805,7 @@ index 0000000000000000000000000000000000000000..ee4fe8ea632455e48e948dd63dbda485
 +      port.removeEventListener('message', receive)
 +      stop.current = undefined
 +    }
-+  }, [
-+    key,
-+    turn,
-+    port,
-+    enabled,
-+    session,
-+    root,
-+    directoryId,
-+    still,
-+    brief,
-+    leave,
-+    hold,
-+    readDestination
-+  ])
++  }, [key, turn, port, enabled, session, root, directoryId, still, brief, hold, readDestination])
 +  useEffect(() => () => forgetContact(), [])
 +  return { arrived, pause: () => stop.current?.() }
 +}
@@ -61365,16 +61872,17 @@ index 0000000000000000000000000000000000000000..42e621b9d70150f8c1e785c6f2f8c76e
 +}
 diff --git a/src/renderer/src/studio/use-shelf-index.ts b/src/renderer/src/studio/use-shelf-index.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..7be25087d5f1c38dca70f49690daeb1bd06c6f2d
+index 0000000000000000000000000000000000000000..bd41878a8157e95b5a343d6ddc7b67d14548c669
 --- /dev/null
 +++ b/src/renderer/src/studio/use-shelf-index.ts
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,213 @@
 +import { useMemo, useEffect, useLayoutEffect, useState } from 'react'
 +import { useRecentActivity } from './use-recent-activity'
 +import { useAppStoreKey } from '@/store/use-app-store-keys'
 +import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 +import type { BotOnHost } from '@/lib/bot-hosts'
 +import { useBotGroups } from '@/lib/bot-group-list'
++import { useBotForWorkspace, useBotGroupForWorkspace } from '@/components/bots/bot-workspace'
 +import type { BotGroup } from '../../../shared/bots/bot-group'
 +import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 +import type { Bot } from '../../../shared/bot-types'
@@ -61422,6 +61930,9 @@ index 0000000000000000000000000000000000000000..7be25087d5f1c38dca70f49690daeb1b
 +  )
 +  const computers = usePairedComputers()
 +  const active = useAppStoreKey('activeWorktreeId')
++  const activeBot = useBotForWorkspace(enabled ? active : null)
++  const activeGroup = useBotGroupForWorkspace(enabled && !activeBot ? active : null)
++  const activeAssistant: Assistant | undefined = activeBot ?? activeGroup ?? undefined
 +  const recent = room.recentProjects
 +  const [{ archive, connections }, remember] = useState<{
 +    archive: StudioPlace[]
@@ -61566,6 +62077,7 @@ index 0000000000000000000000000000000000000000..7be25087d5f1c38dca70f49690daeb1b
 +  }
 +  return {
 +    active,
++    activeAssistant,
 +    enabled,
 +    bots,
 +    individuals,
@@ -62556,10 +63068,10 @@ index 0000000000000000000000000000000000000000..937285fc319c4ae79668923776880774
 +}
 diff --git a/src/renderer/src/studio/use-studio-presentation.ts b/src/renderer/src/studio/use-studio-presentation.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..c2066e60890a703fb726f1ff44ee99310a35b375
+index 0000000000000000000000000000000000000000..d13c00d3417a6678f091a9be791a9953f29367b5
 --- /dev/null
 +++ b/src/renderer/src/studio/use-studio-presentation.ts
-@@ -0,0 +1,297 @@
+@@ -0,0 +1,309 @@
 +import { useIntlLocale } from '@/i18n/use-translate'
 +import { rememberStudio, studioValue } from './studio-memory'
 +import { joinHostRelativeFilePath } from '@/lib/path'
@@ -62567,6 +63079,7 @@ index 0000000000000000000000000000000000000000..c2066e60890a703fb726f1ff44ee9931
 +import { createNonSecureContextUuid } from '../../../shared/identifiers/non-secure-context-uuid'
 +import { useLatestHandler } from '@/lib/use-latest-handler'
 +import { useEffect, useMemo, useState, useRef, type CSSProperties } from 'react'
++import { useAppStoreKey } from '@/store/use-app-store-keys'
 +import { useStudioPaint } from './studio-theme'
 +import { useStudioShelf } from './StudioShelf'
 +import { deskPaper, nightPaper } from '../../../../../../noven/src/controls/styles/desk-paper'
@@ -62587,9 +63100,7 @@ index 0000000000000000000000000000000000000000..c2066e60890a703fb726f1ff44ee9931
 +      event.isComposing ||
 +      event.keyCode === 229 ||
 +      event.repeat ||
-+      (!dismissFile &&
-+        !room.following &&
-+        (!room.canDismiss() || (room.agentMode && !room.small && !room.full))) ||
++      (!dismissFile && (!room.canDismiss() || (room.agentMode && !room.small && !room.full))) ||
 +      room.modalOpen ||
 +      room.held ||
 +      room.utility ||
@@ -62602,8 +63113,6 @@ index 0000000000000000000000000000000000000000..c2066e60890a703fb726f1ff44ee9931
 +    event.preventDefault()
 +    if (dismissFile) {
 +      dismissFile()
-+    } else if (room.following) {
-+      room.stopFollowing()
 +    } else if (room.full) {
 +      if (room.stacked) {
 +        room.showCanvas()
@@ -62658,6 +63167,18 @@ index 0000000000000000000000000000000000000000..c2066e60890a703fb726f1ff44ee9931
 +    const timer = window.requestIdleCallback(() => checkUpdateNotice(locale), { timeout: 2500 })
 +    return () => window.cancelIdleCallback(timer)
 +  }, [locale])
++  useEffect(() => {
++    if (typeof window === 'undefined' || window.NovenDesign?.inspect) {
++      return
++    }
++    if (
++      import.meta.env.DEV ||
++      import.meta.env.MODE === 'test' ||
++      window.location.search.includes('novenInspect')
++    ) {
++      void import('../../../../../../noven/scripts/noven-design/inspect.js')
++    }
++  }, [])
 +  const inputHost = useRef<HTMLElement>(null)
 +  const room = useStudioRoom(inputHost)
 +  const shelf = useStudioShelf(room)
@@ -62743,7 +63264,10 @@ index 0000000000000000000000000000000000000000..c2066e60890a703fb726f1ff44ee9931
 +    Math.min(Math.max(Math.round(value), small ? 323 : 360), maximum)
 +  const agentSize = constrain((room.agentMode ? trial : undefined) ?? (agentWidth || mainWidth))
 +  const handSize = constrain((room.agentMode ? undefined : trial) ?? (preferred || sideWidth))
-+  const width = room.agentMode ? agentSize : handSize
++  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
++  const baseWidth = room.agentMode ? agentSize : handSize
++  const width =
++    shelf.selected && rightSidebarOpen ? Math.min(maximum, Math.max(baseWidth, 760)) : baseWidth
 +  const dock = room.mode === 'dock'
 +  const reading = room.full || dock
 +  const floating = !reading && !remote && !!room.project
@@ -62859,7 +63383,7 @@ index 0000000000000000000000000000000000000000..c2066e60890a703fb726f1ff44ee9931
 +}
 diff --git a/src/renderer/src/studio/use-studio-room.ts b/src/renderer/src/studio/use-studio-room.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f6687c85ccfb0921976027d19f18f87f81b7d51e
+index 0000000000000000000000000000000000000000..cc19c0ac9fb7e78c2ec9150e8026f8f94b37ef83
 --- /dev/null
 +++ b/src/renderer/src/studio/use-studio-room.ts
 @@ -0,0 +1,300 @@
@@ -63059,7 +63583,7 @@ index 0000000000000000000000000000000000000000..f6687c85ccfb0921976027d19f18f87f
 +    if (receiveHand(event) || attention.receive(event, live)) {
 +      return
 +    }
-+    if (event.kind === 'follow' || event.kind === 'detach') {
++    if (event.kind === 'follow') {
 +      if (linked && !modalOpen && !layout.utility) {
 +        live.follow(event)
 +      }
@@ -63165,10 +63689,10 @@ index 0000000000000000000000000000000000000000..f6687c85ccfb0921976027d19f18f87f
 +}
 diff --git a/src/renderer/src/studio/use-studio-session.ts b/src/renderer/src/studio/use-studio-session.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..64dcc236e0ee562c096fb45ea24312f4a935afbd
+index 0000000000000000000000000000000000000000..a72230e8168f02dc988bfafe8de68f283a242393
 --- /dev/null
 +++ b/src/renderer/src/studio/use-studio-session.ts
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,242 @@
 +import { prepareStudioSendTicket } from '@/components/native-chat/session/structured/delivery/structured-agent-session-send-slot'
 +import { useLatestHandler } from '@/lib/use-latest-handler'
 +import { createReceiptBook } from './receipt'
@@ -63257,7 +63781,6 @@ index 0000000000000000000000000000000000000000..64dcc236e0ee562c096fb45ea24312f4
 +      return
 +    }
 +    if ('kind' in event && event.kind === 'detach') {
-+      stopFollowing()
 +      return
 +    }
 +    const point = 'origin' in event ? event.origin : null
@@ -63275,18 +63798,11 @@ index 0000000000000000000000000000000000000000..64dcc236e0ee562c096fb45ea24312f4
 +        ? { x: point.x, y: point.y }
 +        : null
 +    const automatic = 'automatic' in event && event.automatic === true
-+    const first = automatic ? owned?.trail[0]?.id : undefined
-+    if (
-+      automatic &&
-+      (detached.current === watchKey ||
-+        !first ||
-+        document.hidden ||
-+        owned?.work.end ||
-+        owned?.work.stopping)
-+    ) {
++    // Explicit follow/unfollow toggle only: free browsing mode is never hijacked automatically.
++    if (automatic) {
 +      return
 +    }
-+    setWatch({ key: watchKey, first, ...(origin ? { origin } : {}) })
++    setWatch({ key: watchKey, ...(origin ? { origin } : {}) })
 +  }
 +  // A compact toolbar may yield to a permission card. Keep only the editor's presence
 +  // and save state at the edge, never a second copy of the draft.
@@ -64852,7 +65368,7 @@ index 0000000000000000000000000000000000000000..04b53c600eadcc092ea8009e24e94d01
 +}
 diff --git a/src/renderer/src/studio/watch-copy.ts b/src/renderer/src/studio/watch-copy.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2519183ef1eaca2dd531c3de3107c61a365848a2
+index 0000000000000000000000000000000000000000..9b5e0c7ddac54c7acb67802b6e3a690f32d2e582
 --- /dev/null
 +++ b/src/renderer/src/studio/watch-copy.ts
 @@ -0,0 +1,258 @@
@@ -64996,7 +65512,7 @@ index 0000000000000000000000000000000000000000..2519183ef1eaca2dd531c3de3107c61a
 +  chatPhoto: '当前预览',
 +  picturePath: '暂时只有图片位置',
 +  openOriginal: '打开当前原件',
-+  close: '退出跟随',
++  close: '取消跟随',
 +  pause: '停在这里看',
 +  resume: '继续看',
 +  resumeLive: '继续跟随',
@@ -65116,7 +65632,7 @@ index 0000000000000000000000000000000000000000..2519183ef1eaca2dd531c3de3107c61a
 +}
 diff --git a/src/renderer/src/studio/watch-en.ts b/src/renderer/src/studio/watch-en.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..284370b8cb72744086fef1ec24476648b92fd64a
+index 0000000000000000000000000000000000000000..5f025bcd161dc06b69818a5bc423ed89337314eb
 --- /dev/null
 +++ b/src/renderer/src/studio/watch-en.ts
 @@ -0,0 +1,259 @@
@@ -65262,7 +65778,7 @@ index 0000000000000000000000000000000000000000..284370b8cb72744086fef1ec24476648
 +  chatPhoto: 'Current preview',
 +  picturePath: 'Only the image location is available',
 +  openOriginal: 'Open current file',
-+  close: 'Exit follow view',
++  close: 'Unfollow',
 +  pause: 'Pause viewing',
 +  resume: 'Resume viewing',
 +  resumeLive: 'Resume following',
@@ -69804,6 +70320,33 @@ index 71cb20df93430783b0a70d05555090485d09a75a..309048bf15ad046dcd51a9368f8d91f6
    const input = record(pair.input)
    const patch = pair.result?.editPatch
    if (patch && patch.hunks.length > 0) {
+diff --git a/src/shared/native-chat/transcript/turns/native-chat-fork-offer.ts b/src/shared/native-chat/transcript/turns/native-chat-fork-offer.ts
+index 0d39539e127bea86bfcd47006eecc65828e6775c..1d0229a759cb7137244b6d14d420d00b9d65956b 100644
+--- a/src/shared/native-chat/transcript/turns/native-chat-fork-offer.ts
++++ b/src/shared/native-chat/transcript/turns/native-chat-fork-offer.ts
+@@ -31,15 +31,19 @@ export function nativeChatForkSupport(
+ ): NativeChatForkSupport {
+   // Orca copies the replies an agent's own latest-only fork can't reach, so every reply offers Fork.
+   const declared = agent?.capabilities
+-  const fork = declared?.fork === 'tip' && declared.portableFork ? 'portable' : declared?.fork
++  const portable =
++    declared?.fork === 'portable' || (declared?.fork === 'tip' && declared.portableFork === true)
++  const fork = portable ? 'portable' : declared?.fork
+   if (
+     host === 'unsupported' ||
+     (agent && fork !== 'checkpoint' && fork !== 'tip' && fork !== 'portable') ||
+-    session === 'unsupported'
++    (!portable && session === 'unsupported')
+   ) {
+     return { kind: 'none' }
+   }
+-  return host === 'supported' && fork && session === 'supported'
++  const sessionReady =
++    session === 'supported' || portable || (fork === 'checkpoint' && session !== 'unsupported')
++  return host === 'supported' && fork && sessionReady
+     ? { kind: 'known', fork, inheritedOriginal: inheritedOriginal === 'supported' }
+     : { kind: 'unknown' }
+ }
 diff --git a/src/shared/orca-profiles/constants.ts b/src/shared/orca-profiles/constants.ts
 index bc22bb0d1f89f6b1b621a0187f93d5e0ca838b59..6d70cfb121632981ef2b3e4d2ae5f12ac9e67fcc 100644
 --- a/src/shared/orca-profiles/constants.ts

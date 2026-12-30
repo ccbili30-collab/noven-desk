@@ -143,7 +143,7 @@ export function projectArrival(project: ProjectRow, current: () => string | unde
   let named = false, unfolded = false, seated = !seat || !!lamp, opened = false
   track.untilReady(ms => {
     if (current() !== project.root) { track.stop(); return true }
-    const room = document.querySelector<HTMLElement>('.nv-workspace > .nv-room:not([hidden])')
+    const room = document.querySelector<HTMLElement>('.nv-workspace > .nv-room:not([hidden]):not([data-covered])')
     if (!room) return false
     if (!opened) {
       opened = true

@@ -1,0 +1,31 @@
+{
+  "source": "ccbili30-collab/noven-design@0.2.0",
+  "colors": {
+    "native/engine/src/renderer/src/studio/follow.css": 1
+  },
+  "curves": {
+    "native/engine/src/renderer/src/studio/follow.css": 1
+  },
+  "intervals": {},
+  "floatingIslands": {
+    "noven/src/controls/ImageLightbox.module.css": 3,
+    "noven/src/controls/Menu.module.css": 1,
+    "noven/src/controls/MenuSurface.module.css": 1,
+    "noven/src/controls/Modal.module.css": 1,
+    "noven/src/controls/Tooltip.module.css": 1,
+    "noven/src/frontend/assistant/work-modes.css": 1,
+    "noven/src/frontend/engineering/preview-tools.css": 1,
+    "noven/src/frontend/ui/problem.css": 1,
+    "noven/assets/spatial-project.css": 1,
+    "noven/assets/spatial-toolbar.css": 1,
+    "native/engine/src/renderer/src/studio/follow.css": 3,
+    "native/engine/src/renderer/src/studio/stage.css": 1
+  },
+  "nestedBorders": {
+    "native/engine/src/renderer/src/studio/work-windows.css": 1
+  },
+  "fakeMorphs": {
+    "native/engine/src/renderer/src/studio/preview/pixels.css": 1,
+    "native/engine/src/renderer/src/studio/work-windows.css": 1
+  }
+}

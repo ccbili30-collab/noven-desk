@@ -41,9 +41,12 @@ async function verifyRefusal(page, long) {
       await page.screenshot({ path: join(process.env.NOVEN_CAPTURE_DIR, label + '.png'), scale: 'css' })
     }
   }
-  // The canvas gives the cause in place. The one workbar links straight to
-  // the original call, even when both the turn and the tool group are folded.
-  if (!long) await check(page.locator('[data-stage-page]:visible').last(), '01-画布说明')
+  // v24 decouples Follow mode from automatic focus hijacking: explicitly open Follow to inspect the stage page.
+  if (!long) {
+    assert.equal(await page.locator('[data-stage-page]:visible').count(), 0)
+    await page.locator('[data-follow-toggle="free"]').first().click()
+    await check(page.locator('[data-stage-page]:visible').last(), '01-画布说明')
+  }
   await button(page, '查看失败原因').click()
   const reason = page.locator('[data-studio-failure]').last()
   // An expanded row can still be below the composer. Require its entire explanation on screen.

@@ -112,7 +112,7 @@ export function workspaceSource(addr: () => (ProjectAddr & { readonly scope?: st
       do{
         scan.again=false
         scan.changed=false
-        const fast = opening || !snapshot
+        const fast = !refresh && (opening || !snapshot || !!snapshot.preview)
         opening = false
         const started = performance.now()
         const next=await fetchWorkspaceSnapshot(target,fast?undefined:byScope.get(key)?.revision,fast?'':undefined,true)
@@ -135,7 +135,6 @@ export function workspaceSource(addr: () => (ProjectAddr & { readonly scope?: st
           if (typeof layout === 'string' || layout === null) layouts.set(scoped, { started, content: layout })
           if(!scoped.preview)remember(key,scoped)
           publish(scoped)
-          if(fast && scoped.preview)scan.again=true
         }
       }while(scan.again && current===scan)
     }finally{

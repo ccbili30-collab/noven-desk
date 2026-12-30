@@ -57,7 +57,6 @@ function entries(menu:Anchor['menu'],p:ToolbarProps,drafts:readonly DraftAddress
  */
 export function DeskControls(p:ToolbarProps){
   const [anchor,setAnchor]=useState<Anchor>()
-  const [tree,setTree]=useState(false)
   const [backups,showBackups]=useState<{ owner:string; list:readonly DraftAddress[] }>()
   const owner=anchor?.menu==='more' && p.recover && !p.disabled ? p.directoryId : undefined
   useEffect(()=>{
@@ -67,15 +66,6 @@ export function DeskControls(p:ToolbarProps){
     return ()=>{active=false}
   },[owner])
   const drafts=owner && backups?.owner===owner ? backups.list : []
-  useEffect(()=>{
-    const main=document.querySelector('.nv-window')
-    if(!main)return
-    const sync=()=>setTree(main.hasAttribute('data-agent')||main.hasAttribute('data-narrow'))
-    const observer=new MutationObserver(sync)
-    observer.observe(main,{attributes:true,attributeFilter:['data-agent','data-narrow']})
-    sync()
-    return ()=>observer.disconnect()
-  },[])
   const {project,expanded,run,frame,disabled}=p
   const search=frame?.contentDocument?.getElementById('desk-search')
   useEffect(()=>{
@@ -103,7 +93,7 @@ export function DeskControls(p:ToolbarProps){
   }
   const find=<ActionButton disabled={disabled} action="search" className="orb-btn" onClick={()=>run('search')}/>
   const all=<ActionBar className="nv-desk-actions">
-    {tree?<ActionButton disabled={disabled} action="showTree" data-noven-tree="end" onClick={event=>window.dispatchEvent(new CustomEvent('noven:show-tree',{detail:event.currentTarget}))}/>:!project&&expanded?<ActionButton disabled={disabled} action="addDesk" onClick={()=>run('addDesk')}/>:null}
+    {!project&&expanded?<ActionButton disabled={disabled} action="addDesk" onClick={()=>run('addDesk')}/>:null}
     {project?<ActionButton disabled={disabled} action={p.undo?'undo':'arrange'} aria-keyshortcuts="Shift+F10"
       onContextMenu={e=>{e.preventDefault();toggle('arrange',e.currentTarget)}}
       onClick={()=>run(p.undo?'undo':'arrange')}/>:null}

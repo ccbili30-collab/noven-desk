@@ -36,8 +36,11 @@ export async function withStorageQueue<T>(key: string, fn: () => Promise<T>): Pr
   try { return await task } finally { if (queues.get(key) === tail) queues.delete(key) }
 }
 
-/** Keep dependency trees out of both the workspace listing and mutations. */
-export const PROJECT_EXCLUSIONS = new Set(['node_modules', '__pycache__', 'venv'])
+/** Keep dependency and build artifact trees out of both the workspace listing and mutations. */
+export const PROJECT_EXCLUSIONS = new Set([
+  'node_modules', '__pycache__', 'venv',
+  'dist', 'build', 'out', 'target', 'release', 'pods', 'deriveddata', 'vendor', 'coverage',
+])
 
 /**
  * Reject a write whose destination or original has changed.

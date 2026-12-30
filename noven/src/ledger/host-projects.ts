@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { resolveMiscProjectRoot } from './app-paths.ts'
 import { basename } from 'node:path'
 import { insideDirectory, invalidEntry, occupiedEntry, projectDirectoryId } from './project-files.ts'
-import { resolveAppHome, isMiscProjectRoot, loadRegistry, projectRootPath, readMarker, registryRow, renameProject } from './registry.ts'
+import { resolveAppHome, isMiscProjectRoot, loadRegistry, normalizeRoot, projectRootPath, readMarker, registryRow, renameProject } from './registry.ts'
 
 /** Minimal service access needed to read the current set of project mounts. */
 export interface WorkspaceAuthContext {
@@ -68,9 +68,9 @@ export async function projectPointers(ctx: object = {}): Promise<readonly Projec
   const records = await loadRegistry()
   const service = mounts(ctx)
   if (!service) return records
-  const byRoot = new Map(records.map(item => [item.root, item]))
+  const byRoot = new Map(records.map(item => [normalizeRoot(item.root), item]))
   return service.list().map(ws => {
-    const saved = byRoot.get(ws.path)
+    const saved = byRoot.get(normalizeRoot(ws.path))
     const directoryId = ws.directoryId ?? saved?.directoryId
     return {
       root: ws.path, title: ws.title, id: saved?.id ?? ws.id, ...(directoryId && { directoryId }),
@@ -162,7 +162,8 @@ export async function projectDetails(entry: ProjectPointer): Promise<ProjectDeta
  * @returns The matching visible name and details, falling back to an unmounted session's own directory.
  */
 export async function projectAt(ctx: object | undefined, root: string): Promise<ProjectDetails> {
-  return projectDetails((await projectPointers(ctx)).find(row => row.root === root) ?? { root })
+  const normalized = normalizeRoot(root)
+  return projectDetails((await projectPointers(ctx)).find(row => row.root === root || normalizeRoot(row.root) === normalized) ?? { root })
 }
 
 /**
@@ -184,7 +185,8 @@ export async function mountProject(ctx: WorkspaceAuthContext, root: string, titl
 export async function unmountProject(ctx: WorkspaceAuthContext, root: string): Promise<void> {
   const service = mounts(ctx)
   if (!service) return
-  const workspace = service.list().find(ws => ws.path === root)
+  const normalized = normalizeRoot(root)
+  const workspace = service.list().find(ws => ws.path === root || normalizeRoot(ws.path) === normalized)
   if (workspace) await service.delete(workspace.id)
 }
 

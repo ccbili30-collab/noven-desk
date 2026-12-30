@@ -1,7 +1,6 @@
 .spoke-sticky {
   margin-inline:-14px;
   background:var(--bg);
-  border-radius:var(--nv-radius-xl) var(--nv-radius-xl) 0 0;
 }
 .stage-wrap.is-project-home .spoke-sticky {
   margin-inline:-20px;

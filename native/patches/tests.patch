@@ -4322,7 +4322,7 @@ index 0000000000000000000000000000000000000000..670cffe3b8ff7dd38e1bd3008f25ec64
 +  view.close()
 +})
 diff --git a/src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx b/src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx
-index fcce03300df25eee2e5c489f4f164333c1ba1da0..302bf0346c2980352368b21fd9a0c1c0f0d4e3c6 100644
+index fcce03300df25eee2e5c489f4f164333c1ba1da0..49ee120cebf71c169bbefe8040912d80535cfc25 100644
 --- a/src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx
 +++ b/src/renderer/src/app-shell/AppWorkspaceShell.floating-trigger.test.tsx
 @@ -1,11 +1,16 @@
@@ -4343,6 +4343,32 @@ index fcce03300df25eee2e5c489f4f164333c1ba1da0..302bf0346c2980352368b21fd9a0c1c0
    useTranslate: () => (_key: string, fallback: string) => fallback
  }))
  vi.mock('@/store/index', async () => ({
+@@ -117,3 +122,25 @@ it('keeps the floating workspace trigger visible in Settings when the floating p
+   )
+   expect(getByTestId('floating-trigger')).toBeTruthy()
+ })
++
++it('hides the right sidebar when docked on a project canvas and mounts it when docked on a bot', () => {
++  const { queryByTestId, rerender } = render(
++    <AppWorkspaceShell
++      docked
++      showDockedRightSidebar={false}
++      layout={layout}
++      floatingWorkspace={floatingWorkspace}
++    />
++  )
++  expect(queryByTestId('right-sidebar')).toBeNull()
++
++  rerender(
++    <AppWorkspaceShell
++      docked
++      showDockedRightSidebar
++      layout={layout}
++      floatingWorkspace={floatingWorkspace}
++    />
++  )
++  expect(queryByTestId('right-sidebar')).not.toBeNull()
++})
 diff --git a/src/renderer/src/app-shell/root-surfaces/AppNotificationCards.test.tsx b/src/renderer/src/app-shell/root-surfaces/AppNotificationCards.test.tsx
 index 9c28b2fadaa29e38833db3f21b48fa65a0e00a1e..a966d10b8b45a3a9db8e155797461733b16a99b2 100644
 --- a/src/renderer/src/app-shell/root-surfaces/AppNotificationCards.test.tsx
@@ -5797,6 +5823,301 @@ index a5c949267369c920a694e35ef389dae40aa38388..7ee3d15e8ecc140cf5d94ef5b84d193b
 +    await earlier
 +    expect(set).toHaveBeenCalledTimes(1)
 +    expect(isRemoteWorktreeLineageFresh(store.getState, target.environmentId)).toBe(true)
++  })
++})
+diff --git a/src/renderer/src/studio/AssistantPlace.test.tsx b/src/renderer/src/studio/AssistantPlace.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..3fe44cf5caf9c2e3dc96f196a39e44a12b42459b
+--- /dev/null
++++ b/src/renderer/src/studio/AssistantPlace.test.tsx
+@@ -0,0 +1,147 @@
++// @vitest-environment happy-dom
++import { cleanup, fireEvent, render } from '@testing-library/react'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { Bot } from '../../../shared/bot-types'
++import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
++
++const mocks = vi.hoisted(() => ({
++  openBotSettingsPage: vi.fn(),
++  updateBotReporting: vi.fn(),
++  setRightSidebarOpen: vi.fn(),
++  setRightSidebarTab: vi.fn(),
++  needsYouCount: 2,
++  rightSidebarOpen: false,
++  rightSidebarTab: 'explorer'
++}))
++
++vi.mock('@/i18n/use-translate', () => ({
++  useIntlLocale: () => 'en',
++  useTranslate: () => (_key: string, fallback: string) => fallback
++}))
++vi.mock('@/components/bots/bot-settings-open', () => ({
++  openBotSettingsPage: mocks.openBotSettingsPage
++}))
++vi.mock('@/components/bots/bot-update-reporting', () => ({
++  updateBotReporting: mocks.updateBotReporting
++}))
++vi.mock('@/components/bots/use-bot-now', () => ({
++  useBotNow: () => ({ needsYou: 0, working: 0, needs: [], stoppedForSignIn: [] }),
++  useBotNeedsYouCount: () => mocks.needsYouCount
++}))
++vi.mock('@/lib/bot-host-views', () => ({
++  useBotHostOffline: () => false
++}))
++vi.mock('@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog', () => ({
++  useSharedBotHostOf: () => null
++}))
++vi.mock('@/store/actions', () => ({
++  appStoreActions: {
++    setRightSidebarOpen: mocks.setRightSidebarOpen,
++    setRightSidebarTab: mocks.setRightSidebarTab
++  }
++}))
++vi.mock('@/store/use-app-store-keys', () => ({
++  useAppStoreKey: (key: string, selector?: (val: unknown) => unknown) => {
++    const state: Record<string, unknown> = {
++      rightSidebarOpen: mocks.rightSidebarOpen,
++      rightSidebarTab: mocks.rightSidebarTab,
++      folderWorkspaces: [{ id: 'fw-1', folderPath: '/tmp/bot-home' }],
++      projects: []
++    }
++    const val = state[key]
++    return selector ? selector(val) : val
++  }
++}))
++
++import AssistantPlace from './AssistantPlace'
++
++const bot: Bot = {
++  id: 'bot-1',
++  name: 'Helper',
++  hostId: LOCAL_EXECUTION_HOST_ID,
++  agent: 'claude',
++  folder: 'helper',
++  folderWorkspaceId: 'fw-1',
++  avatar: null,
++  paused: false,
++  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
++  members: [],
++  slack: null,
++  linear: null,
++  github: null,
++  chatSessionId: null,
++  createdAt: 1700000000000,
++  updatedAt: 1700000000000
++}
++
++afterEach(cleanup)
++beforeEach(() => {
++  vi.clearAllMocks()
++  mocks.needsYouCount = 2
++  mocks.rightSidebarOpen = false
++  mocks.rightSidebarTab = 'explorer'
++  mocks.updateBotReporting.mockResolvedValue(bot)
++})
++
++describe('AssistantPlace', () => {
++  it('supports inline rename, opens bot activity on Needs you click, and opens bot settings directly', () => {
++    const shelf = {
++      selected: bot,
++      server: undefined,
++      assistantState: 'waiting' as const,
++      back: vi.fn(),
++      editMembers: vi.fn(),
++      dialog: null
++    } as unknown as Parameters<typeof AssistantPlace>[0]['shelf']
++    const room = {
++      project: null,
++      title: undefined,
++      openSettings: vi.fn()
++    } as unknown as Parameters<typeof AssistantPlace>[0]['room']
++
++    const { container, getByRole } = render(<AssistantPlace shelf={shelf} room={room} />)
++
++    // Inline rename uses BotNameInlineEdit
++    fireEvent.click(getByRole('button', { name: /Rename/i }))
++    const input = getByRole('textbox', { name: 'Bot name' })
++    fireEvent.change(input, { target: { value: 'Renamed Helper' } })
++    fireEvent.keyDown(input, { key: 'Enter' })
++    fireEvent.blur(input)
++    expect(mocks.updateBotReporting).toHaveBeenCalledWith(bot, { name: 'Renamed Helper' })
++
++    // Needs you badge opens BotActivityPanel
++    const activityBtn = container.querySelector<HTMLButtonElement>('[data-assistant-activity]')
++    expect(activityBtn?.textContent).toContain('2')
++    fireEvent.click(activityBtn!)
++    expect(mocks.setRightSidebarTab).toHaveBeenCalledWith('bot-activity')
++    expect(mocks.setRightSidebarOpen).toHaveBeenCalledWith(true)
++
++    // Settings icon opens this bot's settings page directly
++    const settingsBtn = container.querySelector<HTMLButtonElement>('[data-assistant-settings]')
++    fireEvent.click(settingsBtn!)
++    expect(mocks.openBotSettingsPage).toHaveBeenCalledWith('bot-1')
++    expect(room.openSettings).not.toHaveBeenCalled()
++  })
++
++  it('omits orphan back arrow even with an active canvas project and includes top-bar tools menu', () => {
++    const shelf = {
++      selected: bot,
++      server: undefined,
++      assistantState: 'idle' as const,
++      back: vi.fn(),
++      editMembers: vi.fn(),
++      dialog: null
++    } as unknown as Parameters<typeof AssistantPlace>[0]['shelf']
++    const room = {
++      project: { root: '/tmp/proj', title: 'Demo Project', directoryId: 'dir-1' },
++      title: 'Demo Project',
++      openSettings: vi.fn()
++    } as unknown as Parameters<typeof AssistantPlace>[0]['room']
++
++    const { container, queryByRole } = render(<AssistantPlace shelf={shelf} room={room} />)
++
++    expect(queryByRole('button', { name: 'Back to canvas' })).toBeNull()
++    expect(container.querySelector('[data-studio-bar]')).not.toBeNull()
++    expect(queryByRole('button', { name: 'Tools' })).not.toBeNull()
++  })
++})
+diff --git a/src/renderer/src/studio/StudioShelfDialogs.test.tsx b/src/renderer/src/studio/StudioShelfDialogs.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..714957497ee21789bdb92344ea73bfb43a747aa7
+--- /dev/null
++++ b/src/renderer/src/studio/StudioShelfDialogs.test.tsx
+@@ -0,0 +1,136 @@
++// @vitest-environment happy-dom
++import { cleanup, render } from '@testing-library/react'
++import { useRef } from 'react'
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
++import type { Bot } from '../../../shared/bot-types'
++import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
++import { botId, type Assistant } from './use-shelf-index'
++
++const mocks = vi.hoisted(() => ({
++  openBotSettingsPage: vi.fn(),
++  updateBotReporting: vi.fn()
++}))
++
++vi.mock('@/components/bots/bot-settings-open', () => ({
++  openBotSettingsPage: mocks.openBotSettingsPage
++}))
++vi.mock('@/components/bots/bot-update-reporting', () => ({
++  updateBotReporting: mocks.updateBotReporting
++}))
++
++import { runBotShelfAction, useExternalBotSync } from './StudioShelfDialogs'
++
++const botA: Bot = {
++  id: 'bot-a',
++  name: 'Alpha',
++  hostId: LOCAL_EXECUTION_HOST_ID,
++  agent: 'claude',
++  folder: 'alpha',
++  folderWorkspaceId: 'fw-a',
++  avatar: null,
++  paused: false,
++  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
++  members: [],
++  slack: null,
++  linear: null,
++  github: null,
++  chatSessionId: null,
++  createdAt: 1700000000000,
++  updatedAt: 1700000000000
++}
++
++const botB: Bot = {
++  id: 'bot-b',
++  name: 'Beta',
++  hostId: LOCAL_EXECUTION_HOST_ID,
++  agent: 'claude',
++  folder: 'beta',
++  folderWorkspaceId: 'fw-b',
++  avatar: null,
++  paused: false,
++  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
++  members: [],
++  slack: null,
++  linear: null,
++  github: null,
++  chatSessionId: null,
++  createdAt: 1700000000001,
++  updatedAt: 1700000000001
++}
++
++afterEach(cleanup)
++beforeEach(() => {
++  vi.clearAllMocks()
++  mocks.updateBotReporting.mockResolvedValue(botA)
++})
++
++function SyncHarness({
++  active,
++  activeAssistant,
++  bot,
++  dismissedInitial,
++  enterBot
++}: {
++  active: string | null
++  activeAssistant: Assistant | undefined
++  bot: Assistant | undefined
++  dismissedInitial: string | null
++  enterBot: (picked: Assistant) => void
++}) {
++  const dismissed = useRef<string | null>(dismissedInitial)
++  useExternalBotSync({
++    enabled: true,
++    utility: false,
++    active,
++    activeAssistant,
++    bot,
++    dismissed,
++    enterBot
++  })
++  return null
++}
++
++describe('StudioShelfDialogs bot actions and external sync', () => {
++  it('syncs external bot activation (e.g. offer card Open) without re-entering a dismissed bot', () => {
++    const enterBot = vi.fn()
++    const { rerender } = render(
++      <SyncHarness
++        active="folder:fw-a"
++        activeAssistant={botA}
++        bot={undefined}
++        dismissedInitial="folder:fw-a"
++        enterBot={enterBot}
++      />
++    )
++    expect(enterBot).not.toHaveBeenCalled()
++
++    // Offer card "Open" switches active workspace to newly created botB.
++    rerender(
++      <SyncHarness
++        active="folder:fw-b"
++        activeAssistant={botB}
++        bot={undefined}
++        dismissedInitial="folder:fw-a"
++        enterBot={enterBot}
++      />
++    )
++    expect(enterBot).toHaveBeenCalledWith(botB)
++  })
++
++  it('routes sidebar bot-rename and bot-settings actions to central bot handlers', () => {
++    const openGlobalSettings = vi.fn()
++    const editGroup = vi.fn()
++    runBotShelfAction(
++      { kind: 'bot-rename', key: botId(botA), name: '  New Alpha  ' },
++      { enabled: true, bots: [botA], openGlobalSettings, editGroup }
++    )
++    expect(mocks.updateBotReporting).toHaveBeenCalledWith(botA, { name: 'New Alpha' })
++
++    runBotShelfAction(
++      { kind: 'bot-settings', key: botId(botA) },
++      { enabled: true, bots: [botA], openGlobalSettings, editGroup }
++    )
++    expect(mocks.openBotSettingsPage).toHaveBeenCalledWith('bot-a')
++    expect(openGlobalSettings).not.toHaveBeenCalled()
 +  })
 +})
 diff --git a/src/renderer/src/studio/activity.test.ts b/src/renderer/src/studio/activity.test.ts
@@ -8760,6 +9081,162 @@ index 0000000000000000000000000000000000000000..8d5cd21b796bdda9638795f7c2b35197
 +    expect(size.reduce((n, a) => n + a, 0)).toBeLessThanOrEqual(12 * 1024 * 1024)
 +  })
 +})
+diff --git a/src/renderer/src/studio/shelf-project.test.ts b/src/renderer/src/studio/shelf-project.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..51acd9c0e4dc050b31075d4fce959e89b6142c4d
+--- /dev/null
++++ b/src/renderer/src/studio/shelf-project.test.ts
+@@ -0,0 +1,150 @@
++import { beforeEach, describe, expect, it, vi } from 'vitest'
++import type { Repo } from '../../../shared/repository/repo-types'
++import type { PairedComputer } from './remote-project'
++
++const mocks = vi.hoisted(() => ({
++  callRuntimeRpc: vi.fn(),
++  upsertAddedRepoWithProjectHostSetup: vi.fn(),
++  fetchWorktrees: vi.fn(),
++  clearPendingRuntimeRepoRemoval: vi.fn(),
++  resolveRemoteProject: vi.fn(),
++  stillPaired: vi.fn()
++}))
++
++vi.mock('@/runtime/rpc/calls/runtime-rpc-call', () => ({
++  callRuntimeRpc: mocks.callRuntimeRpc
++}))
++vi.mock('@/components/sidebar/project-admission/completion/add-repo-store-upsert', () => ({
++  upsertAddedRepoWithProjectHostSetup: mocks.upsertAddedRepoWithProjectHostSetup
++}))
++vi.mock('@/store/actions', () => ({
++  appStoreActions: {
++    fetchWorktrees: mocks.fetchWorktrees
++  }
++}))
++vi.mock('@/store/repos/pending-runtime-repo-removals', () => ({
++  runExclusiveForRuntimeEnvironment: <T>(_envId: string, fn: () => Promise<T>) => fn(),
++  clearPendingRuntimeRepoRemoval: mocks.clearPendingRuntimeRepoRemoval
++}))
++vi.mock('./remote-project', () => ({
++  resolveRemoteProject: mocks.resolveRemoteProject,
++  stillPaired: mocks.stillPaired
++}))
++
++import { admitRemote } from './shelf-project'
++
++const computer: PairedComputer = {
++  environmentId: 'env-win-remote',
++  host: 'runtime:win-remote',
++  serverName: 'win-remote',
++  revision: 3
++}
++
++const request = {
++  kind: 'remote-project' as const,
++  computer: 'runtime:win-remote',
++  action: 'create' as const,
++  title: 'MyApp',
++  folder: 'C:\\Users\\dev\\Projects',
++  git: true,
++  request: 'req-1'
++}
++
++beforeEach(() => {
++  vi.clearAllMocks()
++  mocks.stillPaired.mockReturnValue(true)
++  mocks.fetchWorktrees.mockResolvedValue(undefined)
++  mocks.upsertAddedRepoWithProjectHostSetup.mockImplementation((repo: Repo) => ({ repo }))
++  mocks.resolveRemoteProject.mockResolvedValue({
++    root: 'C:\\Users\\dev\\Projects\\MyApp',
++    title: 'MyApp',
++    host: computer.host
++  })
++})
++
++describe('admitRemote legacy git creation fallback', () => {
++  it('verifies target absence via read-only directory browse and creates git repo safely', async () => {
++    const createdRepo: Partial<Repo> = {
++      id: 'repo-new',
++      path: 'C:\\Users\\dev\\Projects\\MyApp',
++      displayName: 'MyApp',
++      kind: 'git',
++      executionHostId: computer.host
++    }
++    mocks.callRuntimeRpc.mockImplementation((_target: unknown, method: string) => {
++      if (method === 'repo.list') {
++        return Promise.resolve({ repos: [] })
++      }
++      if (method === 'files.browseServerDir') {
++        return Promise.resolve({
++          resolvedPath: 'C:\\Users\\dev\\Projects',
++          entries: [{ name: 'OtherProject' }],
++          pathFlavor: 'windows'
++        })
++      }
++      if (method === 'repo.create') {
++        return Promise.resolve({ repo: createdRepo })
++      }
++      throw new Error(`Unexpected RPC: ${method}`)
++    })
++
++    const result = await admitRemote(computer, request, () => true)
++    expect(result).toEqual({
++      root: 'C:\\Users\\dev\\Projects\\MyApp',
++      title: 'MyApp',
++      host: computer.host
++    })
++    expect(mocks.callRuntimeRpc).toHaveBeenCalledWith(
++      { kind: 'environment', environmentId: 'env-win-remote' },
++      'files.browseServerDir',
++      { path: 'C:\\Users\\dev\\Projects' },
++      expect.any(Object)
++    )
++    expect(mocks.callRuntimeRpc).toHaveBeenCalledWith(
++      { kind: 'environment', environmentId: 'env-win-remote' },
++      'repo.create',
++      { parentPath: 'C:\\Users\\dev\\Projects', name: 'MyApp', kind: 'git' },
++      expect.any(Object)
++    )
++  })
++
++  it('returns conflict without calling repo.create when target directory exists (case-insensitive on Windows)', async () => {
++    mocks.callRuntimeRpc.mockImplementation((_target: unknown, method: string) => {
++      if (method === 'repo.list') {
++        return Promise.resolve({ repos: [] })
++      }
++      if (method === 'files.browseServerDir') {
++        return Promise.resolve({
++          resolvedPath: 'C:\\Users\\dev\\Projects',
++          entries: [{ name: 'myapp' }],
++          pathFlavor: 'windows'
++        })
++      }
++      throw new Error(`Unexpected RPC: ${method}`)
++    })
++
++    const result = await admitRemote(computer, request, () => true)
++    expect(result).toBe('conflict')
++    expect(mocks.callRuntimeRpc).not.toHaveBeenCalledWith(
++      expect.anything(),
++      'repo.create',
++      expect.anything(),
++      expect.anything()
++    )
++  })
++
++  it('falls back to legacyGit when read-only directory verification fails', async () => {
++    mocks.callRuntimeRpc.mockImplementation((_target: unknown, method: string) => {
++      if (method === 'repo.list') {
++        return Promise.resolve({ repos: [] })
++      }
++      if (method === 'files.browseServerDir') {
++        return Promise.reject(new Error('method_not_found'))
++      }
++      throw new Error(`Unexpected RPC: ${method}`)
++    })
++
++    const result = await admitRemote(computer, request, () => true)
++    expect(result).toBe('legacyGit')
++  })
++})
 diff --git a/src/renderer/src/studio/studio-draft-queue.test.ts b/src/renderer/src/studio/studio-draft-queue.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..146d035bfe7c0b63999be65158ceb96b4490aa53
@@ -9360,6 +9837,167 @@ index 0000000000000000000000000000000000000000..95588187882fe69fa6f2f4e999510f9f
 +  expect(studioFileMentions('@/test/灯塔.md.bak').keeps(path)).toBe(false)
 +  expect(studioFileMentions('@/test/灯塔.md/note').keeps(path)).toBe(false)
 +  expect(studioFileMentions('删掉了提及').keeps(path)).toBe(false)
++})
+diff --git a/src/renderer/src/studio/studio-ui-v24.test.tsx b/src/renderer/src/studio/studio-ui-v24.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..9863a35c5d02f7ec6283267a5fa2ee3c92b80a33
+--- /dev/null
++++ b/src/renderer/src/studio/studio-ui-v24.test.tsx
+@@ -0,0 +1,155 @@
++// @vitest-environment happy-dom
++import { cleanup, fireEvent, render } from '@testing-library/react'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++
++vi.mock('@/i18n/use-translate', () => ({
++  useIntlLocale: () => 'en',
++  useTranslate: () => (_key: string, fallback: string, vars?: Record<string, string>) =>
++    vars ? fallback.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? '') : fallback
++}))
++
++import { NativeChatComposerToolbar } from '@/components/native-chat/composer/controls/NativeChatComposerToolbar'
++import { NativeChatContextUsageRing } from '@/components/native-chat/usage/NativeChatContextUsageRing'
++import { FollowPage } from './FollowPage'
++import { StudioCanvasInput } from './StudioCanvasInput'
++
++afterEach(cleanup)
++
++describe('v24 UI architecture invariants', () => {
++  it('keeps context usage inline in Studio composer toolbar without tucking it into More menu', () => {
++    const usage = {
++      percentage: 27,
++      usedTokens: 283600,
++      windowTokens: 1000000,
++      estimated: false,
++      rows: []
++    }
++    const { container } = render(
++      <div data-noven-assistant="">
++        <NativeChatComposerToolbar
++          left={[
++            { id: 'attach', priority: 6, content: <button type="button">Attach</button> },
++            { id: 'permissions', priority: 5, content: <button type="button">Permissions</button> }
++          ]}
++          right={[
++            {
++              id: 'context',
++              priority: 5,
++              content: <NativeChatContextUsageRing usage={usage} />
++            },
++            { id: 'dictation', priority: 2, content: <button type="button">Dictation</button> }
++          ]}
++          primary={<button type="button">Send</button>}
++        />
++      </div>
++    )
++
++    const contextBtn = container.querySelector<HTMLButtonElement>(
++      '[data-native-chat-context-usage]'
++    )
++    expect(contextBtn).not.toBeNull()
++    expect(contextBtn?.textContent).toContain('27%')
++    expect(contextBtn?.textContent).toContain('283.6k/1M')
++    // Must remain directly in the visible toolbar, not hidden inside the tucked More menu
++    const controlWrap = contextBtn?.closest<HTMLElement>('[data-composer-control="context"]')
++    expect(controlWrap?.hidden).toBe(false)
++  })
++
++  it('does not implicitly pause FollowPage on wheel, pointerdown, or keyboard scroll', () => {
++    const pause = vi.fn()
++    const step = {
++      id: 'step-1',
++      event: {
++        id: 'ev-1',
++        at: 1,
++        outcome: 'completed' as const
++      },
++      item: {
++        id: 'ev-1',
++        role: 'assistant' as const,
++        body: {
++          kind: 'tool-call' as const,
++          toolCallId: 'tc-1',
++          name: 'read_file',
++          input: { path: 'notes.md' },
++          status: 'completed' as const,
++          output: 'hello world'
++        }
++      }
++    } as unknown as Parameters<typeof FollowPage>[0]['steps'][number]
++
++    const { container } = render(
++      <FollowPage
++        root="/tmp/demo"
++        pose="read"
++        steps={[step]}
++        index={0}
++        settled={true}
++        visible={true}
++        frozen={false}
++        concise={false}
++        pause={pause}
++      />
++    )
++
++    const content = container.querySelector<HTMLElement>('.watch-content')
++    expect(content).not.toBeNull()
++    fireEvent.wheel(content!, { deltaY: 120 })
++    fireEvent.pointerDown(content!)
++    fireEvent.keyDown(content!, { key: 'ArrowDown' })
++    fireEvent.keyDown(content!, { key: 'PageDown' })
++    expect(pause).not.toHaveBeenCalled()
++  })
++
++  it('suppresses ordinary AI replies on collapsed canvas pill while surfacing waiting confirmation', () => {
++    const baseRoom = {
++      speaking: false,
++      opening: false,
++      linked: true,
++      mode: 'closed',
++      project: { root: '/tmp/demo', title: 'Demo', directoryId: 'd-1' },
++      notice: null,
++      modalOpen: false,
++      setMode: vi.fn(),
++      open: vi.fn(),
++      live: {
++        session: 's-1',
++        tab: null,
++        editor: null,
++        remote: null,
++        queueAttention: false,
++        stop: vi.fn(),
++        work: {
++          turn: 't-1',
++          working: false,
++          waiting: false,
++          stopping: false,
++          end: undefined,
++          canStop: false,
++          reply: 'Here is a normal long AI response that belongs in chat.'
++        }
++      }
++    } as unknown as Parameters<typeof StudioCanvasInput>[0]['room']
++
++    const first = render(<StudioCanvasInput room={baseRoom} edge={true} active={true} />)
++    expect(first.container.querySelector('[data-studio-reply]')).toBeNull()
++    first.unmount()
++
++    const waitingRoom = {
++      ...baseRoom,
++      live: {
++        ...baseRoom.live,
++        work: {
++          ...baseRoom.live.work,
++          waiting: true
++        }
++      }
++    } as unknown as Parameters<typeof StudioCanvasInput>[0]['room']
++
++    const second = render(<StudioCanvasInput room={waitingRoom} edge={true} active={true} />)
++    const badge = second.container.querySelector('[data-studio-reply]')
++    expect(badge).not.toBeNull()
++    fireEvent.click(second.container.querySelector('[data-studio-read]')!)
++    expect(baseRoom.setMode).toHaveBeenCalledWith('dock')
++  })
 +})
 diff --git a/src/renderer/src/studio/version-read.test.ts b/src/renderer/src/studio/version-read.test.ts
 new file mode 100644
@@ -10454,3 +11092,76 @@ index fd91d30858d4905e2e9afaad632a4872e0b5d61d..6439199d28be67d253100ce24a3bc777
    it('keeps a later @ in the same run as part of the file query', () => {
      expect(autocompleteAtEnd('看@assets/图标@2x')).toEqual({
        mode: 'mention',
+diff --git a/src/shared/native-chat/transcript/turns/native-chat-fork-offer.test.ts b/src/shared/native-chat/transcript/turns/native-chat-fork-offer.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a77d952fd6ee27535f3d2e8c720f0c24cf7e1958
+--- /dev/null
++++ b/src/shared/native-chat/transcript/turns/native-chat-fork-offer.test.ts
+@@ -0,0 +1,67 @@
++import { describe, expect, it } from 'vitest'
++import { nativeChatForkSupport } from './native-chat-fork-offer'
++
++describe('nativeChatForkSupport', () => {
++  it('offers portable fork even when session forkSupport is unsupported or unknown', () => {
++    const tipPortable = { capabilities: { fork: 'tip' as const, portableFork: true as const } }
++    expect(nativeChatForkSupport('supported', tipPortable, 'unsupported')).toEqual({
++      kind: 'known',
++      fork: 'portable',
++      inheritedOriginal: false
++    })
++    expect(nativeChatForkSupport('supported', tipPortable, 'unknown')).toEqual({
++      kind: 'known',
++      fork: 'portable',
++      inheritedOriginal: false
++    })
++    expect(nativeChatForkSupport('supported', tipPortable, undefined)).toEqual({
++      kind: 'known',
++      fork: 'portable',
++      inheritedOriginal: false
++    })
++
++    const purePortable = { capabilities: { fork: 'portable' as const } }
++    expect(nativeChatForkSupport('supported', purePortable, 'unsupported')).toEqual({
++      kind: 'known',
++      fork: 'portable',
++      inheritedOriginal: false
++    })
++    expect(nativeChatForkSupport('supported', purePortable, undefined)).toEqual({
++      kind: 'known',
++      fork: 'portable',
++      inheritedOriginal: false
++    })
++  })
++
++  it('offers checkpoint fork on cold or historical sessions without waiting on live options', () => {
++    const checkpoint = { capabilities: { fork: 'checkpoint' as const } }
++    expect(nativeChatForkSupport('supported', checkpoint, undefined)).toEqual({
++      kind: 'known',
++      fork: 'checkpoint',
++      inheritedOriginal: false
++    })
++    expect(nativeChatForkSupport('supported', checkpoint, 'unknown')).toEqual({
++      kind: 'known',
++      fork: 'checkpoint',
++      inheritedOriginal: false
++    })
++    expect(nativeChatForkSupport('supported', checkpoint, 'unsupported')).toEqual({ kind: 'none' })
++  })
++
++  it('requires live session support only for non-portable tip agents', () => {
++    const tipOnly = { capabilities: { fork: 'tip' as const } }
++    expect(nativeChatForkSupport('supported', tipOnly, 'unknown')).toEqual({ kind: 'unknown' })
++    expect(nativeChatForkSupport('supported', tipOnly, 'unsupported')).toEqual({ kind: 'none' })
++    expect(nativeChatForkSupport('supported', tipOnly, 'supported', 'supported')).toEqual({
++      kind: 'known',
++      fork: 'tip',
++      inheritedOriginal: true
++    })
++  })
++
++  it('returns none when host does not support fork', () => {
++    expect(
++      nativeChatForkSupport('unsupported', { capabilities: { fork: 'portable' } }, 'supported')
++    ).toEqual({ kind: 'none' })
++  })
++})

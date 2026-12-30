@@ -113,8 +113,18 @@ export function prepareLibrary(home) {
   return async function exercise(page, studio, second) {
     const button = (view, name) => view.getByRole('button', { name, exact: true }).first()
     const lib = page.locator('[data-studio-library]')
-    await button(studio, second ? '全部对话' : '带入已有项目与对话').click()
-    if(second)await button(page,'查看完整记录').click()
+    if (second) {
+      await studio.locator('.nv-side-foot [data-action=settings]').focus()
+      await page.keyboard.press('Meta+k')
+      const finder = page.locator('[data-studio-finder]')
+      await finder.waitFor()
+      await button(finder, '查看完整记录').click()
+      await finder.waitFor({ state: 'hidden' })
+      await page.locator('[data-settings-sidebar]').waitFor()
+      await button(page, '带入项目与对话').click({ timeout: 5000 })
+    } else {
+      await button(studio, '带入已有项目与对话').click()
+    }
     const first = lib.getByText(titles[0], { exact: true }).first()
     await first.waitFor({ timeout: 22000 })
     const index = () => page.evaluate(() => window.api.app.studioLibrary({ kind: 'index' }))
@@ -124,14 +134,6 @@ export function prepareLibrary(home) {
     assert.equal(data.partial, false)
     if (second) {
       assert.deepEqual(data, saved)
-      assert.equal(await button(lib,'更新记录').count(),0)
-      await page.keyboard.press('Escape')
-      await lib.waitFor({state:'hidden'})
-      await studio.locator('.nv-side-foot [data-action=settings]').click()
-      const sidebar=page.locator('[data-settings-sidebar]')
-      await button(sidebar,'对话与记录').click({timeout:5000})
-      await button(page,'带入项目与对话').click({timeout:5000})
-      await first.waitFor()
       await button(lib,'更新记录').waitFor({timeout:20000})
       assert.deepEqual(await index(),saved)
     } else saved = data
@@ -229,8 +231,15 @@ export async function exerciseReturn(page,studio,retained) {
   }
   const id = await bookmark()
   assert.ok(id)
-  await button(studio,'全部对话').click()
-  await button(page,'查看完整记录').click()
+  await studio.locator('.nv-side-foot [data-action=settings]').focus()
+      await page.keyboard.press('Meta+k')
+  const finder = page.locator('[data-studio-finder]')
+  await finder.waitFor()
+  await button(finder, '查看完整记录').click()
+  await finder.waitFor({ state: 'hidden' })
+  await page.locator('[data-settings-sidebar]').waitFor()
+  await button(page, '带入项目与对话').click({ timeout: 5000 })
+  await library.waitFor()
   await button(library,'全部').click()
   await title.click()
   await button(library,'回到续聊').click()

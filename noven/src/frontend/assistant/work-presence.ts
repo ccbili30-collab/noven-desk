@@ -240,13 +240,6 @@ export function workPresence(
       return
     }
     if (visible) contactPose(phaseTip(work))
-    if (followNextAction?.key === key && visible && !document.hidden && !work.waiting && (!work.step?.desk || work.step.failed) &&
-        work.watchCount) {
-      followNextAction = undefined
-      release()
-      follow(activity, pointOfContact())
-      return
-    }
     if (work.working || work.waiting || submitted || witnessed) live = true
     if (!live) return
     if (visible) journey.hold()
@@ -284,48 +277,20 @@ export function workPresence(
               : 'eye'
       show(anchor, icon)
     }
-    const aside = work.aside
-    if (!work.speech && aside) seen.add('legacy:' + aside.text)
-    if (!work.working && !work.speech && work.reply && seen.has('legacy:' + work.reply)) {
-      live = false
-      journey.finish(() => current?.lift())
-      return
-    }
-    const speech =
-      work.speech ??
-      (work.working && aside
-        ? { ...aside, writing: false, clipped: false }
-        : !work.working && work.reply
-          ? { id: 'reply', text: work.reply, at: Date.now(), writing: false, clipped: false }
-          : undefined)
     if (work.waiting) {
-      if (saying || pending) show(anchor, 'clock')
+      if (saying || pending || visible) show(anchor, 'clock')
       return
     }
-    if (!work.working && !speech?.writing) {
+    if (!work.working) {
       live = false
       retainContact()
       journey.finish(() => current?.lift())
     }
-    if (
-      !speech ||
-      !onCanvas ||
-      !visible ||
-      speech.at < since ||
-      (!work.speech && work.events?.some((event) => event.at > speech.at))
-    ) {
-      if ((!live || saying || pending) && !journey.landing()) release()
-      return
-    }
-    const id = 'speech:' + speech.id
-    if (saying === speech.id) {
-      current?.update?.(speech)
-      return
-    }
-    if (seen.has(id)) return
-    show(anchor, 'chat', speech, activity)
-    if (saying) seen.add(id)
-    else if (!cover() && work.speech) pending = activity
+    // Ordinary AI replies stay in the conversation panel; never spawn white canvas whisper bubbles.
+    if ((!live || saying || pending) && !journey.landing()) release()
+    void since
+    void onCanvas
+    return
   }
   return {
     contact(target:Target) {
@@ -380,12 +345,6 @@ export function workPresence(
     },
     reposition() {
       current?.resize()
-      const activity = pending
-      const speech = activity?.work.speech
-      if (activity && speech && cover() && visible) {
-        show(anchor, 'chat', speech, activity)
-        if (saying) seen.add('speech:' + speech.id)
-      }
     },
     touch,
     reflect,

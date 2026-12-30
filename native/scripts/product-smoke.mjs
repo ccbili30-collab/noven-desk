@@ -160,13 +160,18 @@ export async function exerciseFirstVisit(instance, page, studio) {
   await page.keyboard.press('Escape')
   await quick.waitFor({state:'hidden'})
   await action(studio, '带入已有项目与对话').waitFor()
-  await action(studio, '全部对话').click()
+  await studio.locator('.nv-side-foot [data-action=settings]').focus()
+  await page.keyboard.press('Meta+k')
+  const finder = page.locator('[data-studio-finder]')
+  await finder.waitFor()
   assert.equal(await page.locator('[data-studio-welcome], [data-studio-navigation]:visible').count(),0)
   assert.equal(await page.locator('[data-noven-layout]').getAttribute('data-noven-layout'),'closed')
+  await action(finder,'查看完整记录').click()
+  await finder.waitFor({ state: 'hidden' })
+  await page.locator('[data-settings-sidebar]').waitFor()
+  await action(page, '带入项目与对话').click()
   const library = page.locator('[data-studio-library]')
-  await action(page,'查看完整记录').click()
   await library.waitFor()
-  assert.equal(await action(library,'带入项目与对话').count(),0)
   assert.deepEqual(await page.evaluate(() => window.api.app.studioLibrary({ kind: 'index' })), {
     kind: 'index',
     threads: [],
@@ -175,6 +180,10 @@ export async function exerciseFirstVisit(instance, page, studio) {
   assert.equal(await library.locator('[data-studio-transcript]').count(), 0)
   await page.keyboard.press('Escape')
   await library.waitFor({ state: 'hidden' })
+  if (await settings.isVisible()) {
+    await action(settings, '回到画布').click()
+    await settings.waitFor({ state: 'hidden' })
+  }
   await action(studio,'新建助手').waitFor()
   await studio.locator('.nv-side-foot').waitFor()
   // Kill only this test's own isolated canvas worker. A synthetic alert would not test recovery.

@@ -111,6 +111,7 @@ export interface CanvasInjected {
 export type WindowProps = CanvasLayout & PropsStore<ReturnType<typeof createCanvasStore>> & ViewProps<CanvasInjected> & {
   readonly visit?: { root: string; path: string; fileId?: string }
   readonly t: import('./locales.ts').ShellT
+  readonly visible?: boolean
   readonly findWork?: () => void
   readonly canChat: boolean
   readonly configureAgent: () => void

@@ -28,7 +28,7 @@ run() {
     NODE_OPTIONS=--max-old-space-size=6820 "$@"
 }
 run node -e "if (process.versions.node.split('.')[0] !== '24') throw Error('需要第 24 版的脚本运行环境')"
-run cargo --version
+if [[ "$reuse" -eq 0 ]]; then run cargo --version; fi
 run node scripts/prepare.mjs
 run node scripts/snapshot.mjs --compare
 (

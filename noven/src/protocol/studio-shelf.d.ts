@@ -31,6 +31,8 @@ export type ShelfAdmission = {ok:true;localFolder?:string} | {ok:false; issue?:R
 export type ShelfResult = ShelfAdmission & {kind:'shelf-result'; request:string}
 export type ShelfRequest =
   | { kind:'bot'; key?: string }
+  | { kind:'bot-rename'; key: string; name: string }
+  | { kind:'bot-settings'; key: string }
   | { kind:'new-group' }
   | { kind:'pair' }
   | { kind:'folder-drop'; file:unknown }

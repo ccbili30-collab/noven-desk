@@ -240,9 +240,6 @@ export function WalkingPaper({ room, root }: Props) {
         <div
           className="nv-sp-focus-body"
           ref={body}
-          onWheel={walk.pause}
-          onPointerDown={walk.pause}
-          onKeyDown={walk.pause}
         >
           {editing
             ? <Suspense fallback={null}>

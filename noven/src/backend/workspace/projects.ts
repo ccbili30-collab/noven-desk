@@ -83,11 +83,18 @@ export async function serveProjects(request: Request, ctx: WorkHost, busy: (root
     if ((await projectPointers(ctx)).some(p => p.root === rawRoot)) return new Response('projectChanged', { status: 409 })
     return new Response('unregistered workspace', { status: 403, headers: JSON_HEADERS })
   }
+  const normalizedRaw = normalizeRoot(rawRoot)
+  let unregisterTarget = root
   if (op === 'unregister') {
     const reg = await projectPointers(ctx)
-    if (!reg.some(row => normalizeRoot(row.root) === root)) {
+    const matched = reg.find(row => {
+      const saved = normalizeRoot(row.root)
+      return saved === root || saved === normalizedRaw
+    })
+    if (!matched) {
       return new Response('unregistered workspace', { status: 403, headers: JSON_HEADERS })
     }
+    unregisterTarget = matched.root
   }
   if ((op === 'unregister' || op === 'trash') && busy(root, await projectDirectoryId(root).catch(() => null))) {
     return new Response('engineeringBusy', { status: 409 })
@@ -104,10 +111,11 @@ export async function serveProjects(request: Request, ctx: WorkHost, busy: (root
       return new Response(JSON.stringify({ ok: true, row: await projectAt(ctx, root) }), { headers: JSON_HEADERS })
     }
     case 'unregister': {
-      if (isMiscProjectRoot(root)) return bad('misc project cannot be removed')
-      await unmountProject(ctx, root)
-      await unregisterProject(root)
-      onRemoved?.(root)
+      if (isMiscProjectRoot(root) || isMiscProjectRoot(unregisterTarget)) return bad('misc project cannot be removed')
+      await unmountProject(ctx, unregisterTarget)
+      await unregisterProject(unregisterTarget)
+      onRemoved?.(unregisterTarget)
+      if (unregisterTarget !== root) onRemoved?.(root)
       return new Response(JSON.stringify({ ok: true }), { headers: JSON_HEADERS })
     }
     case 'rename': {

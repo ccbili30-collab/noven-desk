@@ -17,18 +17,8 @@ export function sharePointer(report: (held:boolean)=>void, focusCanvas: (x?:numb
       editorFocus(!!field && (field.isContentEditable || field.matches('input,textarea,select,[role=textbox]')))
     },options)
     doc.addEventListener('focusout',()=>editorFocus(false),options)
-    // Real input inside a canvas never bubbles to its parent window.
-    if(doc!==document) {
-      doc.addEventListener('wheel',event=>{
-        if(event.isTrusted && (event.deltaX || event.deltaY))takeCanvas()
-      },{...options,passive:true})
-      doc.addEventListener('pointerdown',event=>{
-        if(event.isTrusted && event.isPrimary)takeCanvas()
-      },options)
-      doc.addEventListener('keydown',event=>{
-        if(event.isTrusted && !event.repeat && !['Shift','Control','Alt','Meta','CapsLock'].includes(event.key))takeCanvas()
-      },options)
-    }
+    // Canvas scrolling, clicking, or typing never implicitly detaches explicit follow mode.
+    void takeCanvas
     doc.addEventListener('pointerup',event=>{
       if (!event.isTrusted || !event.isPrimary || event.button!==0) return
       const offset = doc.defaultView?.frameElement?.getBoundingClientRect()

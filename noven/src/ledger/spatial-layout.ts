@@ -23,10 +23,10 @@ async function layoutDestination(projectRoot: string, create: boolean): Promise<
 /**
  * Only a missing layout is empty; corrupt or inaccessible data must not be overwritten.
  * @param projectRoot Project containing this layout.
- * @param inventory Complete verified entries, or 'near' for a first view without searching for moved originals.
+ * @param inventory Complete verified entries, 'full' to scan moved originals, or 'near'/omitted for fast verification.
  * @returns Both the decoded layout and the original text needed to detect a competing save.
  */
-export async function readSpatialLayoutSnapshot(projectRoot: string, inventory?: readonly WorkspaceEntry[] | 'near'): Promise<{
+export async function readSpatialLayoutSnapshot(projectRoot: string, inventory?: readonly WorkspaceEntry[] | 'near' | 'full'): Promise<{
   raw: string | null; store: Record<string, unknown>
 }> {
   const state = await readLayoutFile(projectRoot)

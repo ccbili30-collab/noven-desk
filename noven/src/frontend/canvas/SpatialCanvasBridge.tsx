@@ -359,9 +359,25 @@ function WorkspaceCanvas(p: CanvasProps & { currentProject: ProjectFocus }) {
     uiCopy,
   }), [skipStarter,activePersisted, displayedFolder, p.session, p.t, project, projectRoot, trashItems, trashFailed, uiCopy, visibleTree])
   const incomplete = visibleTree?.failed || !!visibleTree?.issues?.length
-  const readingTree = !visibleTree || ((incomplete || visibleTree.preview) && !!payload.isEmptyHall)
+  const readingTree = !visibleTree || ((incomplete || listedLayout(visibleTree) === 'cached') && !!payload.isEmptyHall)
   const showBoard = iframeReady && !readingTree && layoutStatus !== 'loading'
-  const interactive = showBoard && !visibleTree?.failed && layoutStatus === 'ready'
+  const surfaceVisible = p.visible !== false
+  const interactive = showBoard && surfaceVisible && !visibleTree?.failed && layoutStatus === 'ready'
+  const [revealTick, setRevealTick] = useState(0)
+  const collapsedRef = useRef(false)
+  useEffect(() => {
+    const node = hostRef.current
+    if (!node || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(entries => {
+      const rect = entries[0]?.contentRect
+      if (!rect) return
+      const collapsed = rect.width < 1 || rect.height < 1
+      if (collapsedRef.current && !collapsed) setRevealTick(tick => tick + 1)
+      collapsedRef.current = collapsed
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   useLayoutEffect(()=>{
     // A failed write freezes the desk. Preserve its geometry without accepting keyboard actions.
     const frame=iframeRef.current
@@ -502,15 +518,16 @@ function WorkspaceCanvas(p: CanvasProps & { currentProject: ProjectFocus }) {
   scopeRef.current = payload.scopeId
   useEffect(() => { showStarter(undefined); showContext(undefined); setLink(undefined); setMenu(undefined); setCreating(undefined); setPromotion(undefined);showTrashMenu(undefined) }, [projectRoot, payload.scopeId])
   useEffect(() => {
-    if (!showBoard) return
+    if (!showBoard || !surfaceVisible) return
     const win = iframeRef.current?.contentWindow
     if (!win) return
     const shown = win.document.querySelector<HTMLElement>('#folder-drawer-bg.open .fd-drawer')?.dataset
     const drawer = shown?.folderPath && { path: shown.folderPath, fileId: shown.folderId,
       fresh: buildFolderDrawerData(p.t, visibleTree, shown.folderPath, p.owner, activePersisted, shown.folderId) }
     win.postMessage({ type: 'NOVEN_SPATIAL_SYNC', payload: { ...payloadRef.current, visit, drawer, deskKey, sessionId: p.session, persisted: activePersisted, trash: trashItems } }, window.location.origin)
+    win.dispatchEvent(new Event('resize'))
     if (!visit) afterSync()
-  }, [activePersisted, afterSync, deskKey, trashItems, showBoard, p.session, payload, visit])
+  }, [activePersisted, afterSync, deskKey, trashItems, showBoard, surfaceVisible, revealTick, p.session, payload, visit])
 
   // Push live AI active operations (green running beam / liquid blur mist) into spatial canvas.
   useEffect(() => {
@@ -552,8 +569,8 @@ function WorkspaceCanvas(p: CanvasProps & { currentProject: ProjectFocus }) {
   // 不再按译文宽度叠放浮钮，窄屏也不允许遮住刷新、废纸篓或正在编辑的文件。
   useEffect(() => {
     if (!iframeReady) return
-    iframeRef.current?.contentWindow?.postMessage({ type: 'NOVEN_SPATIAL_PAUSE', paused: focus !== null }, window.location.origin)
-  }, [focus, iframeReady])
+    iframeRef.current?.contentWindow?.postMessage({ type: 'NOVEN_SPATIAL_PAUSE', paused: focus !== null || !surfaceVisible }, window.location.origin)
+  }, [focus, iframeReady, surfaceVisible])
 
   useEffect(() => {
     const frame = iframeRef.current

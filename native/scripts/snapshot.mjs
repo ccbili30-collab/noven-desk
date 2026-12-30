@@ -36,6 +36,8 @@ const newModules = [
   'src/renderer/src/studio/version-checkout.ts',
   'src/renderer/src/studio/thread-activity.ts',
   'src/renderer/src/studio/AssistantPlace.tsx',
+  'src/renderer/src/studio/AssistantPlace.test.tsx',
+  'src/renderer/src/studio/studio-ui-v24.test.tsx',
   'src/renderer/src/components/plugins/list/plugin-public-catalog.test.ts',
   'src/renderer/src/studio/preview/recent-windows.ts',
   'src/renderer/src/studio/observe-issued.ts',
@@ -307,6 +309,10 @@ const newModules = [
   'src/main/startup/studio-service.ts',
   'src/main/startup/studio-sources.test.ts',
   'src/main/startup/studio-sources.ts',
+  'src/renderer/src/studio/AssistantPlace.test.tsx',
+  'src/renderer/src/studio/StudioShelfDialogs.tsx',
+  'src/renderer/src/studio/StudioShelfDialogs.test.tsx',
+  'src/renderer/src/studio/shelf-project.test.ts',
   'src/renderer/src/studio/StudioFrame.tsx',
   'src/renderer/src/studio/StudioGrip.tsx',
   'src/renderer/src/studio/StudioShell.tsx',
@@ -330,7 +336,8 @@ const newModules = [
   'src/renderer/src/studio/use-studio-room.ts',
   'src/renderer/src/studio/use-studio-session.ts',
   'src/shared/agent-session/journal/studio-sources-schema.ts',
-  'src/shared/app-lifecycle/identity/lab-policy.ts'
+  'src/shared/app-lifecycle/identity/lab-policy.ts',
+  'src/shared/native-chat/transcript/turns/native-chat-fork-offer.test.ts'
 ]
 const check = process.argv.length === 3 && process.argv[2] === '--check'
 const compare = process.argv.length === 3 && process.argv[2] === '--compare'

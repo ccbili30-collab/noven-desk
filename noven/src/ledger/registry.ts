@@ -230,7 +230,8 @@ export async function projectRootPath(root: string): Promise<string> {
   if (!isAbsolute(root)) throw invalidEntry('Missing absolute project path')
   try { return await realpath(root) }
   catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return normalizeRoot(root)
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'ENOENT' || code === 'ENOTDIR') return normalizeRoot(root)
     throw error
   }
 }
@@ -242,7 +243,8 @@ export async function projectRootPath(root: string): Promise<string> {
  */
 export async function registryRow(root: string): Promise<RegisteredProject | undefined> {
   const canonical = await projectRootPath(root)
-  return (await loadFile()).projects.find(p => p.root === canonical)
+  const target = normalizeRoot(canonical)
+  return (await loadFile()).projects.find(p => p.root === canonical || normalizeRoot(p.root) === target)
 }
 
 type ProjectRecords = Awaited<ReturnType<typeof loadFile>>
@@ -380,12 +382,20 @@ export async function registerProject(root: string, opts: { id?: string; title?:
  */
 export async function unregisterProject(root: string, removedDirectoryId?: string): Promise<readonly RegisteredProject[]> {
   const canonical = await projectRootPath(root)
-  if (canonical === await projectRootPath(resolveMiscProjectRoot())) throw new Error('misc project cannot be unregistered')
+  const misc = await projectRootPath(resolveMiscProjectRoot())
+  const normalizedCanonical = normalizeRoot(canonical)
+  const normalizedRaw = normalizeRoot(root)
+  if (normalizedCanonical === normalizeRoot(misc) || normalizedRaw === normalizeRoot(misc)) {
+    throw new Error('misc project cannot be unregistered')
+  }
   return withRegistryLock(async file => {
-    const row = file.projects.find(p => p.root === canonical)
+    const row = file.projects.find(p => {
+      const saved = normalizeRoot(p.root)
+      return p.root === canonical || saved === normalizedCanonical || saved === normalizedRaw
+    })
     if (!row) return file.projects
     const next = file.projects.filter(p => p !== row)
-    const directoryId = row.directoryId ?? removedDirectoryId ?? await projectDirectoryId(canonical)
+    const directoryId = row.directoryId ?? removedDirectoryId ?? await projectDirectoryId(canonical).catch(() => null)
     const detached = directoryId ? [...file.detached, { ...row, directoryId }] : file.detached
     await saveFile(file, next, detached)
     return next

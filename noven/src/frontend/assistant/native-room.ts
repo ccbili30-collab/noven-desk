@@ -104,10 +104,7 @@ export function nativeRoom(token: string) {
     if(x!==undefined && y!==undefined && x>=bounds.left && x<=bounds.right && y>=bounds.top && y<=bounds.bottom) return
     port?.postMessage({kind:'attention',root:owner.root,directoryId:owner.directoryId})
   },()=>{
-    if (!exposed || modalOpen || document.hidden) return
-    presence.stay()
-    const latest=activity.current.getSnapshot()
-    if (latest && (following || latest.work.working)) act('detach',latest)
+    // Follow state is toggled explicitly; passive canvas gestures never emit implicit detach.
   },active=>{
     if(editing===active) return
     editing=active

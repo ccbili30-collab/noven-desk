@@ -18,7 +18,7 @@ type Item = Option|false|undefined|null
 type ExtraActions = {items():MenuEntry[];select(key:string):void}
 
 /** The right click menu and the visible disclosure share the same commands. */
-export function useRowMenu(items:Item[],extra?:ExtraActions){
+export function useRowMenu(items:Item[],extra?:ExtraActions,extraFirst=false){
   const [at,open]=useState<{node:HTMLElement;rect?:DOMRect}>()
   const options=items.filter((option):option is Option=>!!option)
   const context=(event:MouseEvent<HTMLElement>)=>{
@@ -26,13 +26,18 @@ export function useRowMenu(items:Item[],extra?:ExtraActions){
     event.stopPropagation()
     open({node:event.currentTarget,rect:new DOMRect(event.clientX,event.clientY,1,1)})
   }
+  const baseItems:MenuEntry[]=options.map(({icon,label,disabled},i)=>({icon:glyph(icon,15),label,disabled:!!disabled,id:String(i)}))
+  const extraItems=extra?.items()??[]
+  const menuItems:MenuEntry[]=extraFirst && extraItems.length
+    ? [...extraItems, ...(baseItems.length ? [{ type: 'separator' as const, id: 'extra-top-sep' }, ...baseItems] : [])]
+    : [...baseItems, ...extraItems]
   return {
     context,
     toggle:(event:MouseEvent<HTMLButtonElement>)=>open(at?undefined:{node:event.currentTarget}),
     active:!!at,
     menu:at&&<Menu open portal dense autoFocus align="end" anchor={null} anchorElement={at.node}
       getAnchorRect={()=>at.rect??at.node.getBoundingClientRect()} onClose={()=>open(undefined)}
-      items={[...options.map(({icon,label,disabled},i)=>({icon:glyph(icon,15),label,disabled:!!disabled,id:String(i)})),...(extra?.items()??[])]}
+      items={menuItems}
       onSelect={key=>{open(undefined);const option=options[Number(key)];if(option)option.run();else extra?.select(key)}}/>
   }
 }
@@ -119,7 +124,7 @@ export function ShelfRow(p:TitleProps){
       if(saveShelfChoice('noven.cover.'+id,String(next)))order.refreshCovers()
     }},
     p.searchTree&&{icon:'search',label:command('searchTree').label,run:()=>window.dispatchEvent(new Event('noven:tree-search-toggle'))}
-  ],p.extra)
+  ],p.extra,!!p.disabled)
   const showState=state && (narrow||!opened||tree||p.offline||p.signalOnly)
   const label=[name,info,state&&progress[state],p.offline&&words.offlineChat].filter(Boolean).join(' · ')
   const light=showState&&<i data-state={state} aria-hidden="true"/>
@@ -128,19 +133,20 @@ export function ShelfRow(p:TitleProps){
     data-missing={p.disabled||p.offline} {...(!editing&&order.drag(id))} onContextMenu={editing?undefined:context}>
     {editing&&p.rename?<ShelfName label={words.renameWorld} title={name} save={p.rename} exit={()=>rename(false)}/>:<>
       <Button className={'nv-shelf-place'+(tree?' nv-stree-root-main':'')} variant="plain" title={hint} aria-label={label}
-        aria-current={active?'page':undefined} onClick={narrow&&showState?p.attention??select:select}>
+        aria-current={active?'page':undefined} onClick={p.disabled?more:narrow&&showState?p.attention??select:select}>
         <img loading="lazy" className="nv-shelf-cover" draggable="false" src={asset(covers[image]!)} alt=""/>
         {!narrow&&<span className="nv-place-text">
           <strong className={tree?'nv-stree-root-lbl':undefined}>{name}</strong>
           {!!info&&<small>{p.detailIcon&&glyph(p.detailIcon,12)}<span>{info}</span></small>}
         </span>}
         {narrow&&light}
-        {(p.disabled||p.offline)&&glyph('alert',14)}
+        {narrow&&(p.disabled||p.offline)&&glyph('alert',14)}
       </Button>
       {!narrow&&<>
 
         {showState?<Button variant="plain" className="nv-work-signal" onClick={p.attention??select} title={label}>
           {light}<span>{progress[state]}</span></Button>:pinned&&<span className="nv-shelf-mark">{glyph('pin',13)}</span>}
+        {(p.disabled||p.offline)&&<span className="nv-shelf-alert" aria-hidden="true">{glyph('alert',14)}</span>}
         <ActionButton className="nv-slot-menu" action="more" label={name+' · '+words.worldActions} hit={24} aria-expanded={shown} onClick={more}/>
         {p.create&&<ActionButton className="nv-shelf-write" action={p.create.action} hit={24} disabled={!!p.create.disabled} onClick={p.create.run}/>}
         {toggle&&<ActionButton className={tree?'nv-stree-fold':undefined} action={opened?'fold':'expand'}

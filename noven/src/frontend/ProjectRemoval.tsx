@@ -15,10 +15,11 @@ export type ProjectAction = (key: string, row: ProjectRow) => void
 /** Only a registered local folder can be sent to this computer's trash. */
 export function removalItems(row: ProjectRow): MenuEntry[] {
   if (row.misc) return []
+  if (row.missing) return [actionItem('removeProject')]
   return [
     { type: 'separator', id: 'project-removal' },
     actionItem('removeProject'),
-    ...(!row.missing && row.directoryId ? [actionItem('trashProject')] : []),
+    ...(row.directoryId ? [actionItem('trashProject')] : []),
   ]
 }
 

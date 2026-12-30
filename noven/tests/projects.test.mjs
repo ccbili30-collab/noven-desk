@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, realpath, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, realpath, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { profile } from './support.mjs'
 
@@ -232,4 +232,29 @@ test('one gesture creates a plain project, repository initialisation is only for
   assert.equal((await create({})).title, 'My World 4')
   assert.ok((await request('noven-projects', { op: 'register', root: first.root, git: true })).ok)
   assert.equal(existsSync(join(first.root, '.git')), false)
+})
+
+test('missing projects and paths replaced by a regular file unregister cleanly with normalized paths', async t => {
+  const data = await setup(t)
+  const { request, projects } = await data.start()
+  const { row: gone } = await (await request('noven-projects', { op: 'create', title: '已删项目' })).json()
+  const { row: replaced } = await (await request('noven-projects', { op: 'create', title: '同名占坑' })).json()
+  await rm(gone.root, { recursive: true, force: true })
+  await rm(replaced.root, { recursive: true, force: true })
+  await writeFile(replaced.root, 'now a regular file')
+
+  const listed = await projects()
+  assert.equal(listed.find(item => item.root === gone.root).missing, true)
+  assert.equal(listed.find(item => item.root === replaced.root).missing, true)
+
+  // Unregistering a deleted folder with trailing slash succeeds without 403/500.
+  const resGone = await request('noven-projects', { op: 'unregister', root: gone.root + '/' })
+  assert.equal(resGone.status, 200)
+  // Unregistering a path now occupied by a regular file succeeds without throwing invalidEntry.
+  const resReplaced = await request('noven-projects', { op: 'unregister', root: replaced.root })
+  assert.equal(resReplaced.status, 200)
+
+  const remaining = await projects()
+  assert.equal(remaining.some(item => item.root === gone.root), false)
+  assert.equal(remaining.some(item => item.root === replaced.root), false)
 })

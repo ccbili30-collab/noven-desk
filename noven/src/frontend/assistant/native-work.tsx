@@ -171,14 +171,17 @@ function WorkBadge({room,desk,root,activity}:Props & {activity:StudioActivity}){
     room.act('follow',activity,origin ?? {x:rect.left+rect.width/2,y:rect.top+rect.height/2})
   }
   if (view.managedStatus || view.following || (dismissed && !busy)) return <>{details}{comparison}</>
+  // Ordinary AI replies stay in the conversation panel; only surface waiting/problem/follow/diff capsules on canvas.
+  const isOrdinaryReply = !canWatch && !busy && !work.end && !issue && !work.waiting && !latest
+  if (isOrdinaryReply) return null
   if(!canWatch && (work.waiting && scene?.promptInView && !selected || (!text && !issue) || (!busy && !latest && view.visible && !issue)))return null
   // The resting strip owns generic progress, stop and reception. Only surface actionable work here.
-  if(!canWatch && view.edge && !latest && !work.end && !issue && (work.waiting || !busy || !cue)) return null
+  if(!canWatch && view.edge && !latest && !work.end && !issue && !work.waiting && (!busy || !cue)) return null
   const primary=!canWatch && latest && !busy && !work.end && !issue
   return <>
     {details}
     <div className="nv-native-work" data-follow={canWatch} data-compact={view.compact} data-wait={work.waiting}
-      data-reply={!canWatch && !busy && !work.end && !latest} data-active={busy} data-error={!!work.end} data-problem={!!issue} role="group" aria-label={words.message}>
+      data-active={busy} data-error={!!work.end} data-problem={!!issue} role="group" aria-label={words.message}>
       <Button variant="plain" className="nv-work-link" aria-label={canWatch?watchLabel:issue?issueText.cause:primary ? copy.compare : copy.opened}
         onClick={canWatch?(event)=>watch(event.currentTarget):issue?(event)=>explain({item:issue.item,button:event.currentTarget}):primary?()=>compare(latest.path):open}
         title={canWatch?watchLabel:issue?issueText.cause:primary?latest.path:text}>

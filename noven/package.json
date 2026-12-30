@@ -11,8 +11,9 @@
   },
   "scripts": {
     "precheck": "node scripts/prepare-editor.mjs",
-    "check": "tsc -p tsconfig.json && npm run check:controls",
+    "check": "tsc -p tsconfig.json && npm run check:controls && npm run check:design",
     "check:controls": "node scripts/verify-controls.mjs",
+    "check:design": "node scripts/check-design.mjs",
     "build": "npm run check && node scripts/build.mjs",
     "start": "node dist/main.mjs",
     "package": "npm run build && node scripts/package.mjs",

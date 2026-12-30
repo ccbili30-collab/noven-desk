@@ -31,12 +31,42 @@ export function WorkMode({room,index,narrow}:Props) {
   return <Button variant="plain" size="sm" className="nv-mode nv-work-modes"
     data-approval={approval||undefined} data-agent={agent} aria-label={label} title={label}
     onClick={()=>room.perspective(!agent)}>
-    {glyph(agent?'chat':'brush',16)}{!narrow && (agent?words.agentName:words.handMode)}
+    <span className="nv-mode-icon">{glyph(agent?'chat':'brush',16)}</span>
+    {!narrow && <span className="nv-mode-label">{agent?words.agentName:words.handMode}</span>}
   </Button>
 }
 
 
 function keyOf(row:ProjectRow) { return row.directoryId ?? row.root }
+
+function BotShelfRow({bot,active,narrow,room,info,hint}:{
+  bot:WorldEntry['shelf']['bots'][number]
+  active:boolean
+  narrow:boolean
+  room:WorldEntry['room']
+  info:string
+  hint:string
+}){
+  const [editing,rename]=useState(false)
+  const {context,toggle,active:shown,menu}=useRowMenu([
+    !bot.group && !!room && {icon:'edit',label:words.renameBot,run:()=>rename(true)},
+    !!room && {icon:'settings',label:words.botSettings,run:()=>room.shelfAction({kind:'bot-settings',key:bot.key})},
+  ])
+  return <div className="nv-bot-line" data-here={active} data-options={shown||undefined} onContextMenu={editing?undefined:context}>
+    {editing && !bot.group ? <ShelfName title={bot.label} label={words.renameBot} exit={()=>rename(false)}
+      save={name=>{room?.shelfAction({kind:'bot-rename',key:bot.key,name})}}/> : <>
+      <Button data-here={active} aria-current={active?'page':undefined}
+        variant="plain" className="nv-shelf-place" title={hint} aria-label={bot.server?hint:bot.label}
+        onClick={()=>room?.shelfAction({kind:'bot',key:bot.key})}>
+        <span className="nv-bot-face">{bot.group?glyph('assistant',16):Array.from(bot.label)[0]||glyph('assistant',16)}</span>
+        {!narrow&&<span className="nv-place-text"><strong>{bot.label}</strong>{info&&<small>{info}</small>}</span>}
+        {!narrow&&bot.state&&<span className="nv-work-signal"><i data-state={bot.state}/>{progress[bot.state]}</span>}
+      </Button>
+      {!narrow&&room&&<ActionButton className="nv-slot-menu" action="more" label={bot.label+' · '+words.botActions} hit={24} aria-expanded={shown} onClick={toggle}/>}
+      {menu}
+    </>}
+  </div>
+}
 
 type ShelfProps = {
   entry:WorldEntry
@@ -135,8 +165,7 @@ export function WorkThreads({entry:e,index,narrow,manage,remove,root,children}:S
       if(!saveShelfChoice('noven.shelf.by-host',grouped?'':'1'))return
       group(!grouped)
       hide(false)
-    }},
-    {icon:'folder',label:t('create.library'),run:manage}
+    }}
   ])
   const places=entries.filter(item=>{
     if(filter==='remote')return 'place' in item
@@ -180,27 +209,19 @@ export function WorkThreads({entry:e,index,narrow,manage,remove,root,children}:S
       {(!hideBots||narrow)&&shelf.bots.map(bot=>{
         const info=[bot.group?t('create.joined'):undefined,bot.server].filter(Boolean).join(' · ')
         const hint=[bot.label,info,bot.state&&progress[bot.state]].filter(Boolean).join(' · ')
-        return <Button key={bot.key} data-here={shelf.chosenBot===bot.key} aria-current={shelf.chosenBot===bot.key?'page':undefined}
-          variant="plain" className="nv-shelf-place" title={hint} aria-label={bot.server?hint:bot.label}
-          onClick={()=>room?.shelfAction({kind:'bot',key:bot.key})}>
-          <span className="nv-bot-face">{bot.group?glyph('assistant',16):Array.from(bot.label)[0]||glyph('assistant',16)}</span>
-          {!narrow&&<span className="nv-place-text"><strong>{bot.label}</strong>{info&&<small>{info}</small>}</span>}
-          {!narrow&&bot.state&&<span className="nv-work-signal"><i data-state={bot.state}/>{progress[bot.state]}</span>}
-        </Button>
+        return <BotShelfRow key={bot.key} bot={bot} active={shelf.chosenBot===bot.key} narrow={narrow} room={room} info={info} hint={hint}/>
       })}
-      <div data-entry-zone="" className="nv-shelf-group" data-slot="project">
-        <div className="nv-shelf-head">
-          {narrow?<ActionButton action="search" label={words.shelfFind} hit={32} onClick={()=>{e.expand();room?room.findWork():manage()}}/>:<>
-            <Button variant="plain" aria-expanded={!hidden} onClick={()=>hide(!hidden)}>
-              {filter==='working'?words.workOnly:filter==='remote'?words.awayOnly:t('create.projects')}{glyph(hidden?'right':'down',12)}
-            </Button>
-            <ActionButton action="projectFilter" hit={24} aria-expanded={filterMenu.active} aria-pressed={filter!=='any'||grouped}
-              onClick={filterMenu.toggle}/>{filterMenu.menu}
-            {plus(false)}
-          </>}
-        </div>
+      {(!narrow || making) && <div data-entry-zone="" className="nv-shelf-group" data-slot="project">
+        {!narrow && <div className="nv-shelf-head">
+          <Button variant="plain" aria-expanded={!hidden} onClick={()=>hide(!hidden)}>
+            {filter==='working'?words.workOnly:filter==='remote'?words.awayOnly:t('create.projects')}{glyph(hidden?'right':'down',12)}
+          </Button>
+          <ActionButton action="projectFilter" hit={24} aria-expanded={filterMenu.active} aria-pressed={filter!=='any'||grouped}
+            onClick={filterMenu.toggle}/>{filterMenu.menu}
+          {plus(false)}
+        </div>}
         {making && <WorldForm entry={e}/>}
-      </div>
+      </div>}
       <div className="nv-project-stack" hidden={!narrow&&hidden}>{places.map((item,i)=>{
         const id=item.key
         const neighbor=(at:number)=>{
@@ -230,7 +251,7 @@ export function WorkThreads({entry:e,index,narrow,manage,remove,root,children}:S
         const address=row.directoryId
         const tree=here&&!agent&&!narrow
         const home=()=>{
-          if(row.missing)return manage()
+          if(row.missing)return
           if(base){room?.shelfAction({kind:'local-place'});return root()}
           void e.desk.open(row)
         }

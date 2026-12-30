@@ -141,26 +141,29 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
   const useMedia = selector(room?.media ?? createSnapshotStore<{id:string;name:string;root:string}|null>(null))
   const useWalk = selector(room?.walk.branch ?? createSnapshotStore<Branch|null>(null))
   const useThreads=selector(room?.threads ?? createSnapshotStore<StudioThreads>({agentMode:false,current:null,rows:[]}))
-  const useFinder=selector(room?.finder ?? createSnapshotStore(false))
   const useShelf=selector(room?.shelf ?? createSnapshotStore<ShelfIndex>({bots:[],computers:[],places:[]}))
   const useNavigation = selector(room?.view ?? createSnapshotStore({following:false,compact:false, visible:false, waiting:false, foldNavigation:false}))
   const usePage = selector(page)
   const useSettings = selector(desk.preferences)
   function Studio() {
     useLayoutEffect(() => {room?.present()}, [])
+    useEffect(() => {
+      if (typeof window === 'undefined' || window.NovenDesign?.inspect) return
+      const devOrTest =
+        window.location.search.includes('novenInspect') ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname === 'localhost'
+      if (devOrTest) void import('../../scripts/noven-design/inspect.js')
+    }, [])
     const active = usePage(x => x)
     const project = tree.useProject(x => x)
     const projects = library.useProjects(x => x)
     const conversations=useThreads(value=>value)
     const removal = useProjectRemoval(t, desk, conversations)
-    const finding=useFinder(value=>value)
     const shelf = useShelf(value=>value)
     const foldedForReading = useNavigation(view => !!view.foldNavigation)
     const atDoor = !project && active==='desk' && options.firstRun && !shelf.visiting && !shelf.chosenBot
     const entry = atDoor && !shelf.bots.length && !shelf.places.length
-    const [sidebarFolded, setSidebarFolded] = useState<boolean>()
-    const [showWhileReading, setShowWhileReading] = useState(false)
-    useLayoutEffect(() => { if (!foldedForReading) setShowWhileReading(false) }, [foldedForReading])
     const walk = useWalk(state=>state?.root===project?.root?state:null)
     const missing = tree.useTree(value => {
       if (!walk?.fileId || !value || value.scope !== walk.root || value.failed || value.preview) return false
@@ -171,11 +174,13 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
       if (missing && walk) room?.walk.invalidate(walk)
     }, [missing, walk])
     const media = useMedia(state=>state?.root===project?.root?state:null)
-    const narrow = !media && !walk && ((sidebarFolded ?? !!entry) || (foldedForReading && !showWhileReading))
-    const setNarrow = (value:boolean) => {
-      setSidebarFolded(value)
-      setShowWhileReading(!value && foldedForReading)
-    }
+    const autoNarrow = !media && !walk && (!!entry || foldedForReading)
+    const [sidebarFolded, setSidebarFolded] = useState<boolean>()
+    useLayoutEffect(() => {
+      if (foldedForReading) setSidebarFolded(undefined)
+    }, [foldedForReading])
+    const narrow = sidebarFolded ?? autoNarrow
+    const setNarrow = (value: boolean) => setSidebarFolded(value)
     const sections = project ? projectSettings : globalSettings
     const tabs = trial ? sections.filter(tab => tab !== 'agent') : sections
     const [requestedTab, setSettings] = useState<(typeof projectSettings)[number]>()
@@ -220,13 +225,16 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
     const chatOpen = !useFold(x => x.auxiliaryCollapsed) && !room && !trial
     const visible = chatOpen && !entry && active === 'desk' && !!project
     const current = projects.find(row => row.root === project?.root && !row.missing)
-    const roomOwner = !entry && active === 'desk' && current ? current : undefined
+    const hostProject = !entry && current ? current : undefined
+    const roomOwner = active === 'desk' ? hostProject : undefined
     useLayoutEffect(() => {
-      room?.project(roomOwner ? {root:roomOwner.root, title:roomOwner.title, directoryId:roomOwner.directoryId, personal:!roomOwner.misc} : null)
-    }, [roomOwner?.root, roomOwner?.title, roomOwner?.directoryId])
+      room?.project(hostProject ? {root:hostProject.root, title:hostProject.title, directoryId:hostProject.directoryId, personal:!hostProject.misc} : null)
+    }, [hostProject?.root, hostProject?.title, hostProject?.directoryId])
     const agentMode=!!(roomOwner || shelf.visiting) && conversations.agentMode
     const workspace=useRef<HTMLDivElement>(null)
+    const roomSection=useRef<HTMLElement>(null)
     useLayoutEffect(()=>{if(workspace.current)workspace.current.inert=!!shelf.visiting},[shelf.visiting])
+    useLayoutEffect(()=>{if(roomSection.current)roomSection.current.inert=active !== 'desk'},[active])
     const switchMode=room && (roomOwner || shelf.visiting) && <WorkMode room={room} index={conversations} narrow={narrow}/>
     const scope = !trial && !room && current ? chatScope(current) : undefined
     const surface=usePlacement(scope)
@@ -317,7 +325,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
         }
       }
     },[treeSource])
-    const manage=()=>{if(shelf.visiting || shelf.chosenBot)room?.shelfAction({kind:'local-place'});if(active==='me')back();else page.set('me')}
+    const manage=()=>{if(room)return;if(active==='me')back();else page.set('me')}
     const home=()=>{
       back()
       if(project)spatialBridge.dispatch({root:project.root,sessionId:project.sessionId,kind:'popToRoot'})
@@ -352,15 +360,13 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
           if(!(event.target as HTMLElement).closest('.nv-conversation-media,.nv-work-modes')) room?.leaveFile()
         }}>
           <div className="nv-handle" data-window-drag="">
-            {!narrow && room && <ActionButton action="search" className="nv-shelf-search" aria-expanded={finding} hit={32} label={words.shelfFind} onClick={()=>room.findWork()}/>}
-            <Button variant="plain" className="nv-wordmark" data-action={narrow?'expandSide':'foldSide'}
+            <Button variant="plain" className="nv-wordmark" data-nd-toggle="" data-action={narrow?'expandSide':'foldSide'}
               aria-expanded={!narrow} title={command(narrow?'expandSide':'foldSide').label} aria-label={command(narrow?'expandSide':'foldSide').label}
               onClick={()=>setNarrow(!narrow)}>
               <img width="30" height="30" src={asset('noven-icon.png')} alt="" />
             </Button>
-            {!narrow && (switchMode || assistant)}
           </div>
-          {narrow && (project || shelf.visiting) && !trial && <div className="nv-assistant-slot">{switchMode || assistant}</div>}
+          {(project || shelf.visiting) && !trial && (switchMode || assistant) && <div className="nv-assistant-slot">{switchMode || assistant}</div>}
           {media && <section className="nv-conversation-media">
             <small>{words.thisConversation}</small>
             <div className="nv-stree-row is-active">
@@ -371,7 +377,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
             </div>
           </section>}
           {!entry && <WorkThreads entry={world} index={conversations} narrow={narrow} manage={manage} remove={removal.request} root={home}>
-          {(folds,header)=><div className="nv-branch" data-route={walk?.navigating||!!treeSource||undefined} data-edge={treeSource?.dataset.novenTree} onWheel={room?.walk.pause} onContextMenuCapture={()=>{room?.walk.go();back()}} onClickCapture={event => {
+          {(folds,header)=><div className="nv-branch" data-route={walk?.navigating||!!treeSource||undefined} data-edge={treeSource?.dataset.novenTree} onContextMenuCapture={()=>{room?.walk.go();back()}} onClickCapture={event => {
              room?.walk.go()
              if ((event.target as HTMLElement).closest('.nv-stree-main,.nv-project-row .nv-stree-root-main,.nv-stree-rail-theme,.nv-stree-act[data-action=more]')) {
                back(); setTree(null)
@@ -381,7 +387,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
           </div>}
           </WorkThreads>}
           <ActionBar className="nv-side-foot">
-            {room?<ActionButton action="conversationDesk" hit={32} label={t('create.history')} onClick={()=>room.findWork(true)}/>:<ActionButton action="projects" label={t('create.library')} hit={32} onClick={manage}/>}
+            {!room && <ActionButton action="projects" label={t('create.library')} hit={32} onClick={manage}/>}
 
             <ActionButton action="settings" hit={32} onClick={() => room ? room.settings("general") : setSettings(tabs[0])}/>
             {!trial && project && !entry && !shelf.visiting && !shelf.chosenBot && active === 'desk' ? <ActionButton className="nv-engine-toggle" hit={32} action="engineering"
@@ -395,7 +401,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
         </aside>
         <div ref={workspace} className="nv-workspace">
         {atDoor && <StartPage t={t} entry={world} resume={!entry} bring={room?.bring}/>}
-        {!atDoor && <section className="nv-room" hidden={active !== 'desk'}><SpatialCanvasBridge {...canvas} {...(walk && { visit: walk })} assistantAvailable={canReference} {...(room && {findWork:room.findWork})} canChat={available} configureAgent={configure} /></section>}
+        {!atDoor && <section ref={roomSection} className="nv-room" data-covered={active !== 'desk' || undefined}><SpatialCanvasBridge {...canvas} visible={active === 'desk'} {...(walk && { visit: walk })} assistantAvailable={canReference} {...(room && {findWork:room.findWork})} canChat={available} configureAgent={configure} /></section>}
         {active !== 'desk' && <section hidden={!!entry} className="nv-room nv-window-page">
           <Suspense fallback={null}><MeHome {...library} remove={removal.request} start={()=>world.change('project')} activeRoot={project?.root}/></Suspense>
         </section>}

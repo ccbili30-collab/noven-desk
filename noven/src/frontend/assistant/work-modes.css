@@ -1,19 +1,29 @@
-.nv-handle:has(.nv-work-modes) {gap:var(--nv-space-1);}
-.nv-handle:has(.nv-work-modes) .nv-wordmark {padding-inline:2px;gap:var(--nv-space-1);}
 .nv-side .nv-work-modes {
   display:inline-flex;
   align-items:center;
+  justify-content:flex-start;
   flex-flow:row nowrap;
   white-space:nowrap;
   flex:none;
-  gap:var(--nv-space-1);
+  height:36px;
+  min-width:44px;
+  padding:0;
+  gap:0;
   font-size:14px;
   font-weight:600;
-  padding-inline:var(--nv-space-1);
-  color:var(--nv-accent-ink);
+  color:var(--nv-secondary-text);
   -webkit-app-region:no-drag;
 }
-.nv-side .nv-work-modes {color:var(--nv-secondary-text);}
+.nv-side .nv-work-modes .nv-mode-icon {
+  display:inline-grid;
+  place-items:center;
+  width:44px;
+  height:36px;
+  flex:none;
+}
+.nv-side .nv-work-modes .nv-mode-label {
+  padding-inline-end:var(--nv-space-2);
+}
 .nv-side .nv-work-modes svg {color:var(--nv-accent);width:18px;height:18px;}
 /* During a witnessed visit the tree belongs beside the object, the conversation list stays in place. */
 .nv-window[data-agent] .nv-branch { display:none; }
@@ -31,8 +41,7 @@
   z-index:8;
 }
 
-.nv-shelf-search[aria-expanded=true] {background:var(--nv-accent-soft);color:var(--nv-primary-text);}
-.nv-side .nv-wordmark { width:36px; height:36px; -webkit-app-region:no-drag; }
+.nv-side .nv-wordmark { width:44px; height:44px; -webkit-app-region:no-drag; }
 .nv-wordmark img { transition:transform var(--nv-dur-scene) var(--nv-ease-spring); }
 .nv-wordmark:hover img {transform:scale(.93);}
 .nv-shelf {min-height:0; flex:1; display:flex; flex-direction:column; width:100%;}
@@ -55,7 +64,7 @@
 .nv-project-stack>[data-child] .nv-shelf-cover {width:23px;height:23px}
 .nv-shelf .nv-project-stack {padding:0;overflow-anchor:none}
 .nv-host-name {padding:9px 8px 4px;color:var(--nv-secondary-text);font-size:12px;font-weight:500;}
-.nv-threads-title,.nv-work-threads .nv-work-thread,.nv-thread-line,.nv-shelf .nv-shelf-place {
+.nv-threads-title,.nv-work-threads .nv-work-thread,.nv-thread-line,.nv-bot-line,.nv-shelf .nv-shelf-place {
   position:relative;display:flex;align-items:center;justify-content:flex-start;
   color:var(--nv-primary-text);min-width:0;width:100%;gap:0;border-radius:11px;min-height:34px;
 }
@@ -68,16 +77,30 @@
   width:31px;height:31px;object-fit:cover;border-radius:9px;flex:none;background:var(--nv-accent-soft);
 }
 .nv-bot-face {display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-size:12px;}
-.nv-shelf>.nv-work-threads>.nv-shelf-place {gap:10px;font-weight:480;font-size:13px;}
+.nv-shelf>.nv-work-threads>.nv-shelf-place,.nv-bot-line>.nv-shelf-place {gap:10px;font-weight:480;font-size:13px;}
+.nv-bot-line {padding-inline-end:4px;}
+.nv-bot-line .nv-action {flex:none;}
+.nv-bot-line:hover,.nv-bot-line[data-options] {background:var(--nv-hover);}
+.nv-bot-line[data-here=true] {
+  background:linear-gradient(101deg,var(--nv-accent-soft),color-mix(in srgb,var(--nv-accent) 17%,var(--nv-surface)));
+}
+.nv-bot-line:not(:hover,:focus-within,[data-options]) .nv-slot-menu {opacity:0;pointer-events:none;}
 .nv-shelf .nv-threads-title {min-height:53px;padding-inline-end:4px;isolation:isolate;}
 .nv-project-stack>section+section {margin-top:5px}
 .nv-side:not([data-narrow]) .nv-threads-title .nv-shelf-place {font-size:15px;font-weight:600;}
 [data-narrow] .nv-shelf .nv-threads-title {padding:0;min-height:44px}
 .nv-threads-title .nv-action {flex:none}
 /* Keep the beginning and the baseline fixed. Only cover the suffix under a revealed control. */
-.nv-project-stack .nv-threads-title .nv-slot-menu,
-.nv-project-stack .nv-threads-title:not([data-active=true]) .nv-shelf-write {
+.nv-project-stack .nv-threads-title:not([data-missing=true]) .nv-slot-menu,
+.nv-project-stack .nv-threads-title:not([data-active=true]):not([data-missing=true]) .nv-shelf-write {
   margin-inline-start:-24px;z-index:1;
+}
+.nv-project-stack .nv-threads-title[data-missing=true] .nv-slot-menu {
+  margin-inline-start:0;z-index:1;
+}
+.nv-shelf-alert {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  margin-inline:4px;color:var(--nv-warn);
 }
 .nv-project-stack .nv-threads-title:not([data-active=true]):has(.nv-shelf-write) .nv-slot-menu {
   translate:-24px;

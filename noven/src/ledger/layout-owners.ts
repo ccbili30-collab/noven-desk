@@ -108,9 +108,9 @@ async function recoverFiledPlacements(root: string, store: LayoutData, verified:
  * Resolve stored addresses on a private snapshot. Replacements never adopt the old decoration.
  * @param root Canonical project to search if an entry moved.
  * @param store Layout read from disk, never the writer's original bytes.
- * @param inventory A complete tree, or 'near' to verify only the saved addresses for first paint.
+ * @param inventory A complete tree, 'full' to explicitly scan for moved originals, or 'near'/omitted to verify only saved addresses.
  */
-export async function resolveLayoutOwners(root: string, store: LayoutData, inventory?: readonly WorkspaceEntry[] | 'near') {
+export async function resolveLayoutOwners(root: string, store: LayoutData, inventory?: readonly WorkspaceEntry[] | 'near' | 'full') {
   const saved = placementOwners(store)
   delete store[key]
   const missing = new Map<string, string>()
@@ -132,12 +132,12 @@ export async function resolveLayoutOwners(root: string, store: LayoutData, inven
   // A launcher may have shortcuts without ever having a position of its own.
   // Only a vacant old address permits an independent search for the same original.
   const vacant = targets.filter(link => !current.has(link.path))
-  const complete = inventory === 'near' ? undefined : inventory
+  const complete = Array.isArray(inventory) ? inventory : undefined
   if (!missing.size && !vacant.length) return resolveDeskOwnership(root, store, complete)
   const found = new Map<string, string | undefined>()
-  // [设计意图] 第一眼只给已核实的原件上封面。旧址被占用时暂留原件的位置，
-  // 等完整目录到达再找唯一的新地址，不能凭局部清单断定改名或删除。
-  const rows = inventory === 'near' ? undefined : inventory ?? await workspaceInventory(root, { identities: true })
+  // [设计意图] 第一眼和常规布局读取只核实已登记原件，不因失联路径隐式触发全量扫描；
+  // 只有调用方已提供完整目录或显式要求 'full' 时才全库搜寻改名后的原件。
+  const rows = Array.isArray(inventory) ? inventory : inventory === 'full' ? await workspaceInventory(root, { identities: true }) : undefined
   for (const row of rows ?? []) {
     if (row.fileId) found.set(row.fileId, found.has(row.fileId) ? undefined : row.path)
   }

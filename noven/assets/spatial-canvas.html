@@ -1318,13 +1318,10 @@
       const box = nav || $('crumbs'); if (!box) return;
       if (nav) {
         $('crumbs').style.display = 'none';
-        const up = actionButton(document,'back');
-        const index = breadcrumbs.length - 2;
-        up.title = breadcrumbs[index]?.label || up.title;
-        up.onclick = () => postAction({kind:'popBreadcrumb',index});
-        nav.parentNode.replaceChildren(up, nav);
+        nav.parentNode.replaceChildren(nav);
       }
-      if (!breadcrumbs || breadcrumbs.length <= 1) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      if (!breadcrumbs || !breadcrumbs.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      if (!nav && breadcrumbs.length <= 1) { box.style.display = 'none'; box.innerHTML = ''; return; }
       box.style.display = 'flex';
       box.replaceChildren();
       breadcrumbs.forEach((crumb,index)=>{

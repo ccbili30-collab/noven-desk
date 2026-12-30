@@ -107,7 +107,7 @@ test('an old scan cannot remove a just-opened file or take back a different desk
   assert.deepEqual(cached,['/one','/two'])
 })
 
-test('entering a folder fills its own level before the full scan, never after its identity changes',async t=>{
+test('entering a folder fills its own level without triggering an automatic full scan, and never overwrites a newer full refresh',async t=>{
   const {workspaceSource}=await sourceModule(t,'frontend/workspace-api.ts')
   const pending=[]
   t.mock.method(globalThis,'fetch',url=>new Promise(resolve=>pending.push({url,resolve})))
@@ -124,13 +124,17 @@ test('entering a folder fills its own level before the full scan, never after it
   const work={path:'封面/新稿.md',fileId:'mine'}
   const signal=new AbortController().signal
   await respond(0,{entries:[folder,other],preview:true})
+  // First paint stays shallow: no automatic full traversal is queued right after near='' returns.
+  assert.equal(pending.length,0)
   const attempt=source.readFolder('/one','封面',signal)
-  const url=await respond(1,{entries:[folder,other,work],preview:true})
+  const url=await respond(0,{entries:[folder,other,work],preview:true})
   assert(url.endsWith('near='+encodeURIComponent('封面')))
   await attempt
   assert.deepEqual(source.getSnapshot().entries,[folder,other,work])
   assert.equal(source.peek('/one'),undefined)
   await source.readFolder('/one','封面',signal)
+  assert.equal(pending.length,0)
+  source.refresh()
   assert.equal(pending.length,1)
   const late=source.readFolder('/one','资料',signal)
   const replacement={...other,fileId:'replacement'}
@@ -139,6 +143,31 @@ test('entering a folder fills its own level before the full scan, never after it
   await late
   assert.deepEqual(source.getSnapshot().entries,[folder,replacement])
   assert.equal(pending.length,0)
+})
+
+test('build artifact directories are excluded and layout reads never implicitly run a full scan for missing paths', async t => {
+  const data = await profile()
+  t.after(() => data.dispose())
+  const { request, root } = await data.start()
+  const url = 'noven-workspace/files?root=' + encodeURIComponent(root)
+  for (const dir of ['dist', 'build', 'out', 'target', 'release', 'Pods', 'DerivedData', 'vendor', 'coverage']) {
+    await mkdir(join(root, dir), { recursive: true })
+    await writeFile(join(root, dir, 'artifact.js'), 'generated')
+  }
+  await writeFile(join(root, '原稿.md'), '正文')
+  const full = await (await request(url)).json()
+  assert.deepEqual(full.entries.map(row => row.path), ['原稿.md'])
+  const original = full.entries[0]
+  const key = 'noven.sp3:ws:' + root
+  await mkdir(join(root, '.noven'), { recursive: true })
+  await writeFile(join(root, '.noven/spatial-layout.json'), JSON.stringify({
+    'noven.sp3.owners': { '原稿.md': original.fileId },
+    [key]: { layout: { 'workspace-board': [{ id: 'file-原稿.md', col: 0, row: 0, w: 4, h: 2 }] } },
+  }))
+  await rename(join(root, '原稿.md'), join(root, '搬走.md'))
+  // Direct document read holds the missing path without triggering an implicit full inventory scan.
+  const doc = await (await request('noven-doc?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent('.noven/spatial-layout.json'))).json()
+  assert.match(doc.content, /file-\.noven\/unavailable\//u)
 })
 
 test('conversation suggestions strip attachment markers and leave names and unicode intact', async t => {
