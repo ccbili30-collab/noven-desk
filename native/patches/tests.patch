@@ -10638,7 +10638,7 @@ index 0000000000000000000000000000000000000000..de416682b4035d5557158b3efba9daf9
 +})
 diff --git a/src/renderer/src/studio/studio-ui-v25.test.tsx b/src/renderer/src/studio/studio-ui-v25.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..cb40001effebefb9ea4c1c2009e0cb30a81f8ce0
+index 0000000000000000000000000000000000000000..4e87c98ce529141adbcfebbd7a94d379cb31d4ff
 --- /dev/null
 +++ b/src/renderer/src/studio/studio-ui-v25.test.tsx
 @@ -0,0 +1,229 @@
@@ -10764,7 +10764,7 @@ index 0000000000000000000000000000000000000000..cb40001effebefb9ea4c1c2009e0cb30
 +      '工作台与监工',
 +      '助手与远程',
 +      '历史与空间',
-+      '更新与开源鸣谢'
++      '系统与高级'
 +    ])
 +    const assistantGroup = groups.find((g) => g.id === 'assistants')!
 +    expect(assistantGroup.sections.some((s) => s.id === 'bots')).toBe(true)
@@ -10869,6 +10869,186 @@ index 0000000000000000000000000000000000000000..cb40001effebefb9ea4c1c2009e0cb30
 +    )
 +    const borderB = container.querySelectorAll('.border-b')
 +    expect(borderB.length).toBe(1)
++  })
++})
+diff --git a/src/renderer/src/studio/studio-ui-v27.test.tsx b/src/renderer/src/studio/studio-ui-v27.test.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d13d0dd8f60f12d57d1c16893dd92290f8fd750
+--- /dev/null
++++ b/src/renderer/src/studio/studio-ui-v27.test.tsx
+@@ -0,0 +1,174 @@
++// @vitest-environment happy-dom
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { cleanup, render } from '@testing-library/react'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++
++vi.mock('@/i18n/use-translate', () => ({
++  useIntlLocale: () => 'zh-CN',
++  useTranslate: () => (_key: string, fallback: string) => fallback
++}))
++
++import { StudioStatus } from './StudioStatus'
++import {
++  bindStudioThemePort,
++  receiveStudioTheme,
++  syncStudioHostTheme,
++  useStudioPaint
++} from './studio-theme'
++import { groupStudioSettings } from './settings'
++import { settingsZH } from './settings-copy'
++
++afterEach(() => {
++  cleanup()
++  bindStudioThemePort(null)
++  receiveStudioTheme(null)
++})
++
++const studioDir = resolve(__dirname)
++
++describe('v27 real-app P0/P1 regression coverage', () => {
++  it('consumes --studio-dock in follow.css and collapses right sidebar on dock bot entry (P0-1)', () => {
++    const followCss = readFileSync(resolve(studioDir, 'follow.css'), 'utf8')
++    expect(followCss).toContain('--studio-dock-hand: var(--studio-dock, var(--studio-hand-size))')
++    expect(followCss).toContain('--studio-dock-agent: var(--studio-dock, var(--studio-agent-size))')
++    expect(followCss).toContain('var(--studio-dock-hand)')
++    expect(followCss).toContain('var(--studio-dock-agent)')
++
++    const presentation = readFileSync(resolve(studioDir, 'use-studio-presentation.ts'), 'utf8')
++    expect(presentation).toContain('Math.min(maximum, 760)')
++    expect(presentation).toContain("'--studio-hand-size': `${dockHandSize}px`")
++
++    const shelf = readFileSync(resolve(studioDir, 'StudioShelf.tsx'), 'utf8')
++    expect(shelf).toContain('appStoreActions.setRightSidebarOpen(false)')
++  })
++
++  it('synchronizes host dark/light theme bidirectionally across studio-theme MessagePort (P0-2)', () => {
++    const posted: unknown[] = []
++    const fakePort = {
++      postMessage: (msg: unknown) => {
++        posted.push(msg)
++      }
++    } as unknown as MessagePort
++
++    syncStudioHostTheme(true)
++    bindStudioThemePort(fakePort)
++    expect(posted).toEqual([{ kind: 'host-theme', dark: true }])
++
++    syncStudioHostTheme(false)
++    expect(posted).toEqual([
++      { kind: 'host-theme', dark: true },
++      { kind: 'host-theme', dark: false }
++    ])
++
++    receiveStudioTheme(
++      {
++        dark: false,
++        softenAccents: false,
++        paper: '#FAF7F0',
++        ink: '#2C2722',
++        detail: '#6B645B',
++        accent: '#0DDCB0',
++        onAccent: '#FFFFFF',
++        deep: '#0A8478',
++        soft: '#E5FBF5',
++        line: '#E6DFD1'
++      },
++      fakePort
++    )
++
++    let observedBg: string | undefined
++    function Probe() {
++      observedBg = useStudioPaint()?.tokens['--background']
++      return null
++    }
++    render(<Probe />)
++    expect(observedBg).toBe('#FAF7F0')
++  })
++
++  it('names settings group 5 System & Advanced and removes duplicate footer credits (P1-2)', () => {
++    const copy = {
++      ...settingsZH,
++      mobile: '连接手机',
++      servers: '远程电脑',
++      bots: '常驻助手'
++    } as Parameters<typeof groupStudioSettings>[1]
++    const groups = groupStudioSettings(
++      [
++        {
++          sections: [
++            { id: 'appearance', title: '外观' },
++            { id: 'privacy', title: '权限' }
++          ]
++        }
++      ],
++      copy
++    )
++    expect(groups.find((g) => g.id === 'system')?.title).toBe('系统与高级')
++
++    const footerSrc = readFileSync(
++      resolve(studioDir, '../components/settings/navigation/SettingsSidebarFooter.tsx'),
++      'utf8'
++    )
++    expect(footerSrc).not.toContain('StudioUpdate')
++    expect(footerSrc).not.toContain('data-studio-credits')
++
++    const groupsSrc = readFileSync(resolve(studioDir, 'StudioSettingsGroups.tsx'), 'utf8')
++    expect(groupsSrc).toContain('data-studio-group="about"')
++    expect(groupsSrc).toContain('StudioUpdate')
++    expect(groupsSrc).toContain('data-studio-credits')
++  })
++
++  it('hides redundant StudioStatus capsule in idle dock mode and places PreviewTrigger inside inline composer (P1-4)', () => {
++    const idleDockRoom = {
++      mode: 'dock',
++      remoteProject: null,
++      project: { root: '/tmp/p', directoryId: 'd1', title: '海岛笔记' },
++      utility: false,
++      modalOpen: false,
++      following: false,
++      linked: true,
++      opening: false,
++      notice: '',
++      showProblem: undefined,
++      attention: { edge: false },
++      trial: { preview: null, choose: vi.fn() },
++      live: {
++        session: 's1',
++        tab: 't1',
++        sending: false,
++        work: null,
++        trail: [],
++        history: null,
++        editor: null
++      }
++    } as unknown as Parameters<typeof StudioStatus>[0]['room']
++
++    const host = { current: null }
++    const { container } = render(
++      <StudioStatus
++        room={idleDockRoom}
++        host={host}
++        artifact={{} as Parameters<typeof StudioStatus>[0]['artifact']}
++        frames={{} as Parameters<typeof StudioStatus>[0]['frames']}
++        controls={null}
++        standalone={false}
++      >
++        {null}
++      </StudioStatus>
++    )
++    const statusEl = container.querySelector('[data-studio-status]')
++    expect(statusEl).not.toBeNull()
++    expect(statusEl?.hasAttribute('hidden')).toBe(true)
++
++    const composerActions = readFileSync(
++      resolve(
++        studioDir,
++        '../components/native-chat/composer/controls/NativeChatComposerActions.tsx'
++      ),
++      'utf8'
++    )
++    expect(composerActions).toContain('<PreviewTrigger />')
++    expect(composerActions).toContain('data-studio-line-end=""')
 +  })
 +})
 diff --git a/src/renderer/src/studio/version-read.test.ts b/src/renderer/src/studio/version-read.test.ts

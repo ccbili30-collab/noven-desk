@@ -35,7 +35,7 @@ export const SURFACE_TOKENS = FONT_SANS + MOTION_TOKENS + SPACING + SHADOWS
   + '--nv-scrollbar-width:5px;--nv-scrollbar-thumb-border:0px;--nv-scrollbar-track-margin:0px;'
 
 const SIGNALS = '--nv-danger:var(--dsw-alias-state-error-primary, #D64545);--nv-warn:var(--dsw-alias-state-warn-label, #B45309);'
-const LIGHT_SURFACE = `--nv-canvas: #FFFFFF; --nv-desk: color-mix(in srgb, var(--nv-pane) 70%, var(--nv-divider)); --nv-pane: #F5F6F8; --nv-surface: #FFFFFF; --nv-divider: #ECEEEF; --nv-tree-line: color-mix(in srgb, var(--nv-secondary-text) 46%, var(--nv-surface)); --nv-hover: rgba(15, 23, 42, 0.04); --nv-badge-dark: rgba(15, 23, 42, 0.72); --nv-inverse-surface: #111827; --nv-inverse-text: #FFFFFF; --nv-primary-text: #111827; --nv-secondary-text: #64748B; --nv-custom-accent: ${palette.defaultMintHex}; --nv-accent: var(--nv-custom-accent); --nv-accent-deep: ${palette.defaultMintDeepHex}; --nv-accent-soft: color-mix(in srgb, var(--nv-accent) 11%, var(--nv-surface)); --nv-select: var(--nv-accent-deep);`
+const LIGHT_SURFACE = `--nv-canvas: #FFFFFF; --nv-desk: color-mix(in srgb, var(--nv-pane) 70%, var(--nv-divider)); --nv-pane: #F5F6F8; --nv-surface: #FFFFFF; --nv-divider: #ECEEEF; --nv-tree-line: color-mix(in srgb, var(--nv-secondary-text) 46%, var(--nv-surface)); --nv-hover: rgba(15, 23, 42, 0.04); --nv-badge-dark: rgba(15, 23, 42, 0.72); --nv-inverse-surface: #111827; --nv-inverse-text: #FFFFFF; --nv-primary-text: #111827; --nv-secondary-text: #64748B; --nv-custom-accent: ${palette.defaultMintHex}; --nv-accent: var(--nv-custom-accent); --nv-accent-deep: #0B8A7E; --nv-accent-soft: color-mix(in srgb, var(--nv-accent) 11%, var(--nv-surface)); --nv-select: var(--nv-accent-deep);`
 /* 项目页的浅色与深色微点纸面。 */
 const LIGHT_SCENE_PAPERS = '--nv-bg-hall-color: #F8F9F8;'
   + ' --nv-rice-paper: #faf8f2; --nv-ink: #172f2d; --nv-jade: #196553;'
@@ -87,12 +87,32 @@ html:not([data-noven-style]):not([data-noven-accent]) body:not([data-ds-dark-the
  --nv-focus-line:color-mix(in srgb,var(--nv-accent) 55%,var(--nv-surface));
  --nv-focus-halo:0 0 0 3px var(--nv-hover);
  --nv-side-paper:var(--nv-surface);
- --nv-create-fill:var(--nv-accent);
+ --nv-create-fill:#0D9488;
  --nv-create-ink:var(--nv-on-accent);
- --nv-folder-ink:var(--nv-accent);
+ --nv-folder-ink:var(--nv-accent-deep);
 }
-html[data-noven-style="warm-paper"] { --nv-canvas: color-mix(in srgb, var(--nv-surface) 98%, var(--nv-warn)); --nv-desk: color-mix(in srgb, var(--nv-surface) 91%, var(--nv-warn)); --nv-pane: color-mix(in srgb, var(--nv-surface) 94%, var(--nv-warn)); }
-html[data-noven-style="warm-paper"] body:not([data-ds-dark-theme]) { --dsw-alias-bg-base: var(--nv-canvas) !important; --dsw-alias-bg-layer-2: var(--nv-pane) !important; --dsw-alias-bg-module-platform: var(--nv-pane) !important; }
+html[data-noven-style="warm-paper"] body:not([data-ds-dark-theme]) {
+ --nv-surface: #FAF7F0;
+ --nv-canvas: #FCF9F2;
+ --nv-desk: #F4EFE4;
+ --nv-pane: #F4EFE6;
+ --nv-bg-hall-color: var(--nv-desk);
+ --nv-divider: #E6DFD1;
+ --nv-primary-text: #2C2722;
+ --nv-secondary-text: #6B645B;
+ --nv-ink: var(--nv-primary-text);
+ --nv-accent-deep: #0A8478;
+ --nv-accent-ink: #0B6B61;
+ --nv-select: var(--nv-accent-deep);
+ --nv-create-fill: #0D9488;
+ --nv-create-ink: #FFFFFF;
+ --nv-side-paper: var(--nv-surface);
+ --nv-folder-ink: var(--nv-accent-deep);
+ --dsw-alias-bg-base: var(--nv-canvas) !important;
+ --dsw-alias-bg-layer-1: var(--nv-surface) !important;
+ --dsw-alias-bg-layer-2: var(--nv-pane) !important;
+ --dsw-alias-bg-module-platform: var(--nv-pane) !important;
+}
 html[data-noven-accent="custom"] { --nv-accent: var(--nv-custom-accent); --nv-accent-deep: color-mix(in srgb, var(--nv-custom-accent) 78%, black); --nv-accent-soft: color-mix(in srgb, var(--nv-custom-accent) 12%, white); --nv-select: var(--nv-accent-deep); }
 html[data-noven-accent="custom"] body[data-ds-dark-theme] { --nv-accent: color-mix(in srgb, var(--nv-custom-accent) 76%, white); --nv-accent-deep: color-mix(in srgb, var(--nv-custom-accent) 60%, white); --nv-accent-soft: color-mix(in srgb, var(--nv-accent) 15%, var(--nv-surface)); --nv-select: var(--nv-accent); }
 html[data-noven-font="sans"] { --nv-font-reading: var(--nv-font-sans); }
@@ -107,7 +127,8 @@ body[data-ds-dark-theme] { color-scheme: dark; ${DARK_SCENE_PAPERS} --nv-canvas:
 /* Only interface paints change. Applying a filter on a pane would alter the work inside it. */
 html[data-noven-soften] body:not([data-ds-dark-theme]) {
  --nv-accent:color-mix(in srgb,var(--nv-custom-accent) 68%,var(--nv-secondary-text));
- --nv-accent-deep:var(--nv-accent);
+ --nv-accent-deep:color-mix(in srgb,#0B8A7E 80%,var(--nv-secondary-text));
+ --nv-create-fill:color-mix(in srgb,#0D9488 82%,var(--nv-secondary-text));
  --nv-accent-soft:color-mix(in srgb,var(--nv-accent) 9%,var(--nv-surface));
  --nv-accent-ink:var(--nv-primary-text);
  --nv-on-accent:#fff;

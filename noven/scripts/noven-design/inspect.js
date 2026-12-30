@@ -69,6 +69,101 @@
     return panel.getAttribute?.('aria-hidden') === 'true';
   }
 
+  function waitFrames(view) {
+    return new Promise(resolve => {
+      const next = () => {
+        if (typeof view?.requestAnimationFrame === 'function') {
+          view.requestAnimationFrame(() => view.requestAnimationFrame(() => setTimeout(resolve, 0)));
+        } else {
+          setTimeout(resolve, 0);
+        }
+      };
+      Promise.resolve().then(next);
+    });
+  }
+
+  function isElementBlocked(el) {
+    return Boolean(el.matches?.(':disabled,[aria-disabled="true"]') || el.closest?.('[inert]'));
+  }
+
+  async function checkAnchorShiftAsync(anchor, { tolerance = 1, axis = 'both', restore = true } = {}) {
+    if (!anchor || typeof anchor.getBoundingClientRect !== 'function') {
+      throw new TypeError('checkAnchorShiftAsync 需要有效的 DOM 元素');
+    }
+    const { doc, view } = getDocView(anchor);
+    const read = () => {
+      const r = anchor.getBoundingClientRect();
+      return { left: round(r.left), top: round(r.top), width: round(r.width), height: round(r.height) };
+    };
+    const before = read();
+    anchor.click?.();
+    await waitFrames(view);
+    const afterOpen = read();
+    const dx = round(afterOpen.left - before.left);
+    const dy = round(afterOpen.top - before.top);
+
+    let afterClose = afterOpen;
+    let closeDx = 0;
+    let closeDy = 0;
+    if (restore) {
+      if (isElementBlocked(anchor)) {
+        doc.dispatchEvent(new (view.KeyboardEvent || KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+      } else {
+        anchor.click?.();
+      }
+      await waitFrames(view);
+      afterClose = read();
+      closeDx = round(afterClose.left - before.left);
+      closeDy = round(afterClose.top - before.top);
+    }
+
+    const deltaFor = (x, y) => (axis === 'x' ? Math.abs(x) : axis === 'y' ? Math.abs(y) : Math.max(Math.abs(x), Math.abs(y)));
+    const maxDelta = round(Math.max(deltaFor(dx, dy), restore ? deltaFor(closeDx, closeDy) : 0));
+    const ok = maxDelta <= tolerance;
+    return { ok, dx, dy, closeDx, closeDy, maxDelta, tolerance, axis, before, afterOpen, afterClose };
+  }
+
+  async function checkToggleReversibleAsync(button, { panel = null } = {}) {
+    if (!button || typeof button.click !== 'function') {
+      throw new TypeError('checkToggleReversibleAsync 需要可点击的 DOM 元素');
+    }
+    const { doc, view } = getDocView(button);
+    const targetPanel = panel || findControlledPanel(button, doc);
+    const initialExpanded = button.getAttribute?.('aria-expanded') ?? null;
+    const initialPanelHidden = readPanelHidden(targetPanel);
+
+    button.click();
+    await waitFrames(view);
+    const afterFirst = button.getAttribute?.('aria-expanded') ?? null;
+    const panelAfterFirst = readPanelHidden(targetPanel);
+
+    const escaped = isElementBlocked(button);
+    if (escaped) {
+      doc.dispatchEvent(new (view.KeyboardEvent || KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+    } else {
+      button.click();
+    }
+    await waitFrames(view);
+    const afterSecond = button.getAttribute?.('aria-expanded') ?? null;
+    const panelAfterSecond = readPanelHidden(targetPanel);
+
+    const toggled = (afterFirst !== initialExpanded) ||
+      (targetPanel !== null && panelAfterFirst !== initialPanelHidden);
+    const expandedRestored = afterSecond === initialExpanded;
+    const panelRestored = targetPanel === null || panelAfterSecond === initialPanelHidden;
+    const ok = Boolean(toggled && expandedRestored && panelRestored);
+
+    return {
+      ok,
+      toggled,
+      escaped,
+      initialExpanded,
+      afterFirst,
+      afterSecond,
+      panelRestored
+    };
+  }
+
   // [自动红灯 1] 开合锚点位移检验：对比触发前后锚点 getBoundingClientRect()，位移 > tolerance (默认 1px) 报红
   function checkAnchorShift(anchor, { tolerance = 1, axis = 'both', restore = true } = {}) {
     if (!anchor || typeof anchor.getBoundingClientRect !== 'function') {
@@ -379,11 +474,82 @@
     };
   }
 
+  async function inspectAsync(target = document, options = {}) {
+    const {
+      anchorTolerance = 1,
+      probeToggles = true,
+      anchorSelector = '[data-nd-toggle]',
+      ...rest
+    } = options;
+    const report = inspect(target, { ...rest, anchorTolerance, anchorSelector, probeToggles: false });
+    if (!probeToggles) return report;
+
+    const { doc, view } = getDocView(target);
+    const visible = el => {
+      const b = el.getBoundingClientRect();
+      const style = view.getComputedStyle(el);
+      return b.width > 0 && b.height > 0 && style.visibility === 'visible' &&
+        b.left < view.innerWidth && b.top < view.innerHeight && b.right > 0 && b.bottom > 0 &&
+        (!el.checkVisibility || el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+    };
+    const hits = [...target.querySelectorAll('button,a[href],[role="button"],[role="menuitem"],[role="tab"]')]
+      .filter(el => visible(el) && !isIgnoredDescendant(el, target));
+    const candidates = hits.filter(el =>
+      el.matches?.(TOGGLE_SELECTOR) && !isElementBlocked(el)
+    );
+
+    for (const el of candidates) {
+      if (!el.isConnected || isElementBlocked(el)) continue;
+      const index = hits.indexOf(el) + 1;
+      const panel = findControlledPanel(el, doc);
+      const before = el.getBoundingClientRect();
+      const initialExpanded = el.getAttribute?.('aria-expanded') ?? null;
+      const initialPanelHidden = readPanelHidden(panel);
+
+      el.click();
+      await waitFrames(view);
+      const afterOpen = el.getBoundingClientRect();
+      const afterFirst = el.getAttribute?.('aria-expanded') ?? null;
+      const panelAfterFirst = readPanelHidden(panel);
+
+      const escaped = isElementBlocked(el);
+      if (escaped) {
+        doc.dispatchEvent(new (view.KeyboardEvent || KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+      } else {
+        el.click();
+      }
+      await waitFrames(view);
+      const afterClose = el.getBoundingClientRect();
+      const afterSecond = el.getAttribute?.('aria-expanded') ?? null;
+      const panelAfterSecond = readPanelHidden(panel);
+
+      const openDx = round(afterOpen.left - before.left);
+      const openDy = round(afterOpen.top - before.top);
+      const closeDx = round(afterClose.left - before.left);
+      const closeDy = round(afterClose.top - before.top);
+      const maxDelta = round(Math.max(Math.abs(openDx), Math.abs(openDy), Math.abs(closeDx), Math.abs(closeDy)));
+
+      const checkAnchor = el.matches?.(anchorSelector);
+      const anchorOk = !checkAnchor || maxDelta <= anchorTolerance;
+      const toggled = (afterFirst !== initialExpanded) || (panel !== null && panelAfterFirst !== initialPanelHidden);
+      const reversibleOk = Boolean(toggled && afterSecond === initialExpanded && (panel === null || panelAfterSecond === initialPanelHidden));
+
+      report.toggles.push({ index, anchorOk, reversibleOk, escaped, dx: openDx, dy: openDy, maxDelta });
+      if (!anchorOk) report.issues.push({ index, code: 'anchor-shift', dx: openDx, dy: openDy, maxDelta });
+      if (!reversibleOk) report.issues.push({ index, code: 'toggle-irreversible', initialExpanded, afterFirst, afterSecond });
+    }
+    return report;
+  }
+
+  inspect.inspectAsync = inspectAsync;
   inspect.checkAnchorShift = checkAnchorShift;
+  inspect.checkAnchorShiftAsync = checkAnchorShiftAsync;
   inspect.checkToggleReversible = checkToggleReversible;
+  inspect.checkToggleReversibleAsync = checkToggleReversibleAsync;
   inspect.checkFloatingIslands = checkFloatingIslands;
 
   root.inspect = inspect;
+  root.inspectAsync = inspectAsync;
   root.issueNames = Object.freeze({
     count: '同排功能图标超过三个',
     name: '未找到可读名称',

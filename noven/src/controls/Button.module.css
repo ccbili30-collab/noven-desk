@@ -48,12 +48,12 @@
 }
 
 .accent {
-  background: var(--nv-accent);
-  color: var(--nv-on-accent);
+  background: var(--nv-create-fill, var(--nv-accent));
+  color: var(--nv-create-ink, var(--nv-on-accent));
 }
 
 .accent:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--nv-accent) 90%,var(--nv-on-accent));
+  background: color-mix(in srgb, var(--nv-create-fill, var(--nv-accent)) 90%, var(--nv-on-accent));
   box-shadow: 0 4px 14px color-mix(in srgb, var(--dsw-alias-button-info-fill) 28%, transparent);
 }
 

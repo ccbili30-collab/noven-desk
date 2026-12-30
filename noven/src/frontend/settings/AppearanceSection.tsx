@@ -76,8 +76,8 @@ function verdictOf(view: SceneView, s: SceneSurface): { worst: string; veil: str
   return v.worst === null ? undefined : { worst: `${v.worst.toFixed(1)}:1`, veil: `${Math.round(v.veil * 100)}%` }
 }
 
-export function AppearanceSection({ sessionId, t, sections = 'all', filePath, objectId }: {
-  readonly sessionId: DocumentOwner; readonly t: ShellT; readonly sections?: 'all' | 'session'; readonly filePath?: string; readonly objectId?: string
+export function AppearanceSection({ sessionId, t, sections = 'all', filePath, objectId, nativeHost = false }: {
+  readonly sessionId: DocumentOwner; readonly t: ShellT; readonly sections?: 'all' | 'session'; readonly filePath?: string; readonly objectId?: string; readonly nativeHost?: boolean
 }): ReactNode {
   const view = useAppearance(sessionId, filePath, objectId)
   const id = useId()
@@ -174,19 +174,23 @@ export function AppearanceSection({ sessionId, t, sections = 'all', filePath, ob
         )}
       </Row>
 
-      <Row title={t('appearance.softenAccents')}>
-        <Switch label={t('appearance.softenAccents')} checked={display.softenAccents} onChange={softenAccents=>updateDisplayPrefs({softenAccents})}/>
-      </Row>
+      {!nativeHost && (
+        <Row title={t('appearance.softenAccents')}>
+          <Switch label={t('appearance.softenAccents')} checked={display.softenAccents} onChange={softenAccents=>updateDisplayPrefs({softenAccents})}/>
+        </Row>
+      )}
       {project && (
         <>
           <div className="nv-mset-section">
             <div className="nv-mset-caption">{t('appearance.section.display')}</div>
             <div className="nv-mset-card">
-              <div className="nv-mset-field">
-                <span className="nv-mset-label">{t('appearance.view')}</span>
-                <SegmentedControl<AppearanceViewMode> id={id + '-view'} label={t('appearance.view')} value={view.visual.view} onChange={(next) => { send({ action: 'visual', view: next }) }}
-                  options={[{ value: 'light', label: t('appearance.view.light') }, { value: 'dark', label: t('appearance.view.dark') }]} />
-              </div>
+              {!nativeHost && (
+                <div className="nv-mset-field">
+                  <span className="nv-mset-label">{t('appearance.view')}</span>
+                  <SegmentedControl<AppearanceViewMode> id={id + '-view'} label={t('appearance.view')} value={view.visual.view} onChange={(next) => { send({ action: 'visual', view: next }) }}
+                    options={[{ value: 'light', label: t('appearance.view.light') }, { value: 'dark', label: t('appearance.view.dark') }]} />
+                </div>
+              )}
               <div className="nv-mset-field">
                 <span className="nv-mset-label">{t('appearance.surfaceStyle')}</span>
                 <SegmentedControl<VisualStyle> id={id + '-surfaceStyle'} label={t('appearance.surfaceStyle')} value={display.visualStyle} onChange={(visualStyle) => { updateDisplayPrefs({ visualStyle }) }}

@@ -168,9 +168,10 @@ export interface AppearanceEffectsInjected {
   readonly current: ObservableSnapshot<DocumentOwner | undefined>
   readonly scheme: ObservableSnapshot<'light' | 'dark'>
   readonly theme: { getTheme(): { active: { colorScheme: 'light' | 'dark' } }; setTheme(mode: 'light' | 'dark'): void }
+  readonly hostManagedTheme?: boolean
 }
 
-export function AppearanceEffects({ current, scheme, theme }: AppearanceEffectsInjected): ReactNode {
+export function AppearanceEffects({ current, scheme, theme, hostManagedTheme = false }: AppearanceEffectsInjected): ReactNode {
   const sessionId = useSyncExternalStore(current.subscribe, current.getSnapshot, current.getSnapshot)
   const view = useAppearance(sessionId)
 
@@ -186,7 +187,7 @@ export function AppearanceEffects({ current, scheme, theme }: AppearanceEffectsI
       }
       return
     }
-    if (theme.getTheme().active.colorScheme !== view.visual.view) theme.setTheme(view.visual.view)
+    if (!hostManagedTheme && theme.getTheme().active.colorScheme !== view.visual.view) theme.setTheme(view.visual.view)
     const frame = view.layers.frame.surface
     const conv = view.layers.conversation.surface
     const mounts = new Map<string, { el: HTMLElement; dispose: () => void }>()
@@ -222,15 +223,15 @@ export function AppearanceEffects({ current, scheme, theme }: AppearanceEffectsI
       for (const owner of mounts.values()) owner.dispose()
       if (raf !== 0) cancelAnimationFrame(raf)
     }
-  }, [sessionId, theme, view])
+  }, [sessionId, theme, view, hostManagedTheme])
 
   useEffect(() => {
-    if (sessionId === undefined) return
+    if (sessionId === undefined || hostManagedTheme) return
     return scheme.subscribe(() => {
       const cur = currentAppearance(sessionId)
       if (cur !== undefined && scheme.getSnapshot() !== cur.visual.view) theme.setTheme(cur.visual.view)
     })
-  }, [sessionId, scheme, theme])
+  }, [sessionId, scheme, theme, hostManagedTheme])
 
   return null
 }

@@ -107,7 +107,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
     if (!result.ok) throw new Error('Directory selection failed')
     return (await result.json() as { path?: string }).path
   }
-  const room = options.nativeStudio ? nativeRoom(options.nativeStudio) : undefined
+  const room = options.nativeStudio ? nativeRoom(options.nativeStudio, dark => theme.setTheme(dark ? 'dark' : 'light')) : undefined
 
   const fold = createSnapshotStore({ auxiliaryCollapsed: true })
   const assistants = createSnapshotStore<AssistantChoice[]>([])
@@ -363,7 +363,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
             <Button variant="plain" className="nv-wordmark" data-nd-toggle="" data-action={narrow?'expandSide':'foldSide'}
               aria-expanded={!narrow} title={command(narrow?'expandSide':'foldSide').label} aria-label={command(narrow?'expandSide':'foldSide').label}
               onClick={()=>setNarrow(!narrow)}>
-              <img width="30" height="30" src={asset('noven-icon.png')} alt="" />
+              <img width="30" height="30" src={asset('noven-mark.png')} alt="" />
             </Button>
           </div>
           {(project || shelf.visiting) && !trial && (switchMode || assistant) && <div className="nv-assistant-slot">{switchMode || assistant}</div>}
@@ -427,7 +427,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
         footer={<Button variant="primary" onClick={() => setDialog(undefined)}>{words.done}</Button>}>
         <Suspense fallback={null}><Manager desktop={options.desktop} update={assistants.set} /></Suspense>
       </Modal>}
-      <AppearanceEffects current={desk.owner} scheme={scheme} theme={theme}/>
+      <AppearanceEffects current={desk.owner} scheme={scheme} theme={theme} hostManagedTheme={Boolean(room)}/>
       <EntranceFilmEffects current={desk.owner}/>
       <SoundtrackEffects current={desk.owner} subject={subject}/>
       {settings && <Modal open title={room ? labels.appearance : labels.settings} closeLabel={labels.close} onClose={() => setSettings(undefined)} className="nv-window-settings">
@@ -435,7 +435,7 @@ export function mount(element: HTMLElement, options: StudioOptions): () => void 
           {tabs.map(tab => <Button variant="plain" key={tab} aria-pressed={tab === settings} onClick={() => setSettings(tab)}>{labels[tab]}</Button>)}
         </div>}
         <Suspense fallback={null}>{settings === 'appearance'
-          ? <Appearance t={t} subject={subject} current={desk.owner} />
+          ? <Appearance t={t} subject={subject} current={desk.owner} nativeHost={Boolean(room)} />
           : settings === 'agent' ? <Manager desktop={options.desktop} update={assistants.set} />
           : <Workbench t={t} useStore={useSettings} actions={desk.preferences.actions} />}</Suspense>
       </Modal>}

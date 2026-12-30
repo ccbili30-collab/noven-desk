@@ -17213,16 +17213,16 @@ index 0dddf733eff224466113cac15de55a999776a857..58d3a3051f8dec36349bf6a9af9f94a0
          (layout.activeView !== 'settings' || floatingWorkspace.open) ? (
            <MemoFloatingTerminalToggleButton
 diff --git a/src/renderer/src/app-shell/appearance/use-app-theme-paint.ts b/src/renderer/src/app-shell/appearance/use-app-theme-paint.ts
-index 2041cabaf287768578d49e9e62c07774cb709e5c..c7244e5a9eb9862d8028f8a4819a21d800a7a042 100644
+index 2041cabaf287768578d49e9e62c07774cb709e5c..f253274f8b637079755c1e3d3c1c2460e76a3fe9 100644
 --- a/src/renderer/src/app-shell/appearance/use-app-theme-paint.ts
 +++ b/src/renderer/src/app-shell/appearance/use-app-theme-paint.ts
 @@ -1,4 +1,5 @@
  import { useEffect, useMemo, useRef, type RefObject } from 'react'
-+import { useStudioPaint } from '@/studio/studio-theme'
++import { syncStudioHostTheme, useStudioPaint } from '@/studio/studio-theme'
  import { useShallow } from '@/store/shallow'
  import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
  import { MATCH_TERMINAL_APP_THEME } from '../../../../shared/plugins/appearance/plugin-theme-settings'
-@@ -84,6 +85,8 @@ export function useAppThemePaint(): AppThemePaintState {
+@@ -84,12 +85,15 @@ export function useAppThemePaint(): AppThemePaintState {
    // Why Match Terminal needn't wait: it derives from settings alone, not the plugin list.
    const pluginThemesLoaded = usePluginThemeStore((s) => s.loaded)
    const ready = matchTerminal || pluginThemesLoaded
@@ -17231,7 +17231,14 @@ index 2041cabaf287768578d49e9e62c07774cb709e5c..c7244e5a9eb9862d8028f8a4819a21d8
    const appPainted = useRef<Readonly<Record<string, string>>>({})
 
    useEffect(() => {
-@@ -98,10 +101,13 @@ export function useAppThemePaint(): AppThemePaintState {
+     if (theme) {
+       // Why the painted mode: Match Terminal may show a terminal theme of the other mode.
+       applyDocumentTheme(dark ? 'dark' : 'light')
++      syncStudioHostTheme(dark)
+       syncTitleBarOverlayColors()
+     }
+   }, [theme, dark])
+@@ -98,10 +102,13 @@ export function useAppThemePaint(): AppThemePaintState {
      // Why wait for the list: until it loads, the startup cache is still the right paint.
      // Why theme too: contrast is checked against the built-ins of the current mode.
      if (ready && theme) {
@@ -17593,7 +17600,7 @@ index bf53603d37f583b6e47669046e0b4730d4cf0596..f2239fd3d39f141945d100fb3ead627d
 +  return { applyStartupOnboardingState, onboarding, shouldRender: false }
  }
 diff --git a/src/renderer/src/assets/main.css b/src/renderer/src/assets/main.css
-index 01d11090cb74b1066f4706859de5a6538dfa6857..f4e6680e7848211ef3a01e3a1a3778cc15784d74 100644
+index 01d11090cb74b1066f4706859de5a6538dfa6857..b09dba1cf21ab6404b0fe5138911b95233e9e921 100644
 --- a/src/renderer/src/assets/main.css
 +++ b/src/renderer/src/assets/main.css
 @@ -4,6 +4,7 @@
@@ -17604,7 +17611,7 @@ index 01d11090cb74b1066f4706859de5a6538dfa6857..f4e6680e7848211ef3a01e3a1a3778cc
  @import './text-shimmer.css';
  @import '../../../shared/styles/scrollbar-sleek.css';
 
-@@ -6194,3 +6195,291 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
+@@ -6194,3 +6195,295 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
  :root[data-browser-annotate-see-through] [data-annotate-palette-tooltip] {
    display: none;
  }
@@ -17860,9 +17867,13 @@ index 01d11090cb74b1066f4706859de5a6538dfa6857..f4e6680e7848211ef3a01e3a1a3778cc
 +  align-self: center;
 +  min-width: 0;
 +}
-+[data-studio-line] [data-studio-read] {
++[data-studio-line] [data-studio-line-end],
++[data-studio-line] > [data-studio-read] {
 +  grid-column: 3;
 +  order: 3;
++  display: flex;
++  align-items: center;
++  gap: 2px;
 +  align-self: center;
 +}
 +[data-studio-line] [data-studio-send] {
@@ -19210,10 +19221,10 @@ index 4219fc3c5f7d13ac5449a4f8a70c7e5fb0a68a14..23ba7ad58fa301127c54273c095714b5
        autocomplete: mentions.autocomplete,
        mentionFiles: mentions.mentionFiles,
 diff --git a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521964e7dc4 100644
+index 3100ad2316823c48efd141252f88e40988736610..ba2741d8025c74c9a733a0242e9391939161238c 100644
 --- a/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
 +++ b/src/renderer/src/components/native-chat/composer/controls/NativeChatComposerActions.tsx
-@@ -1,7 +1,19 @@
+@@ -1,7 +1,20 @@
  import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
  import { NativeChatRoomContext } from '../../native-chat-room-context'
  import { memo, useContext } from 'react'
@@ -19221,6 +19232,7 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
 +import { StudioSend, measureOnMount } from '@/studio/StudioSend'
 +import { StudioLine } from '@/studio/StudioLinks'
 +import { useStudioCopy } from '@/studio/locales'
++import { PreviewTrigger } from '@/studio/preview/PreviewTrigger'
 +import {
 +  MessageCircle,
 +  MessageCircleWarning,
@@ -19234,7 +19246,7 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
  import { Button } from '@/components/ui/button'
  import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
  import { useTranslate } from '@/i18n/use-translate'
-@@ -30,6 +42,7 @@ import type { NativeChatOptionPickerRequest } from '../../session/options/contro
+@@ -30,6 +43,7 @@ import type { NativeChatOptionPickerRequest } from '../../session/options/contro
  import type { NativeChatSteerChordPreview } from '../../../../../../shared/native-chat/input/composer/use-native-chat-steer-chord-preview'
 
  export type NativeChatComposerActionsProps = {
@@ -19242,7 +19254,7 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
    editSession?: { cancel: () => void; saveBlockedReason?: string }
    attachDisabled: boolean
    dictationDisabled: boolean
-@@ -110,9 +123,12 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+@@ -110,9 +124,12 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
    contextUsage,
    focusComposer,
    agent,
@@ -19255,7 +19267,7 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
    useUiLanguageRevision()
    const saveReason =
      editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
-@@ -186,6 +202,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+@@ -186,6 +203,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
      </Button>
    ) : (
      <NativeChatComposerPrimaryButton
@@ -19265,7 +19277,7 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
        data-native-chat-critical-action={stops ? 'stop' : undefined}
        focusComposer={focusComposer}
        aria-label={
-@@ -204,7 +223,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+@@ -204,7 +224,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
        ) : sendPending ? (
          <Loader2 className="size-4 animate-spin" />
        ) : (
@@ -19274,7 +19286,7 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
        )}
      </NativeChatComposerPrimaryButton>
    )
-@@ -229,6 +248,35 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+@@ -229,6 +249,38 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
      )
    }
 
@@ -19285,23 +19297,26 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
 +          {attach}
 +          <NativeChatComposerDraftNotSavedIcon shown={!!draftNotSaved} />
 +        </div>
-+        <Button
-+          type="button"
-+          variant="ghost"
-+          size="icon-toolbar"
-+          data-studio-read=""
-+          title={accountNotice ? [accountNotice, copy.full].join(' · ') : copy.full}
-+          aria-label={copy.full}
-+          aria-description={accountNotice}
-+          onMouseDown={(event) => event.preventDefault()}
-+          onClick={side.reveal}
-+        >
-+          {accountNotice ? (
-+            <MessageCircleWarning className="text-muted-foreground" />
-+          ) : (
-+            <MessageCircle />
-+          )}
-+        </Button>
++        <div data-studio-line-end="">
++          <PreviewTrigger />
++          <Button
++            type="button"
++            variant="ghost"
++            size="icon-toolbar"
++            data-studio-read=""
++            title={accountNotice ? [accountNotice, copy.full].join(' · ') : copy.full}
++            aria-label={copy.full}
++            aria-description={accountNotice}
++            onMouseDown={(event) => event.preventDefault()}
++            onClick={side.reveal}
++          >
++            {accountNotice ? (
++              <MessageCircleWarning className="text-muted-foreground" />
++            ) : (
++              <MessageCircle />
++            )}
++          </Button>
++        </div>
 +        <div data-studio-send="">{sendButton}</div>
 +      </>
 +    )
@@ -19310,7 +19325,7 @@ index 3100ad2316823c48efd141252f88e40988736610..c2d2e68ae871c77acbf7c7043795b521
    const left: NativeChatComposerControl[] = [
      { id: 'attach', priority: 6, content: attach },
      ...(roomReplies ? [{ id: 'room-replies', priority: 6, content: roomReplies }] : []),
-@@ -292,14 +340,14 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
+@@ -292,14 +344,14 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
        ? [
            {
              id: 'context',
@@ -24776,23 +24791,12 @@ index b1572a6c83d47ee3ef74091c755f4b23ca7403e4..a081e277380cd9f5c4c35612ec6911d3
            onPreload={onPreloadSection}
            navItemClassName={navItemClassName}
 diff --git a/src/renderer/src/components/settings/navigation/SettingsSidebarFooter.tsx b/src/renderer/src/components/settings/navigation/SettingsSidebarFooter.tsx
-index 6137ad3756545ba7bbb23d0f3feb6cd2f64ef27a..f716b08265469bab6c5b17718f1cb8e459a72657 100644
+index 6137ad3756545ba7bbb23d0f3feb6cd2f64ef27a..fde8946e91c5d28cdcbd70ccf83d077682c6dce4 100644
 --- a/src/renderer/src/components/settings/navigation/SettingsSidebarFooter.tsx
 +++ b/src/renderer/src/components/settings/navigation/SettingsSidebarFooter.tsx
-@@ -1,13 +1,22 @@
--import { Folders } from 'lucide-react'
-+import { StudioUpdate } from '@/studio/StudioUpdate'
+@@ -1,13 +1,12 @@
 +import { useUnlistedProjects } from '@/studio/StudioSettingsProjects'
-+import { useStudioCopy } from '@/studio/locales'
-+import {
-+  Dialog,
-+  DialogContent,
-+  DialogDescription,
-+  DialogTitle,
-+  DialogTrigger
-+} from '@/components/ui/dialog'
-+import license from '../../../../../../LICENSE?raw'
-+import { BookOpen, Folders } from 'lucide-react'
+ import { Folders } from 'lucide-react'
  import { PROJECT_SETTINGS_SECTION_ID } from './settings-navigation-types'
  import { useTranslate } from '@/i18n/use-translate'
 -import { SetupGuideProgressRing } from '../../setup-guide/SetupGuideProgressRing'
@@ -24805,18 +24809,17 @@ index 6137ad3756545ba7bbb23d0f3feb6cd2f64ef27a..f716b08265469bab6c5b17718f1cb8e4
    onSelect,
    onPreload,
    navItemClassName
-@@ -20,8 +29,9 @@ export function SettingsSidebarFooter({
+@@ -20,8 +19,8 @@ export function SettingsSidebarFooter({
    navItemClassName: (active: boolean) => string
  }): React.JSX.Element {
    const t = useTranslate()
-+  const copy = useStudioCopy()
 +  const folders = useUnlistedProjects()
    const projectsActive = activeSectionId === PROJECT_SETTINGS_SECTION_ID
 -  const setupActive = activeSectionId === 'setup-guide'
    return (
      <div className="shrink-0 border-t border-worktree-sidebar-border px-3 py-2">
        <button
-@@ -38,40 +48,42 @@ export function SettingsSidebarFooter({
+@@ -38,40 +37,9 @@ export function SettingsSidebarFooter({
            {t('settings.breadcrumb.projectSettings', 'Project Settings')}
          </span>
          <span className="ml-auto text-xs tabular-nums text-worktree-sidebar-foreground/65">
@@ -24855,42 +24858,9 @@ index 6137ad3756545ba7bbb23d0f3feb6cd2f64ef27a..f716b08265469bab6c5b17718f1cb8e4
 -          </span>
 -        </button>
 -      ) : null}
-+      <StudioUpdate className={navItemClassName(false)} />
-+      <Dialog>
-+        <DialogTrigger asChild>
-+          <button type="button" className={navItemClassName(false)}>
-+            <BookOpen className="size-4 shrink-0" />
-+            {copy.credits}
-+          </button>
-+        </DialogTrigger>
-+        <DialogContent data-studio-credits="" scrollable className="max-h-[82dvh]">
-+          <DialogTitle>{copy.credits}</DialogTitle>
-+          <DialogDescription>{copy.creditThanks}</DialogDescription>
-+          <p className="select-text text-sm wrap-anywhere">
-+            {copy.creditSource}{' '}
-+            <a
-+              href={upstream}
-+              className="underline underline-offset-2"
-+              target="_blank"
-+              rel="noreferrer"
-+            >
-+              {upstream}
-+            </a>
-+          </p>
-+          <h3 className="text-sm font-medium">{copy.creditLicense}</h3>
-+          <pre
-+            lang="en"
-+            className="select-text font-sans text-sm whitespace-pre-wrap text-muted-foreground"
-+          >
-+            {license}
-+          </pre>
-+        </DialogContent>
-+      </Dialog>
      </div>
    )
  }
-+
-+const upstream = 'https://github.com/stablyai/orca'
 diff --git a/src/renderer/src/components/settings/navigation/settings-navigation-capability-sections.ts b/src/renderer/src/components/settings/navigation/settings-navigation-capability-sections.ts
 index 398035e02427fdba504cfafaed909cbe37861be9..25019f09b58c0632a5c9a164c7a34ccaafe2bf93 100644
 --- a/src/renderer/src/components/settings/navigation/settings-navigation-capability-sections.ts
@@ -38282,10 +38252,10 @@ index 0000000000000000000000000000000000000000..cd319af49cf5e9beb628f2cae5585dcf
 +}
 diff --git a/src/renderer/src/studio/StudioFrame.tsx b/src/renderer/src/studio/StudioFrame.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..3f9d205277e8bd084038c56db092b375595fc25a
+index 0000000000000000000000000000000000000000..c79ac8a7cac5cef296fa7bb8c563b06cd58cb5a3
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioFrame.tsx
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,218 @@
 +import { backupCanvas, LocalDraftGuard } from './LocalDraftGuard'
 +import { useLatestHandler } from '@/lib/use-latest-handler'
 +import { useCallback, useEffect, useRef, useState } from 'react'
@@ -38294,7 +38264,7 @@ index 0000000000000000000000000000000000000000..3f9d205277e8bd084038c56db092b375
 +import { Button } from '@/components/ui/button'
 +import type { StudioLaunch } from '../../../shared/app-lifecycle/identity/lab-policy'
 +import { receiveLamp } from './studio-arrival'
-+import { receiveStudioTheme } from './studio-theme'
++import { bindStudioThemePort, receiveStudioTheme } from './studio-theme'
 +import { useStudioCopy } from './locales'
 +
 +// Load code on explicit intent. Do not mount a terminal, create a chat or start a process.
@@ -38337,6 +38307,7 @@ index 0000000000000000000000000000000000000000..3f9d205277e8bd084038c56db092b375
 +    channel.current?.close()
 +    channel.current = null
 +    frame.current?.removeAttribute('data-editor-focused')
++    bindStudioThemePort(null)
 +    receiveStudioTheme(null)
 +    connected(null)
 +  }, [connected])
@@ -38424,6 +38395,7 @@ index 0000000000000000000000000000000000000000..3f9d205277e8bd084038c56db092b375
 +              } else if (data?.kind === 'ready' && data.token === info.token.slice(64)) {
 +                clearTimeout(deadline)
 +                ready = true
++                bindStudioThemePort(port1)
 +                connected(port1)
 +                active.current = port1
 +                reveal(port1)
@@ -39374,19 +39346,31 @@ index 0000000000000000000000000000000000000000..76850f4d52381bd0b91e3aff626c31ac
 +}
 diff --git a/src/renderer/src/studio/StudioSettingsGroups.tsx b/src/renderer/src/studio/StudioSettingsGroups.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..79c861c17190b3b71b54200f8a76bba9485b9396
+index 0000000000000000000000000000000000000000..2e68710ed843112b88314cc1455a9268abbf0c18
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioSettingsGroups.tsx
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,196 @@
 +import type { ReactNode } from 'react'
-+import { ChevronDown, ChevronRight } from 'lucide-react'
++import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
++import {
++  Dialog,
++  DialogContent,
++  DialogDescription,
++  DialogTitle,
++  DialogTrigger
++} from '@/components/ui/dialog'
 +import { cn } from '@/lib/class-names'
 +import { BotAvatar } from '@/components/bots/BotAvatar'
 +import type {
 +  SettingsNavIcon,
 +  SettingsNavSection
 +} from '@/components/settings/navigation/settings-navigation-types'
++import { StudioUpdate } from './StudioUpdate'
++import { useStudioCopy } from './locales'
++import license from '../../../../LICENSE?raw'
++
++const UPSTREAM_REPO_URL = 'https://github.com/stablyai/orca'
 +
 +type StudioSection = {
 +  id: string
@@ -39422,6 +39406,7 @@ index 0000000000000000000000000000000000000000..79c861c17190b3b71b54200f8a76bba9
 +  onPreloadSection?: ((sectionId: string) => void) | undefined
 +  renderExtras: (section: T) => ReactNode
 +}) {
++  const copy = useStudioCopy()
 +  const renderSection = (section: T, nested = false) => {
 +    const Icon = section.icon
 +    const isActive = activeSectionId === section.id
@@ -39520,6 +39505,44 @@ index 0000000000000000000000000000000000000000..79c861c17190b3b71b54200f8a76bba9
 +          </div>
 +        )
 +      })}
++      <div className="space-y-1" data-studio-group="about">
++        <p className="px-3 text-xs font-medium text-worktree-sidebar-foreground/65">
++          {copy.groupAbout}
++        </p>
++        <div>
++          <StudioUpdate className={navItemClassName(false)} />
++          <Dialog>
++            <DialogTrigger asChild>
++              <button type="button" className={navItemClassName(false)}>
++                <BookOpen className="size-4 shrink-0" />
++                {copy.credits}
++              </button>
++            </DialogTrigger>
++            <DialogContent data-studio-credits="" scrollable className="max-h-[82dvh]">
++              <DialogTitle>{copy.credits}</DialogTitle>
++              <DialogDescription>{copy.creditThanks}</DialogDescription>
++              <p className="select-text text-sm wrap-anywhere">
++                {copy.creditSource}{' '}
++                <a
++                  href={UPSTREAM_REPO_URL}
++                  className="underline underline-offset-2"
++                  target="_blank"
++                  rel="noreferrer"
++                >
++                  {UPSTREAM_REPO_URL}
++                </a>
++              </p>
++              <h3 className="text-sm font-medium">{copy.creditLicense}</h3>
++              <pre
++                lang="en"
++                className="select-text font-sans text-sm whitespace-pre-wrap text-muted-foreground"
++              >
++                {license}
++              </pre>
++            </DialogContent>
++          </Dialog>
++        </div>
++      </div>
 +    </>
 +  )
 +}
@@ -39637,14 +39660,15 @@ index 0000000000000000000000000000000000000000..40e8767a569a20d9577c61d4c7b36ca6
 +}
 diff --git a/src/renderer/src/studio/StudioShelf.tsx b/src/renderer/src/studio/StudioShelf.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3d77c285e4211ea78d1241efb7cf1c51f8a05c2
+index 0000000000000000000000000000000000000000..db63dfeeeb04095464d4e7926abd8dddd02e14d9
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioShelf.tsx
-@@ -0,0 +1,387 @@
+@@ -0,0 +1,392 @@
 +import { rememberStudio, studioValue } from './studio-memory'
 +import { useStudioPaint } from './studio-theme'
 +import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 +import { toast } from 'sonner'
++import { appStoreActions } from '@/store/actions'
 +import { useAppStoreKey } from '@/store/use-app-store-keys'
 +import { useLatestHandler } from '@/lib/use-latest-handler'
 +import { openBotWorkspace } from '@/lib/bot-home-open'
@@ -39744,7 +39768,11 @@ index 0000000000000000000000000000000000000000..c3d77c285e4211ea78d1241efb7cf1c5
 +    if (!room.project) {
 +      rememberStudio([lastAssistant, botId(picked)])
 +    }
-+    room.setMode(room.project ? 'dock' : 'full')
++    const nextMode = room.project ? 'dock' : 'full'
++    if (nextMode === 'dock') {
++      appStoreActions.setRightSidebarOpen(false)
++    }
++    room.setMode(nextMode)
 +  })
 +  useExternalBotSync({
 +    enabled,
@@ -40613,10 +40641,10 @@ index 0000000000000000000000000000000000000000..b2d8f594afb9506863008296ab35f611
 +}
 diff --git a/src/renderer/src/studio/StudioStatus.tsx b/src/renderer/src/studio/StudioStatus.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..0fb87d121931c545e7087fefc5dd52703f8d9c29
+index 0000000000000000000000000000000000000000..25062e13ddd50575fd0b0cdebb71c70995e86689
 --- /dev/null
 +++ b/src/renderer/src/studio/StudioStatus.tsx
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,336 @@
 +import { useContext, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 +import { CircleAlert, CornerDownLeft, MousePointer2, Sparkles, History } from 'lucide-react'
 +import { Button } from '@/components/ui/button'
@@ -40662,11 +40690,13 @@ index 0000000000000000000000000000000000000000..0fb87d121931c545e7087fefc5dd5270
 +function ReturnToWork({
 +  room,
 +  artifact,
-+  frames
++  frames,
++  hidePreview = false
 +}: {
 +  room: Room
 +  artifact: Artifact
 +  frames: WindowFrames
++  hidePreview?: boolean
 +}) {
 +  const copy = useStudioCopy()
 +  const preview = useContext(PreviewContext)
@@ -40839,7 +40869,7 @@ index 0000000000000000000000000000000000000000..0fb87d121931c545e7087fefc5dd5270
 +          </Button>
 +        </WorkRecords>
 +      )}
-+      <PreviewTrigger />
++      {!hidePreview && <PreviewTrigger />}
 +      <ProblemButton show={room.showProblem} />
 +    </div>
 +  )
@@ -40868,18 +40898,30 @@ index 0000000000000000000000000000000000000000..0fb87d121931c545e7087fefc5dd5270
 +  const preview = useContext(PreviewContext)
 +  const bar = useRef<HTMLDivElement>(null)
 +  const line = room.mode === 'compact' && !room.attention.edge
++  const inlineWithEditor = line && room.linked && !!room.live.session && !!room.live.editor
 +  const activeInFull =
 +    room.following ||
 +    !!room.trial.preview ||
 +    !!room.live.work?.working ||
 +    !!room.live.work?.waiting ||
 +    !!room.showProblem
++  const activeInDock =
++    activeInFull ||
++    !!room.live.sending ||
++    !!room.live.work?.background?.current ||
++    !!room.live.trail?.length ||
++    !!room.live.history?.earlier ||
++    !!preview?.active ||
++    !!preview?.waiting ||
++    (preview?.count ?? 0) > 0
 +  const visible =
 +    !room.remoteProject &&
 +    (!!room.project || !!assistant) &&
 +    !room.utility &&
 +    !room.modalOpen &&
-+    (room.mode !== 'full' || activeInFull)
++    (room.mode !== 'full' || activeInFull) &&
++    (room.mode !== 'dock' || activeInDock || !!assistant) &&
++    (!inlineWithEditor || activeInDock || !!room.live.trail?.length || !!room.live.history?.earlier)
 +  useLayoutEffect(() => {
 +    const node = bar.current,
 +      input = host.current
@@ -40926,7 +40968,12 @@ index 0000000000000000000000000000000000000000..0fb87d121931c545e7087fefc5dd5270
 +          {standalone && <RecordingMark />}
 +          {children}
 +          {visible && !standalone && (!room.following || preview?.active) && (
-+            <ReturnToWork room={room} artifact={artifact} frames={frames} />
++            <ReturnToWork
++              room={room}
++              artifact={artifact}
++              frames={frames}
++              hidePreview={inlineWithEditor}
++            />
 +          )}
 +          {controls}
 +        </>
@@ -46356,10 +46403,10 @@ index 0000000000000000000000000000000000000000..ef9e4b281ac0f3859f490ebf82be4bb3
 +}
 diff --git a/src/renderer/src/studio/follow.css b/src/renderer/src/studio/follow.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..60845e0b15b40a62d4b1fdb8ff36289d92f4d611
+index 0000000000000000000000000000000000000000..93dfc482de6d71ec0ad78084230123fe39ac2060
 --- /dev/null
 +++ b/src/renderer/src/studio/follow.css
-@@ -0,0 +1,979 @@
+@@ -0,0 +1,987 @@
 +@import '../../../../../../noven/src/controls/motion/work-glyph.css';
 +@import './stage.css';
 +@import './work-windows.css';
@@ -46461,16 +46508,24 @@ index 0000000000000000000000000000000000000000..60845e0b15b40a62d4b1fdb8ff36289d
 +  --studio-turn: 0;
 +  --studio-progress: var(--studio-turn);
 +  --studio-lift: min(calc(2 * var(--studio-turn)), calc(2 - 2 * var(--studio-turn)));
-+  --studio-before: max(0px, calc((1 - 2 * var(--studio-turn)) * var(--studio-agent-size)));
-+  --studio-after: max(0px, calc((2 * var(--studio-turn) - 1) * var(--studio-hand-size)));
++  --studio-dock-agent: var(--studio-agent-size);
++  --studio-dock-hand: var(--studio-hand-size);
++  --studio-before: max(0px, calc((1 - 2 * var(--studio-turn)) * var(--studio-dock-agent)));
++  --studio-after: max(0px, calc((2 * var(--studio-turn) - 1) * var(--studio-dock-hand)));
 +  --studio-left: calc(var(--studio-nav) + var(--studio-before));
 +  --studio-x: calc(
-+    var(--studio-nav) + var(--studio-turn) * (100% - var(--studio-nav) - var(--studio-hand-size))
++    var(--studio-nav) + var(--studio-turn) * (100% - var(--studio-nav) - var(--studio-dock-hand))
 +  );
 +  --studio-size: calc(
-+    (1 - var(--studio-turn)) * var(--studio-agent-size) + var(--studio-turn) *
-+      var(--studio-hand-size)
++    (1 - var(--studio-turn)) * var(--studio-dock-agent) + var(--studio-turn) *
++      var(--studio-dock-hand)
 +  );
++}
++[data-noven-layout][data-studio-perspective='agent'][data-studio-space='dock'] {
++  --studio-dock-agent: var(--studio-dock, var(--studio-agent-size));
++}
++[data-noven-layout][data-studio-perspective='hand'][data-studio-space='dock'] {
++  --studio-dock-hand: var(--studio-dock, var(--studio-hand-size));
 +}
 +[data-noven-layout][data-studio-perspective='hand'] {
 +  --studio-turn: 1;
@@ -57544,10 +57599,10 @@ index 0000000000000000000000000000000000000000..c6ed677ed29d36494ac5f19f698fe8de
 +}
 diff --git a/src/renderer/src/studio/settings-copy.ts b/src/renderer/src/studio/settings-copy.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ec3a80742f0cc14f30361430437b1e5f7e6e2d1f
+index 0000000000000000000000000000000000000000..e0a311b516fbace233657afd92c03f34f04b391a
 --- /dev/null
 +++ b/src/renderer/src/studio/settings-copy.ts
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,134 @@
 +/** Names shared by the settings sidebar, configuration pages and credits. */
 +export const settingsZH = {
 +  checkLocalDraft: '还没确认本机草稿已备份',
@@ -57579,7 +57634,8 @@ index 0000000000000000000000000000000000000000..ec3a80742f0cc14f30361430437b1e5f
 +  groupWorkbench: '工作台与监工',
 +  groupAssistants: '助手与远程',
 +  groupHistory: '历史与空间',
-+  groupSystem: '更新与开源鸣谢',
++  groupSystem: '系统与高级',
++  groupAbout: '版本与开源',
 +  botInstances: '已创建的助手',
 +  buildName: '诺文',
 +  buildSource: '开发版',
@@ -57652,7 +57708,8 @@ index 0000000000000000000000000000000000000000..ec3a80742f0cc14f30361430437b1e5f
 +  groupWorkbench: 'Workbench & oversight',
 +  groupAssistants: 'Assistants & remote',
 +  groupHistory: 'History & workspace',
-+  groupSystem: 'Updates & open source',
++  groupSystem: 'System & advanced',
++  groupAbout: 'Updates & open source',
 +  botInstances: 'Created assistants',
 +  buildName: 'Noven Desk',
 +  buildSource: 'Development',
@@ -59760,16 +59817,18 @@ index 0000000000000000000000000000000000000000..6eaa513df2b0b0075cb8338aeaf26bf7
 +}
 diff --git a/src/renderer/src/studio/studio-theme.ts b/src/renderer/src/studio/studio-theme.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b8890999ee981278d284be2b7229f092b58034d
+index 0000000000000000000000000000000000000000..13460aa9be16496506e8fb6492dc9517f3cb2942
 --- /dev/null
 +++ b/src/renderer/src/studio/studio-theme.ts
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,115 @@
 +import { useSyncExternalStore } from 'react'
 +import { isPaintableThemeColorValue } from '../../../shared/theme/theme-color-value-policy'
 +import type { AppThemePaint } from '@/app-shell/appearance/document-theme'
 +
 +type StudioPaint = AppThemePaint & { softenAccents: boolean; setSoftening: (on: boolean) => void }
 +let paint: StudioPaint | null = null
++let activePort: MessagePort | null = null
++let hostDark: boolean | null = null
 +const listeners = new Set<() => void>()
 +const subscribe = (notify: () => void) => {
 +  listeners.add(notify)
@@ -59780,6 +59839,18 @@ index 0000000000000000000000000000000000000000..4b8890999ee981278d284be2b7229f09
 +const current = () => paint
 +export function useStudioPaint() {
 +  return useSyncExternalStore(subscribe, current)
++}
++
++export function bindStudioThemePort(port: MessagePort | null) {
++  activePort = port
++  if (port && hostDark !== null) {
++    port.postMessage({ kind: 'host-theme', dark: hostDark })
++  }
++}
++
++export function syncStudioHostTheme(dark: boolean) {
++  hostDark = dark
++  activePort?.postMessage({ kind: 'host-theme', dark })
 +}
 +
 +// [设计意图] 画布给出已算好的语义色，原生主题仍负责对比度和浮层安全。不能把房间配色写成用户的全局偏好。
@@ -59841,6 +59912,11 @@ index 0000000000000000000000000000000000000000..4b8890999ee981278d284be2b7229f09
 +}
 +
 +export function receiveStudioTheme(value: unknown, channel?: MessagePort) {
++  if (channel) {
++    activePort = channel
++  } else if (value === null) {
++    activePort = null
++  }
 +  const next = fromDesk(value)
 +  if (!next && value !== null) {
 +    return
@@ -64312,10 +64388,10 @@ index 0000000000000000000000000000000000000000..937285fc319c4ae79668923776880774
 +}
 diff --git a/src/renderer/src/studio/use-studio-presentation.ts b/src/renderer/src/studio/use-studio-presentation.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d13c00d3417a6678f091a9be791a9953f29367b5
+index 0000000000000000000000000000000000000000..ba3ab2acd86ca819de682fa02dcb61848dccad0e
 --- /dev/null
 +++ b/src/renderer/src/studio/use-studio-presentation.ts
-@@ -0,0 +1,309 @@
+@@ -0,0 +1,306 @@
 +import { useIntlLocale } from '@/i18n/use-translate'
 +import { rememberStudio, studioValue } from './studio-memory'
 +import { joinHostRelativeFilePath } from '@/lib/path'
@@ -64395,8 +64471,7 @@ index 0000000000000000000000000000000000000000..d13c00d3417a6678f091a9be791a9953
 +    ?.studioUpdateNotice?.()
 +    .then(async (notice) => {
 +      if (notice) {
-+        const { announceUpdate } = await import('./StudioUpdate')
-+        announceUpdate(notice, locale)
++        ;(await import('./StudioUpdate')).announceUpdate(notice, locale)
 +      }
 +    })
 +    .catch(() => undefined)
@@ -64412,14 +64487,11 @@ index 0000000000000000000000000000000000000000..d13c00d3417a6678f091a9be791a9953
 +    return () => window.cancelIdleCallback(timer)
 +  }, [locale])
 +  useEffect(() => {
-+    if (typeof window === 'undefined' || window.NovenDesign?.inspect) {
-+      return
-+    }
-+    if (
++    const enabled =
 +      import.meta.env.DEV ||
 +      import.meta.env.MODE === 'test' ||
 +      window.location.search.includes('novenInspect')
-+    ) {
++    if (typeof window !== 'undefined' && !window.NovenDesign?.inspect && enabled) {
 +      void import('../../../../../../noven/scripts/noven-design/inspect.js')
 +    }
 +  }, [])
@@ -64509,9 +64581,10 @@ index 0000000000000000000000000000000000000000..d13c00d3417a6678f091a9be791a9953
 +  const agentSize = constrain((room.agentMode ? trial : undefined) ?? (agentWidth || mainWidth))
 +  const handSize = constrain((room.agentMode ? undefined : trial) ?? (preferred || sideWidth))
 +  const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
-+  const baseWidth = room.agentMode ? agentSize : handSize
-+  const width =
-+    shelf.selected && rightSidebarOpen ? Math.min(maximum, Math.max(baseWidth, 760)) : baseWidth
++  const botMin = shelf.selected && rightSidebarOpen ? Math.min(maximum, 760) : 0
++  const dockAgentSize = Math.max(agentSize, botMin),
++    dockHandSize = Math.max(handSize, botMin)
++  const width = room.agentMode ? dockAgentSize : dockHandSize
 +  const dock = room.mode === 'dock'
 +  const reading = room.full || dock
 +  const floating = !reading && !remote && !!room.project
@@ -64534,8 +64607,8 @@ index 0000000000000000000000000000000000000000..d13c00d3417a6678f091a9be791a9953
 +    '--studio-control-ink': controls?.['--primary-foreground'] ?? 'var(--primary-foreground)',
 +    '--studio-bottom': remote || room.versionView ? '0px' : `${room.bottom}px`,
 +    '--studio-nav': `${room.navigation}px`,
-+    '--studio-agent-size': `${agentSize}px`,
-+    '--studio-hand-size': `${handSize}px`,
++    '--studio-agent-size': `${dockAgentSize}px`,
++    '--studio-hand-size': `${dockHandSize}px`,
 +    '--studio-dock': `${width}px`
 +  }
 +  const welcome =

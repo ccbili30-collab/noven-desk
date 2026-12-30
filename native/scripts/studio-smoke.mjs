@@ -227,7 +227,7 @@ export async function exerciseStudio(instance, page, home) {
   assert.deepEqual(archive, [['插画/作品.asar', false]])
   console.log('studio: nested application archive stayed a single physical file')
   await layout('dock')
-  await page.locator('[data-studio-status]:visible').waitFor()
+  await page.locator('[data-studio-status]').waitFor({ state: 'hidden' })
   await editor(page).waitFor()
   const mode = studio.locator('.nv-mode')
   assert.equal(await mode.count(), 1)

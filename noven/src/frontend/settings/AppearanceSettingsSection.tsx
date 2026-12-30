@@ -13,6 +13,7 @@ interface Props {
   readonly subject: ObservableSnapshot<NovenSubject>
   readonly t: ShellT
   readonly current: ObservableSnapshot<DocumentOwner | undefined>
+  readonly nativeHost?: boolean
 }
 
 /**
@@ -20,7 +21,7 @@ interface Props {
  * @param props - Localized translator and current scene owner.
  * @returns The global appearance page, or null while no project is selected.
  */
-export function AppearanceSettingsSection({ t, current, subject }: Props) {
+export function AppearanceSettingsSection({ t, current, subject, nativeHost = false }: Props) {
   const sessionId = useSyncExternalStore(current.subscribe, current.getSnapshot, current.getSnapshot)
   const canvas = useSyncExternalStore(subject.subscribe, subject.getSnapshot) === 'canvas'
   const where = useCanvasLocation(canvas ? sessionId : undefined)
@@ -41,6 +42,7 @@ export function AppearanceSettingsSection({ t, current, subject }: Props) {
       value={selected.value} onChange={setChosen} options={options} />}
     <Suspense fallback={null}>
       <AppearanceSection key={JSON.stringify([sessionId, selected.value, selected.path])} sessionId={sessionId}
+        nativeHost={nativeHost}
         {...(selected.path && selected.objectId ? { filePath: selected.path, objectId: selected.objectId } : {})} t={t} />
     </Suspense>
   </>

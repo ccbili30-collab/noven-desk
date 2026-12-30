@@ -40,6 +40,7 @@ const newModules = [
   'src/renderer/src/studio/StudioSettingsGroups.tsx',
   'src/renderer/src/studio/studio-ui-v24.test.tsx',
   'src/renderer/src/studio/studio-ui-v25.test.tsx',
+  'src/renderer/src/studio/studio-ui-v27.test.tsx',
   'src/renderer/src/components/plugins/list/plugin-public-catalog.test.ts',
   'src/renderer/src/studio/preview/recent-windows.ts',
   'src/renderer/src/studio/observe-issued.ts',

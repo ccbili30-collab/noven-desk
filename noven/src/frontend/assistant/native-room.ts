@@ -34,7 +34,7 @@ const closed: View = { following:false, compact:false, visible: false, waiting: 
  * 只接受文件窗口交来的独占通道，嵌入的作品无权发号施令。
  * 单独使用工作室时完全不建立通道，保留原浏览器使用方式。
  */
-export function nativeRoom(token: string) {
+export function nativeRoom(token: string, onHostTheme?: (dark: boolean) => void) {
   const activity = nativeActivity()
   const finder=createSnapshotStore(false)
   let finderReturnFocus: HTMLElement | null = null
@@ -242,6 +242,10 @@ export function nativeRoom(token: string) {
         !event.ports[0] || port) return
     port = event.ports[0]
     port.onmessage = ({ data, ports }) => {
+      if(data?.kind==='host-theme' && typeof data.dark==='boolean'){
+        onHostTheme?.(data.dark)
+        return
+      }
       if(data?.kind==='soften-accents' && typeof data.on==='boolean'){
         updateDisplayPrefs({softenAccents:data.on})
         return

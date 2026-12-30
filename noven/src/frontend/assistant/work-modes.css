@@ -54,7 +54,7 @@
 .nv-shelf-head {display:flex;align-items:center; gap:var(--nv-space-1); min-height:var(--nv-hit-nav);padding-inline:var(--nv-space-2) 0;}
 .nv-shelf-head>span:first-child,.nv-shelf-head>button:first-child:not(.nv-action) {flex:1; text-align:left; color:var(--nv-secondary-text);font-size:13px;font-weight:560;min-width:0;}
 .nv-shelf-head>button:first-child:hover {color:var(--nv-accent-ink);}
-.nv-shelf-head>button:first-child:not(.nv-action) {display:flex;align-items:center;justify-content:flex-start;gap:6px;}
+.nv-shelf-head>button:first-child:not(.nv-action) {display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:28px;}
 .nv-shelf-head [aria-expanded] svg {opacity:.83;}
 .nv-work-threads {
   flex:1;min-height:0;margin-top:8px;padding-bottom:16px;
@@ -90,10 +90,10 @@
 .nv-side:not([data-narrow]) .nv-threads-title .nv-shelf-place {font-size:15px;font-weight:600;}
 [data-narrow] .nv-shelf .nv-threads-title {padding:0;min-height:44px}
 .nv-threads-title .nv-action {flex:none}
-/* Keep the beginning and the baseline fixed. Only cover the suffix under a revealed control. */
-.nv-project-stack .nv-threads-title:not([data-missing=true]) .nv-slot-menu,
-.nv-project-stack .nv-threads-title:not([data-active=true]):not([data-missing=true]) .nv-shelf-write {
-  margin-inline-start:-24px;z-index:1;
+/* Keep hit targets separated so revealed row buttons never occlude the project label button. */
+.nv-project-stack .nv-threads-title .nv-slot-menu,
+.nv-project-stack .nv-threads-title .nv-shelf-write {
+  margin-inline-start:0;z-index:1;
 }
 .nv-project-stack .nv-threads-title[data-missing=true] .nv-slot-menu {
   margin-inline-start:0;z-index:1;
@@ -101,14 +101,6 @@
 .nv-shelf-alert {
   display:inline-flex;align-items:center;justify-content:center;flex:none;
   margin-inline:4px;color:var(--nv-warn);
-}
-.nv-project-stack .nv-threads-title:not([data-active=true]):has(.nv-shelf-write) .nv-slot-menu {
-  translate:-24px;
-}
-.nv-project-stack .nv-threads-title {--nv-reveal:24px;}
-.nv-project-stack .nv-threads-title:not([data-active=true]):has(.nv-shelf-write) {--nv-reveal:48px;}
-.nv-project-stack .nv-threads-title:is(:hover,:focus-within,[data-options]) .nv-place-text {
-  mask-image:linear-gradient(to right,black calc(100% - var(--nv-reveal) - 8px),transparent calc(100% - var(--nv-reveal)));
 }
 .nv-threads-title .nv-shelf-write,.nv-shelf .nv-slot-menu {transition:opacity var(--nv-dur-snap) var(--nv-ease-out),background-color var(--nv-dur-fast);}
 .nv-threads-title:not(:hover,:focus-within,[data-options],[data-active=true]) .nv-shelf-write {opacity:0;pointer-events:none;}
@@ -141,8 +133,12 @@
   display:flex;align-items:center;justify-content:center;position:absolute;inset-inline-start:31px;top:30px;
   width:18px;height:18px;padding:0;background:var(--nv-surface);border-radius:50%;color:var(--nv-secondary-text);
 }
+.nv-shelf-place .nv-work-signal {
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+  font-size:11.5px;font-weight:500;color:var(--nv-secondary-text);white-space:nowrap;
+}
 .nv-threads-title button.nv-work-signal>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;}
-:is(.nv-threads-title,.nv-shelf-place) i[data-state] {width:7px;height:7px;border-radius:50%;background:var(--nv-warn);box-shadow:0 0 0 3px var(--nv-warn-soft);flex:none;}
+:is(.nv-threads-title,.nv-shelf-place) i[data-state] {display:inline-block;flex-shrink:0;box-sizing:border-box;width:7px;height:7px;border-radius:50%;background:var(--nv-warn);box-shadow:0 0 0 3px var(--nv-warn-soft);flex:none;}
 .nv-threads-title i[data-state=draft] {background:var(--nv-secondary-text);box-shadow:none;width:5px;height:5px;}
 :is(.nv-threads-title,.nv-shelf-place) i[data-state=working] {width:10px;height:10px;background:none;border:1.5px solid var(--nv-accent);border-left-color:transparent;box-shadow:none;}
 @media(prefers-reduced-motion:no-preference){:is(.nv-threads-title,.nv-shelf-place) i[data-state=working]{animation:nv-work-circle var(--nv-dur-beam) linear infinite}}

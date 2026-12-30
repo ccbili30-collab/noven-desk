@@ -260,9 +260,6 @@ export function BlockNoteDocEditor({ markdown, positionKey, begin, file, onDraft
             onDraft(text, edit(text, change))
           }} />
         </div>
-        <div className="nv-doc-marks" aria-hidden="true">
-          {marks.map(mark => <i key={mark.id} className={active === mark.id ? 'is-active' : ''} style={{ top: mark.top * 100 + '%' }} />)}
-        </div>
       </div>
       <div className="nv-doc-readout">
         {!editable && <span role="note">{t('spatial.focus.protected')}</span>}

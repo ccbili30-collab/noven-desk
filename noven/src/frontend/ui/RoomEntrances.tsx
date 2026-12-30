@@ -94,7 +94,7 @@ export function RoomEntrances({ t, create, configure, entry }: RoomEntrancesProp
       <span className="sq-foot">
         <span className="sq-label">{t(entry?.room?'create.bot':'create.configure')}</span>
         <span className="sq-arrow" aria-hidden="true">
-          {glyph('right')}
+          {glyph('arrow')}
         </span>
       </span>
     </Button>
