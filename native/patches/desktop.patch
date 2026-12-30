@@ -31115,10 +31115,10 @@ index 0000000000000000000000000000000000000000..cb853b3b07ffb0a9de96c8ad2238f2f3
 +}
 diff --git a/src/renderer/src/studio/CommandRequests.tsx b/src/renderer/src/studio/CommandRequests.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..7f643fdcc892126bfaf11f7b13f4ff4afd8dd1f3
+index 0000000000000000000000000000000000000000..1ab5f4c9b6249b01650721831697a0c828b91faa
 --- /dev/null
 +++ b/src/renderer/src/studio/CommandRequests.tsx
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,102 @@
 +import { useContext } from 'react'
 +import { ArrowRight, FileCode2, FileImage, Folder, Pencil, Search, Terminal } from 'lucide-react'
 +import { PictureOwner, RequestedPicture } from './ObservedPicture'
@@ -31179,7 +31179,11 @@ index 0000000000000000000000000000000000000000..7f643fdcc892126bfaf11f7b13f4ff4a
 +                    {part.first}–{part.last}
 +                  </small>
 +                )}
-+                {part.size && <small>{part.size}</small>}
++                {part.region ? (
++                  <small>{part.region}</small>
++                ) : (
++                  part.size && <small>{part.size}</small>
++                )}
 +                {part.query && <mark>{part.query}</mark>}
 +                {part.target && (
 +                  <>
@@ -43616,21 +43620,22 @@ index 0000000000000000000000000000000000000000..01b8940c0a299bae48c8bdb00066732f
 +}
 diff --git a/src/renderer/src/studio/command-actions.ts b/src/renderer/src/studio/command-actions.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..99d5d4f06a4b83c7fb30919d91a9052f5af3d3b3
+index 0000000000000000000000000000000000000000..6ece14cb9ece8ac2f82fc45a9cdb2051739f5738
 --- /dev/null
 +++ b/src/renderer/src/studio/command-actions.ts
-@@ -0,0 +1,300 @@
+@@ -0,0 +1,289 @@
 +import type { CommandPart } from './command-parts'
 +import { assignment, type Stage } from './command-stages'
++import { file, positionalArgs, parseCapture, parseHttp, parseProcess } from './command-ops'
++import { parseData, parseRemote } from './command-data'
++import { parseGit } from './command-git'
++import { parseSed } from './command-sed'
++import { parsePackageSign } from './command-pack'
++
++export { file }
 +export type Resolver = (cmd: string) => CommandPart | undefined
 +const name = (raw: string) => raw.split('/').at(-1) ?? ''
 +
-+export const file = (arg: string | undefined): arg is string =>
-+  !!arg &&
-+  !arg.startsWith('-') &&
-+  !arg.startsWith('~') &&
-+  !/[\r\n\0]/.test(arg) &&
-+  arg.length < 2048
 +/** find can delete, run another program or write a report. fd has execution shortcuts too. */
 +export function searchOnly(exe: string, args: readonly string[]) {
 +  return !args.some((arg) =>
@@ -43643,7 +43648,6 @@ index 0000000000000000000000000000000000000000..99d5d4f06a4b83c7fb30919d91a9052f
 +const image = (s: string) => file(s) && /\.(?:jpe?g|png|gif|webp|avif|heic|bmp|tiff?)$/i.test(s)
 +const video = (s: string) => file(s) && /\.(?:mp4|mkv|webm|mov|m4v|avi)$/i.test(s)
 +const leaf = (value?: string) => (value && file(value) ? { source: value } : {})
-+const clean = (values: string[]) => values.filter(file)
 +const command = (words: string[]) =>
 +  words.map((value) => (/^[\w./:+-]+$/.test(value) ? value : `'${value}'`)).join(' ')
 +
@@ -43695,7 +43699,6 @@ index 0000000000000000000000000000000000000000..99d5d4f06a4b83c7fb30919d91a9052f
 +  }
 +  const exe = name(words[0] ?? '')
 +  const args = words.slice(1)
-+  const [a, b] = clean(args)
 +  if (!exe) {
 +    return []
 +  }
@@ -43703,36 +43706,45 @@ index 0000000000000000000000000000000000000000..99d5d4f06a4b83c7fb30919d91a9052f
 +    return media(exe, args)
 +  }
 +  if (['screencapture', 'scrot', 'screenshot'].includes(exe)) {
-+    const next = args.findLast(image)
-+    return [{ action: 'execute', kind: 'record', ...(next && { next }) }]
++    return parseCapture(exe, args)
 +  }
-+  if (exe === 'cat' && args.every((v) => v === '--' || file(v))) {
-+    return clean(args).map((source) => ({ action: 'read', source }))
++  if (exe === 'sed') {
++    return parseSed(args, row.output)
 +  }
-+  if (exe === 'tail' && file(args.at(-1))) {
-+    return [{ action: 'read', ...leaf(args.at(-1)) }]
++  if (exe === 'git') {
++    return parseGit(args)
 +  }
-+  if (exe === 'sed' && args[0]?.startsWith('-i')) {
-+    const source = args.at(-1)
-+    const pair = args
-+      .slice(1, -1)
-+      .find((x) => x.startsWith('s/'))
-+      ?.match(/^s\/([^\\/]+)\/([^\\/]*)\/g?$/)
-+    return [
-+      {
-+        action: 'write',
-+        kind: 'writeText',
-+        ...leaf(source),
-+        ...(pair && { before: pair[1]!, after: pair[2]! })
-+      }
-+    ]
++  if (exe === 'curl' || exe === 'wget') {
++    return parseHttp(exe, args)
 +  }
-+  if (exe === 'sed' && args[0] === '-n' && args.length === 3 && file(args[2])) {
-+    const ranges = args[1]!
-+      .split(';')
-+      .map((value) => resolve(command(['sed', '-n', value.trim(), args[2]!])))
-+    if (ranges.length <= 12 && ranges.every((r) => r?.action === 'read')) {
-+      return ranges.filter((r): r is CommandPart => !!r)
++  if (['ps', 'pgrep', 'lsof', 'kill', 'pkill', 'killall', 'open', 'xdg-open'].includes(exe)) {
++    return parseProcess(exe, args)
++  }
++  if (
++    ['awk', 'gawk', 'mawk', 'jq', 'yq', 'sort', 'uniq', 'cut', 'diff', 'cmp', 'comm'].includes(exe)
++  ) {
++    const withInput = row.input && !args.some(file) ? [...args, row.input] : args
++    return parseData(exe, withInput, row.output)
++  }
++  if (exe === 'ssh' || exe === 'scp' || exe === 'rsync') {
++    return parseRemote(exe, args)
++  }
++  if (['zip', 'unzip', 'tar', 'hdiutil', 'codesign'].includes(exe)) {
++    return parsePackageSign(exe, args)
++  }
++  if (exe === 'cat') {
++    const files = positionalArgs(args, new Set()).filter(file)
++    if (files.length) {
++      return files.map((source) => ({ action: 'read', source }))
++    }
++    return row.input && file(row.input)
++      ? [{ action: 'read', source: row.input }]
++      : [{ action: 'execute', kind: 'command', query: exe }]
++  }
++  if (exe === 'tail' || exe === 'head') {
++    const files = positionalArgs(args, new Set(['-n', '-c', '--lines', '--bytes'])).filter(file)
++    if (files.length) {
++      return files.map((source) => ({ action: 'read', source }))
 +    }
 +  }
 +  if (exe === 'wc' && args.length === 2 && file(args[1])) {
@@ -43765,14 +43777,15 @@ index 0000000000000000000000000000000000000000..99d5d4f06a4b83c7fb30919d91a9052f
 +      'readlink'
 +    ].includes(exe)
 +  ) {
-+    return [{ action: 'list', kind: 'inspect', ...leaf(args.at(-1)) }]
++    const target = args.findLast(file) ?? row.input
++    return [{ action: 'list', kind: 'inspect', ...leaf(target) }]
 +  }
-+  if (['less', 'more', 'bat', 'nl', 'od', 'xxd', 'jq', 'yq'].includes(exe)) {
-+    return [{ action: 'read', ...leaf(args.at(-1)) }]
++  if (['less', 'more', 'bat', 'nl', 'od', 'xxd'].includes(exe)) {
++    return [{ action: 'read', ...leaf(args.findLast(file) ?? row.input) }]
 +  }
 +  if (['find', 'fd'].includes(exe)) {
 +    if (!searchOnly(exe, args)) {
-+      return []
++      return [{ action: 'execute', kind: 'command', query: exe }]
 +    }
 +    const pattern = args.findIndex((x) => x === '-name' || x === '-iname')
 +    return [
@@ -43783,66 +43796,44 @@ index 0000000000000000000000000000000000000000..99d5d4f06a4b83c7fb30919d91a9052f
 +      }
 +    ]
 +  }
-+  if (['rm', 'rmdir', 'unlink', 'mkdir', 'touch', 'tee', 'truncate'].includes(exe) && a) {
-+    return [
-+      {
-+        action: ['rm', 'rmdir', 'unlink'].includes(exe)
-+          ? 'delete'
-+          : exe === 'mkdir'
-+            ? 'create'
-+            : 'write',
-+        source: a
-+      }
-+    ]
++  if (['rm', 'rmdir', 'unlink', 'mkdir', 'touch', 'tee', 'truncate'].includes(exe)) {
++    const valueFlags =
++      exe === 'mkdir'
++        ? new Set(['-m', '--mode'])
++        : exe === 'touch'
++          ? new Set(['-d', '-r', '-t', '--date', '--reference'])
++          : exe === 'truncate'
++            ? new Set(['-s', '-r', '--size', '--reference'])
++            : new Set<string>()
++    const files = positionalArgs(args, valueFlags).filter(file)
++    if (files.length) {
++      const action = ['rm', 'rmdir', 'unlink'].includes(exe)
++        ? 'delete'
++        : exe === 'mkdir'
++          ? 'create'
++          : 'write'
++      return files.map((source) => ({ action, source }))
++    }
 +  }
-+  if (['cp', 'mv', 'rsync', 'ditto'].includes(exe) && a && b && clean(args).length === 2) {
-+    return [{ action: exe === 'mv' ? 'move' : 'copy', source: a, next: b }]
-+  }
-+  if (['curl', 'wget'].includes(exe)) {
-+    const url = args.find((s) => /^https?:\/\//i.test(s))
-+    return [{ action: 'download', ...(url && { query: url }) }]
-+  }
-+  if (exe === 'git') {
-+    const cmd = args.find((s) =>
-+      [
-+        'log',
-+        'status',
-+        'show',
-+        'diff',
-+        'add',
-+        'restore',
-+        'branch',
-+        'checkout',
-+        'switch',
-+        'commit',
-+        'worktree',
-+        'clone',
-+        'fetch',
-+        'pull',
-+        'push',
-+        'grep',
-+        'ls-files',
-+        'rev-parse'
-+      ].includes(s)
-+    )
-+    if (cmd) {
-+      const action =
-+        cmd === 'grep'
-+          ? 'search'
-+          : cmd === 'log'
-+            ? 'history'
-+            : cmd === 'show' || cmd === 'diff'
-+              ? 'compare'
-+              : cmd === 'commit'
-+                ? 'commit'
-+                : cmd === 'restore'
-+                  ? 'restore'
-+                  : cmd === 'ls-files'
-+                    ? 'list'
-+                    : ['switch', 'checkout', 'branch', 'worktree'].includes(cmd)
-+                      ? 'branch'
-+                      : 'review'
-+      return [{ action }]
++  if (['cp', 'mv', 'ditto'].includes(exe)) {
++    const targetIdx = args.findIndex((a) => a === '-t' || a === '--target-directory')
++    const explicitDest =
++      targetIdx !== -1 && file(args[targetIdx + 1]) ? args[targetIdx + 1] : undefined
++    const items = positionalArgs(
++      args,
++      new Set(['-t', '--target-directory', '-S', '--suffix'])
++    ).filter(file)
++    const dest = explicitDest ?? (items.length >= 2 ? items.at(-1) : undefined)
++    const sources = explicitDest ? items : items.length >= 2 ? items.slice(0, -1) : []
++    if (sources.length && dest) {
++      return [
++        {
++          action: exe === 'mv' ? 'move' : 'copy',
++          source: sources[0]!,
++          ...(sources.length > 1 && { inputs: sources.slice(1, 8) }),
++          next: dest
++        }
++      ]
 +    }
 +  }
 +  if (
@@ -43914,18 +43905,878 @@ index 0000000000000000000000000000000000000000..99d5d4f06a4b83c7fb30919d91a9052f
 +      ]
 +    }
 +  }
-+  if (words.some((s) => s.includes("'"))) {
-+    return []
++  if (!words.some((s) => s.includes("'"))) {
++    const result = resolve(command(words))
++    if (result) {
++      return [result]
++    }
 +  }
-+  const result = resolve(command(words))
-+  return result ? [result] : []
++  return [{ action: 'execute', kind: 'command', query: exe }]
++}
+diff --git a/src/renderer/src/studio/command-data.ts b/src/renderer/src/studio/command-data.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..21c23da78177ecf8b5f9e59638ef16ecef54f681
+--- /dev/null
++++ b/src/renderer/src/studio/command-data.ts
+@@ -0,0 +1,176 @@
++import type { CommandPart } from './command-parts'
++import { file, positionalArgs } from './command-ops'
++
++function urlHost(raw: string): string | undefined {
++  try {
++    return new URL(raw).host || undefined
++  } catch {
++    return /^https?:\/\/(?:[^/@]+@)?([^/?#:]+(?::\d+)?)/i.exec(raw)?.[1]
++  }
++}
++
++function remoteHost(spec: string): string | undefined {
++  if (/^rsync:\/\//i.test(spec)) {
++    return urlHost(spec.replace(/^rsync:/i, 'http:'))
++  }
++  if (/^[a-zA-Z]:[\\/]/.test(spec) || /^https?:\/\//i.test(spec)) {
++    return undefined
++  }
++  const match = /^(?:[^@/\s]+@)?([A-Za-z0-9._-]+):/.exec(spec)
++  return match?.[1]
++}
++
++export function parseData(exe: string, args: readonly string[], output?: string): CommandPart[] {
++  const sink = output && output !== '/dev/null' && file(output) ? output : undefined
++  if (exe === 'diff' || exe === 'cmp' || exe === 'comm') {
++    const items = positionalArgs(args, new Set(['-U', '-C', '-I', '-x', '-X', '--label'])).filter(
++      file
++    )
++    return [
++      {
++        action: 'compare',
++        ...(items[0] && { source: items[0] }),
++        ...(items[1] && { next: items[1] })
++      }
++    ]
++  }
++  let outFile = sink
++  let query: string | undefined
++  let files: string[] = []
++  if (exe === 'jq' || exe === 'yq') {
++    const hasScript = args.some((a) => a === '-f' || a === '--from-file')
++    const items = positionalArgs(
++      args,
++      new Set(['-f', '--from-file', '--indent', '--tab', '-L']),
++      new Set(['--arg', '--argjson', '--slurpfile', '--rawfile', '--argfile'])
++    )
++    if (!hasScript && items.length) {
++      query = items.shift()
++    }
++    files = items.filter(file)
++  } else if (exe === 'awk' || exe === 'gawk' || exe === 'mawk') {
++    const hasScript = args.some((a) => a === '-f' || a.startsWith('-f'))
++    const items = positionalArgs(args, new Set(['-F', '-v', '-f']))
++    if (!hasScript && items.length) {
++      items.shift()
++    }
++    files = items.filter(file)
++    query = 'awk'
++  } else {
++    const valueFlags =
++      exe === 'sort'
++        ? new Set(['-k', '-t', '-o', '-T', '-S'])
++        : exe === 'cut'
++          ? new Set(['-d', '-f', '-c', '-b'])
++          : new Set(['-f', '-s', '-w'])
++    if (exe === 'sort') {
++      const idx = args.indexOf('-o')
++      if (idx !== -1 && file(args[idx + 1])) {
++        outFile = args[idx + 1]
++      }
++    }
++    files = positionalArgs(args, valueFlags).filter(file)
++    query = exe
++  }
++  if (outFile) {
++    return [
++      {
++        action: 'write',
++        kind: 'transformSave',
++        ...(files[0] && { source: files[0] }),
++        ...(files.length > 1 && { inputs: files.slice(1, 8) }),
++        next: outFile,
++        ...(query && { query }),
++        conditional: true
++      }
++    ]
++  }
++  return [
++    {
++      action: 'read',
++      kind: 'dataProcess',
++      ...(files[0] && { source: files[0] }),
++      ...(files.length > 1 && { inputs: files.slice(1, 8) }),
++      ...(query && { query })
++    }
++  ]
++}
++
++export function parseRemote(exe: string, args: readonly string[]): CommandPart[] {
++  if (exe === 'ssh') {
++    const flags = new Set([
++      '-i',
++      '-p',
++      '-l',
++      '-F',
++      '-o',
++      '-J',
++      '-L',
++      '-R',
++      '-D',
++      '-W',
++      '-b',
++      '-c',
++      '-E',
++      '-I',
++      '-m',
++      '-O',
++      '-Q',
++      '-S',
++      '-w'
++    ])
++    const items = positionalArgs(args, flags)
++    const raw = items[0] ?? ''
++    const host = raw.includes('@') ? raw.split('@').at(-1) : raw
++    return [{ action: 'execute', kind: 'remoteExec', ...(host && { query: host }) }]
++  }
++  const flags =
++    exe === 'scp'
++      ? new Set(['-i', '-P', '-F', '-o', '-J', '-l', '-c', '-S'])
++      : new Set([
++          '-e',
++          '--rsh',
++          '--exclude',
++          '--include',
++          '--exclude-from',
++          '--include-from',
++          '--bwlimit',
++          '--port',
++          '--link-dest',
++          '--compare-dest',
++          '--copy-dest',
++          '--chmod',
++          '--chown',
++          '--timeout',
++          '--max-size',
++          '--min-size',
++          '--log-file',
++          '--files-from'
++        ])
++  const items = positionalArgs(args, flags).filter(file)
++  const host = items.map(remoteHost).find(Boolean)
++  const dest = items.length >= 2 ? items.at(-1) : undefined
++  const sources = items.length >= 2 ? items.slice(0, -1) : items
++  if (exe === 'rsync' && !host) {
++    return sources.length && dest
++      ? [
++          {
++            action: 'copy',
++            source: sources[0]!,
++            ...(sources.length > 1 && { inputs: sources.slice(1, 8) }),
++            next: dest
++          }
++        ]
++      : [{ action: 'execute', kind: 'command', query: 'rsync' }]
++  }
++  return [
++    {
++      action: 'copy',
++      kind: 'remoteTransfer',
++      ...(sources[0] && { source: sources[0] }),
++      ...(sources.length > 1 && { inputs: sources.slice(1, 8) }),
++      ...(dest && { next: dest }),
++      ...(host && { query: host })
++    }
++  ]
++}
+diff --git a/src/renderer/src/studio/command-git.ts b/src/renderer/src/studio/command-git.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e718592928698569c45e4b5fedb549ff003607ad
+--- /dev/null
++++ b/src/renderer/src/studio/command-git.ts
+@@ -0,0 +1,208 @@
++import type { CommandPart } from './command-parts'
++import { file, positionalArgs } from './command-ops'
++
++const gitGlobalValueFlags = new Set([
++  '-C',
++  '-c',
++  '--git-dir',
++  '--work-tree',
++  '--namespace',
++  '--super-prefix',
++  '--config-env'
++])
++
++function splitGitSubcommand(args: readonly string[]): { sub?: string; rest: string[] } {
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if (gitGlobalValueFlags.has(arg)) {
++      i++
++      continue
++    }
++    if (arg.startsWith('-')) {
++      continue
++    }
++    return { sub: arg, rest: args.slice(i + 1) }
++  }
++  return { rest: [] }
++}
++
++/** Single literal git invocations that carry dedicated exit-code or transcript semantics. */
++export function gitIntent(words: readonly string[]):
++  | {
++      action: CommandPart['action']
++      differencesAtOne?: boolean
++    }
++  | undefined {
++  const { sub, rest } = splitGitSubcommand(words.slice(1))
++  if (!sub) {
++    return undefined
++  }
++  if (sub === 'diff' || sub === 'show') {
++    const dash = rest.indexOf('--')
++    const flags = dash === -1 ? rest : rest.slice(0, dash)
++    return {
++      action: 'compare',
++      ...(sub === 'diff' &&
++        flags.some((arg) => ['--exit-code', '--quiet', '--no-index'].includes(arg)) && {
++          differencesAtOne: true
++        })
++    }
++  }
++  if (sub === 'log' || sub === 'reflog' || sub === 'blame') {
++    return { action: 'history' }
++  }
++  if (sub === 'status') {
++    return { action: 'review' }
++  }
++  if (sub === 'commit') {
++    return { action: 'commit' }
++  }
++  return undefined
++}
++
++export function parseGit(args: readonly string[]): CommandPart[] {
++  const { sub, rest } = splitGitSubcommand(args)
++  if (!sub) {
++    return [{ action: 'execute', kind: 'command', query: 'git' }]
++  }
++  switch (sub) {
++    case 'status':
++      return [{ action: 'review' }]
++    case 'diff':
++    case 'show':
++      return [{ action: 'compare' }]
++    case 'log':
++    case 'reflog':
++    case 'blame':
++      return [{ action: 'history' }]
++    case 'grep': {
++      const items = positionalArgs(rest, new Set(['-e', '-f', '-A', '-B', '-C', '--max-depth']))
++      return [{ action: 'search', ...(items[0] && { query: items[0] }) }]
++    }
++    case 'ls-files':
++      return [{ action: 'list' }]
++    case 'rev-parse':
++      return [{ action: 'list', kind: 'inspect' }]
++    case 'commit':
++      return [{ action: 'commit' }]
++    case 'add': {
++      const items = positionalArgs(rest, new Set(['--pathspec-from-file'])).filter(file)
++      const all = rest.some((a) => ['-A', '--all', '-u', '--update'].includes(a))
++      return [
++        {
++          action: 'execute',
++          kind: 'gitStage',
++          ...(items[0] && { source: items[0] }),
++          ...(items.length > 1 && { inputs: items.slice(1, 8) }),
++          ...(!items.length && all && { query: 'all' })
++        }
++      ]
++    }
++    case 'push': {
++      const items = positionalArgs(
++        rest,
++        new Set(['-o', '--push-option', '--repo', '--receive-pack'])
++      )
++      const query = items.slice(0, 2).join(' ')
++      return [{ action: 'execute', kind: 'gitPush', ...(query && { query }) }]
++    }
++    case 'pull':
++    case 'fetch':
++    case 'clone': {
++      const items = positionalArgs(
++        rest,
++        new Set(['--depth', '-j', '--jobs', '-o', '--origin', '-b', '--branch'])
++      )
++      const query = items.slice(0, 2).join(' ')
++      return [{ action: 'download', kind: 'gitPull', ...(query && { query }) }]
++    }
++    case 'branch': {
++      const isDelete = rest.some(
++        (a) => a === '-d' || a === '-D' || a === '--delete' || /^-[^-]*[dD]/.test(a)
++      )
++      const isList =
++        !rest.length ||
++        rest.some((a) =>
++          [
++            '-a',
++            '--all',
++            '-r',
++            '--remotes',
++            '-l',
++            '--list',
++            '-v',
++            '-vv',
++            '--show-current',
++            '--merged',
++            '--no-merged',
++            '--contains'
++          ].includes(a)
++        )
++      const items = positionalArgs(
++        rest,
++        new Set(['--format', '--sort', '--contains', '--merged', '--no-merged', '--points-at'])
++      )
++      if (isDelete) {
++        const query = items.slice(0, 4).join(' ')
++        return [{ action: 'delete', kind: 'gitDeleteBranch', ...(query && { query }) }]
++      }
++      if (isList && !items.length) {
++        return [{ action: 'list', kind: 'gitBranches' }]
++      }
++      if (isList) {
++        return [{ action: 'list', kind: 'gitBranches', query: items[0] }]
++      }
++      return [{ action: 'branch', kind: 'gitSwitch', ...(items[0] && { query: items[0] }) }]
++    }
++    case 'switch':
++    case 'checkout': {
++      const dash = rest.indexOf('--')
++      if (sub === 'checkout' && dash !== -1 && dash === 0) {
++        const files = rest.slice(1).filter(file)
++        return files.length
++          ? files.map((source) => ({ action: 'restore', source }))
++          : [{ action: 'restore' }]
++      }
++      const createIdx = rest.findIndex((a) => ['-b', '-B', '-c', '-C'].includes(a))
++      const branchName =
++        createIdx !== -1
++          ? rest[createIdx + 1]
++          : positionalArgs(rest, new Set(['--orphan', '--track', '-t']))[0]
++      return [{ action: 'branch', kind: 'gitSwitch', ...(branchName && { query: branchName }) }]
++    }
++    case 'worktree': {
++      const op = rest[0]
++      const opArgs = rest.slice(1)
++      const target = positionalArgs(opArgs, new Set(['-b', '-B', '--reason'])).find(file)
++      if (op === 'list') {
++        return [{ action: 'list', kind: 'gitWorktree', query: 'list' }]
++      }
++      if (op === 'remove' || op === 'prune') {
++        return [
++          {
++            action: 'delete',
++            kind: 'gitWorktree',
++            ...(target && { source: target }),
++            query: op
++          }
++        ]
++      }
++      return [
++        {
++          action: 'branch',
++          kind: 'gitWorktree',
++          ...(target && { source: target }),
++          ...(op && { query: op })
++        }
++      ]
++    }
++    case 'restore': {
++      const files = positionalArgs(rest, new Set(['-s', '--source'])).filter(file)
++      return files.length
++        ? files.map((source) => ({ action: 'restore', source }))
++        : [{ action: 'restore' }]
++    }
++    default:
++      return [{ action: 'execute', kind: 'command', query: `git ${sub}` }]
++  }
++}
+diff --git a/src/renderer/src/studio/command-ops.ts b/src/renderer/src/studio/command-ops.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b224ccf68fb4441add27e17a28aa02e5ded7a6af
+--- /dev/null
++++ b/src/renderer/src/studio/command-ops.ts
+@@ -0,0 +1,212 @@
++import type { CommandPart } from './command-parts'
++
++export const file = (arg: string | undefined): arg is string =>
++  !!arg &&
++  !arg.startsWith('-') &&
++  !arg.startsWith('~') &&
++  !/[\r\n\0]/.test(arg) &&
++  arg.length < 2048
++
++const image = (s: string) => file(s) && /\.(?:jpe?g|png|gif|webp|avif|heic|bmp|tiff?)$/i.test(s)
++
++/** Extract positional operands while skipping known option values and stopping at `--`. */
++export function positionalArgs(
++  args: readonly string[],
++  valueFlags: ReadonlySet<string>,
++  doubleValueFlags?: ReadonlySet<string>
++): string[] {
++  const out: string[] = []
++  let rest = false
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if (!rest && arg === '--') {
++      rest = true
++      continue
++    }
++    if (!rest && arg.startsWith('-') && arg.length > 1) {
++      if (doubleValueFlags?.has(arg)) {
++        i += 2
++      } else if (valueFlags.has(arg)) {
++        i += 1
++      }
++      continue
++    }
++    out.push(arg)
++  }
++  return out
++}
++
++function urlHost(raw: string): string | undefined {
++  try {
++    return new URL(raw).host || undefined
++  } catch {
++    return /^https?:\/\/(?:[^/@]+@)?([^/?#:]+(?::\d+)?)/i.exec(raw)?.[1]
++  }
++}
++
++export function parseHttp(exe: string, args: readonly string[]): CommandPart[] {
++  let method = ''
++  let hasWriteFlag = false
++  let forceGet = false
++  let outFile: string | undefined
++  let url: string | undefined
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if (arg === '-X' || arg === '--request') {
++      method = (args[++i] ?? '').toUpperCase()
++      continue
++    }
++    if (/^(?:-X|--request=|--method=)/i.test(arg)) {
++      method = arg.replace(/^(?:-X|--request=|--method=)/i, '').toUpperCase()
++      continue
++    }
++    if (arg === '-G' || arg === '--get') {
++      forceGet = true
++      continue
++    }
++    if (
++      exe === 'curl' &&
++      (/^(?:-d|--data(?:-(?:raw|binary|urlencode|ascii))?|--json|-F|--form(?:-string)?|-T|--upload-file)(?:=|$)/.test(
++        arg
++      ) ||
++        /^-[dFT].+/.test(arg))
++    ) {
++      hasWriteFlag = true
++      if (!arg.includes('=') && /^-[dFT]$|^--/.test(arg)) {
++        i++
++      }
++      continue
++    }
++    if (exe === 'wget' && /^--(?:post|body)-(?:data|file)(?:=|$)/.test(arg)) {
++      hasWriteFlag = true
++      if (!arg.includes('=')) {
++        i++
++      }
++      continue
++    }
++    if (arg === '-o' || arg === '--output' || (exe === 'wget' && arg === '-O')) {
++      const candidate = args[++i]
++      if (candidate && candidate !== '-' && candidate !== '/dev/null' && file(candidate)) {
++        outFile = candidate
++      }
++      continue
++    }
++    if (exe === 'wget' && arg.startsWith('--output-document=')) {
++      const candidate = arg.slice('--output-document='.length)
++      if (candidate && candidate !== '-' && candidate !== '/dev/null' && file(candidate)) {
++        outFile = candidate
++      }
++      continue
++    }
++    if (!url && /^(?:https?|ftps?):\/\//i.test(arg)) {
++      url = arg
++    }
++  }
++  const host = url ? urlHost(url) : undefined
++  const writeMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
++  const isSend =
++    writeMethod ||
++    (hasWriteFlag && !(forceGet && !['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)))
++  if (isSend) {
++    return [{ action: 'execute', kind: 'httpSend', ...(host && { query: host }) }]
++  }
++  return [
++    {
++      action: 'download',
++      ...(host ? { query: host } : url ? { query: url } : {}),
++      ...(outFile && { next: outFile })
++    }
++  ]
++}
++
++export function parseCapture(exe: string, args: readonly string[]): CommandPart[] {
++  const next = args.findLast(image)
++  let region: string | undefined
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if ((exe === 'screencapture' && arg === '-R') || (exe === 'scrot' && arg === '-a')) {
++      const coords = args[++i]
++      if (coords && /^-?\d+,-?\d+,\d+,\d+$/.test(coords)) {
++        region = coords
++      }
++      continue
++    }
++    const inline = /^-R(-?\d+,-?\d+,\d+,\d+)$/.exec(arg)
++    if (exe === 'screencapture' && inline) {
++      region = inline[1]
++    }
++  }
++  const dims = region?.split(',')
++  const size = dims?.length === 4 ? `${dims[2]}x${dims[3]}` : undefined
++  return [
++    {
++      action: 'execute',
++      kind: 'record',
++      ...(next && { next }),
++      ...(region && { region }),
++      ...(size && { size })
++    }
++  ]
++}
++
++export function parseProcess(exe: string, args: readonly string[]): CommandPart[] {
++  if (exe === 'ps') {
++    return [{ action: 'list', kind: 'processList', query: 'ps' }]
++  }
++  if (exe === 'pgrep') {
++    const targets = positionalArgs(args, new Set(['-u', '-U', '-g', '-G', '-P', '-t', '-F']))
++    return [{ action: 'list', kind: 'processList', ...(targets[0] && { query: targets[0] }) }]
++  }
++  if (exe === 'lsof') {
++    let port: string | undefined
++    const files: string[] = []
++    for (let i = 0; i < args.length; i++) {
++      const arg = args[i]!
++      if (arg === '-i' && args[i + 1] && !args[i + 1]!.startsWith('-')) {
++        port = args[++i]
++      } else if (arg.startsWith('-i') && arg.length > 2) {
++        port = arg.slice(2)
++      } else if (['-p', '-u', '-c', '-a', '-s', '+D', '+d'].includes(arg)) {
++        i++
++      } else if (file(arg)) {
++        files.push(arg)
++      }
++    }
++    return [
++      {
++        action: 'list',
++        kind: 'processList',
++        ...(files[0] && { source: files[0] }),
++        ...(port ? { query: port } : !files.length ? { query: 'lsof' } : {})
++      }
++    ]
++  }
++  if (exe === 'kill' || exe === 'pkill' || exe === 'killall') {
++    const targets = positionalArgs(args, new Set(['-s', '-u', '-U', '-g', '-P', '-t', '--signal']))
++    const query = targets.slice(0, 6).join(' ')
++    return [{ action: 'stop', kind: 'stopProcess', ...(query && { query }) }]
++  }
++  let app: string | undefined
++  let url: string | undefined
++  const files: string[] = []
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if (arg === '-a' || arg === '-b') {
++      app = args[++i]
++    } else if (/^https?:\/\//i.test(arg)) {
++      url = urlHost(arg) ?? arg
++    } else if (file(arg)) {
++      files.push(arg)
++    }
++  }
++  const query = app ?? url
++  return [
++    {
++      action: 'preview',
++      kind: 'openTarget',
++      ...(files[0] && { source: files[0] }),
++      ...(files.length > 1 && { inputs: files.slice(1, 8) }),
++      ...(query && { query })
++    }
++  ]
++}
+diff --git a/src/renderer/src/studio/command-pack.ts b/src/renderer/src/studio/command-pack.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1f253b368d9cdc292ea82daf029263d553b47831
+--- /dev/null
++++ b/src/renderer/src/studio/command-pack.ts
+@@ -0,0 +1,238 @@
++import type { CommandPart } from './command-parts'
++import { file, positionalArgs } from './command-ops'
++
++function parseTar(args: readonly string[]): CommandPart[] {
++  let mode: 'extract' | 'create' | 'list' | undefined
++  let archive: string | undefined
++  let destDir: string | undefined
++  const inputs: string[] = []
++  let rest = false
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if (!rest && arg === '--') {
++      rest = true
++      continue
++    }
++    if (!rest && (arg === '-f' || arg === '--file')) {
++      archive = args[++i]
++      continue
++    }
++    if (!rest && arg.startsWith('--file=')) {
++      archive = arg.slice('--file='.length)
++      continue
++    }
++    if (!rest && (arg === '-C' || arg === '--directory')) {
++      destDir = args[++i]
++      continue
++    }
++    if (!rest && arg.startsWith('--directory=')) {
++      destDir = arg.slice('--directory='.length)
++      continue
++    }
++    if (!rest && (arg === '-x' || arg === '--extract' || arg === '--get')) {
++      mode = 'extract'
++      continue
++    }
++    if (!rest && (arg === '-c' || arg === '--create')) {
++      mode = 'create'
++      continue
++    }
++    if (!rest && (arg === '-t' || arg === '--list')) {
++      mode = 'list'
++      continue
++    }
++    if (!rest && (arg.startsWith('-') || (i === 0 && /^[ctx][a-zA-Z0-9]*$/.test(arg)))) {
++      if (!arg.startsWith('--')) {
++        if (arg.includes('x')) {
++          mode = 'extract'
++        } else if (arg.includes('c')) {
++          mode = 'create'
++        } else if (arg.includes('t')) {
++          mode = 'list'
++        }
++        if (arg.endsWith('f') && args[i + 1]) {
++          archive = args[++i]
++        }
++      }
++      continue
++    }
++    if (file(arg)) {
++      inputs.push(arg)
++    }
++  }
++  const cleanArchive = archive && file(archive) ? archive : undefined
++  const cleanDest = destDir && file(destDir) ? destDir : undefined
++  if (mode === 'extract') {
++    return [
++      {
++        action: 'create',
++        kind: 'archiveUnpack',
++        ...(cleanArchive && { source: cleanArchive }),
++        ...(cleanDest && { next: cleanDest })
++      }
++    ]
++  }
++  if (mode === 'list') {
++    return [{ action: 'list', kind: 'inspect', ...(cleanArchive && { source: cleanArchive }) }]
++  }
++  return [
++    {
++      action: 'create',
++      kind: 'archivePack',
++      ...(inputs[0] && { source: inputs[0] }),
++      ...(inputs.length > 1 && { inputs: inputs.slice(1, 8) }),
++      ...(cleanArchive && { next: cleanArchive })
++    }
++  ]
++}
++
++function parseHdiutil(args: readonly string[]): CommandPart[] {
++  const sub = args[0]
++  const rest = args.slice(1)
++  if (sub === 'create' || sub === 'convert' || sub === 'makehybrid') {
++    let src: string | undefined
++    const files: string[] = []
++    for (let i = 0; i < rest.length; i++) {
++      const arg = rest[i]!
++      if (arg === '-srcfolder' || arg === '-srcdir') {
++        src = rest[++i]
++      } else if (['-volname', '-format', '-o', '-fs', '-size', '-ov'].includes(arg)) {
++        if (arg === '-o' && file(rest[i + 1])) {
++          files.push(rest[++i]!)
++        } else if (arg !== '-ov') {
++          i++
++        }
++      } else if (file(arg)) {
++        files.push(arg)
++      }
++    }
++    const next = files.at(-1)
++    const source = src && file(src) ? src : files.length > 1 ? files[0] : undefined
++    return [
++      {
++        action: 'create',
++        kind: 'archivePack',
++        ...(source && { source }),
++        ...(next && { next })
++      }
++    ]
++  }
++  const firstItem = positionalArgs(rest, new Set(['-mountpoint', '-plist'])).find(file)
++  if (sub === 'attach' || sub === 'mount' || sub === 'detach' || sub === 'unmount') {
++    return [{ action: 'execute', kind: 'archiveUnpack', ...(firstItem && { source: firstItem }) }]
++  }
++  if (sub === 'verify' || sub === 'info' || sub === 'imageinfo') {
++    return [{ action: 'verify', kind: 'inspect', ...(firstItem && { source: firstItem }) }]
++  }
++  return [{ action: 'execute', kind: 'command', query: sub ? `hdiutil ${sub}` : 'hdiutil' }]
++}
++
++function parseCodesign(args: readonly string[]): CommandPart[] {
++  let signIdentity: string | undefined
++  let verifyMode = false
++  let signMode = false
++  const files: string[] = []
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if (arg === '-s' || arg === '--sign') {
++      signMode = true
++      signIdentity = args[++i]
++      continue
++    }
++    if (arg.startsWith('--sign=')) {
++      signMode = true
++      signIdentity = arg.slice('--sign='.length)
++      continue
++    }
++    if (
++      arg === '-v' ||
++      arg === '--verify' ||
++      arg === '-d' ||
++      arg === '--display' ||
++      /^-[dv]+$/.test(arg)
++    ) {
++      verifyMode = true
++      continue
++    }
++    if (
++      [
++        '--entitlements',
++        '--requirements',
++        '-r',
++        '-R',
++        '--identifier',
++        '-i',
++        '--options',
++        '-o',
++        '--prefix',
++        '--keychain'
++      ].includes(arg)
++    ) {
++      i++
++      continue
++    }
++    if (!arg.startsWith('-') && file(arg)) {
++      files.push(arg)
++    }
++  }
++  const target = files.at(-1)
++  if (signMode) {
++    const label = signIdentity === '-' ? 'ad-hoc' : signIdentity
++    return [
++      {
++        action: 'execute',
++        kind: 'codeSign',
++        ...(target && { source: target }),
++        ...(label && { query: label })
++      }
++    ]
++  }
++  if (verifyMode) {
++    return [{ action: 'verify', kind: 'codeSignVerify', ...(target && { source: target }) }]
++  }
++  return [{ action: 'execute', kind: 'codeSign', ...(target && { source: target }) }]
++}
++
++export function parsePackageSign(exe: string, args: readonly string[]): CommandPart[] {
++  if (exe === 'tar') {
++    return parseTar(args)
++  }
++  if (exe === 'hdiutil') {
++    return parseHdiutil(args)
++  }
++  if (exe === 'codesign') {
++    return parseCodesign(args)
++  }
++  if (exe === 'zip') {
++    const items = positionalArgs(
++      args,
++      new Set(['-b', '-x', '-i', '-t', '-tt', '-n', '-P', '-s'])
++    ).filter(file)
++    const archive = items[0]
++    const inputs = items.slice(1)
++    return [
++      {
++        action: 'create',
++        kind: 'archivePack',
++        ...(inputs[0] && { source: inputs[0] }),
++        ...(inputs.length > 1 && { inputs: inputs.slice(1, 8) }),
++        ...(archive && { next: archive })
++      }
++    ]
++  }
++  let destDir: string | undefined
++  for (let i = 0; i < args.length; i++) {
++    if (args[i] === '-d' && file(args[i + 1])) {
++      destDir = args[i + 1]
++    }
++  }
++  const archive = positionalArgs(args, new Set(['-d', '-x', '-P'])).find(file)
++  return [
++    {
++      action: 'create',
++      kind: 'archiveUnpack',
++      ...(archive && { source: archive }),
++      ...(destDir && { next: destDir })
++    }
++  ]
 +}
 diff --git a/src/renderer/src/studio/command-parts.ts b/src/renderer/src/studio/command-parts.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e97e1f19b4973fae8bf2b7f26a961d24bb07e4b
+index 0000000000000000000000000000000000000000..bc449f153ecf954422ce1b39c491594ba1cdedac
 --- /dev/null
 +++ b/src/renderer/src/studio/command-parts.ts
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,151 @@
 +import type { requestFamilies } from '../../../shared/studio-display'
 +import { pieces, file, type Resolver } from './command-actions'
 +import { stages } from './command-stages'
@@ -43944,6 +44795,7 @@ index 0000000000000000000000000000000000000000..5e97e1f19b4973fae8bf2b7f26a961d2
 +  first?: number
 +  last?: number
 +  size?: string
++  region?: string
 +  before?: string
 +  after?: string
 +  conditional?: true
@@ -43993,26 +44845,49 @@ index 0000000000000000000000000000000000000000..5e97e1f19b4973fae8bf2b7f26a961d2
 +    if (rest && !rest.includes('<<')) {
 +      result.push(...commandParts(rest, resolve))
 +    }
++    if (!result.length && literal[1]) {
++      result.push({ action: 'execute', kind: 'command', query: literal[1] })
++    }
 +    return result.slice(0, 16)
 +  }
 +  const result: CommandPart[] = []
 +  let directory = '',
 +    filter = false
 +  const at = (path: string) =>
-+    !directory || path.startsWith('/') ? path : `${directory}/${path.replace(/^\.\//, '')}`
-+  for (const row of stages(input, onSetup)) {
++    !directory || path.startsWith('/') || /^[^@/\s]+@[^:]+:|^https?:\/\//i.test(path)
++      ? path
++      : `${directory}/${path.replace(/^\.\//, '')}`
++  const pipeConsumers = new Set([
++    'jq',
++    'yq',
++    'awk',
++    'gawk',
++    'mawk',
++    'sed',
++    'sort',
++    'uniq',
++    'cut',
++    'tee'
++  ])
++  const flowKeywords = new Set(['for', 'while', 'until', 'if', 'case'])
++  const rows = stages(input, onSetup)
++  if (rows.some((row) => flowKeywords.has(row.words[0] ?? ''))) {
++    return [{ action: 'execute', kind: 'command', query: 'sh' }]
++  }
++  for (const row of rows) {
 +    if (result.length >= 16) {
 +      break
 +    }
 +    const [first, second, third] = row.words
-+    if (first === 'cd') {
++    const exe = first?.split('/').at(-1) ?? ''
++    if (exe === 'cd') {
 +      const target =
 +        second === '--' && row.words.length === 3
 +          ? third
 +          : row.words.length === 2
 +            ? second
 +            : undefined
-+      if (!file(target) || row.next !== '&&') {
++      if (!file(target) || !['&&', ';', '\n'].includes(row.next)) {
 +        return result
 +      }
 +      const path = at(target)
@@ -44020,14 +44895,21 @@ index 0000000000000000000000000000000000000000..5e97e1f19b4973fae8bf2b7f26a961d2
 +      continue
 +    }
 +    const nextPipe = row.next === '|'
-+    if (!filter) {
-+      const parts =
-+        (first === 'python' || first === 'python3' || first === 'node') &&
++    let emittedOutput = false
++    if (!filter || pipeConsumers.has(exe)) {
++      const isInlineScript =
++        (exe === 'python' || exe === 'python3' || exe === 'node') &&
 +        (second === '-e' || second === '-c') &&
 +        third
-+          ? scriptRequests(third, first !== 'node')
-+          : pieces(row, resolve)
++      const rawParts = isInlineScript ? scriptRequests(third, exe !== 'node') : pieces(row, resolve)
++      const parts =
++        isInlineScript && !rawParts.length
++          ? [{ action: 'execute' as const, kind: 'command' as const, query: exe }]
++          : rawParts
 +      for (const part of parts) {
++        if (row.output && part.next === row.output) {
++          emittedOutput = true
++        }
 +        const { source, next, inputs, ...fields } = part
 +        result.push({
 +          ...fields,
@@ -44039,7 +44921,7 @@ index 0000000000000000000000000000000000000000..5e97e1f19b4973fae8bf2b7f26a961d2
 +        })
 +      }
 +    }
-+    if (row.output && row.output !== '/dev/null' && file(row.output)) {
++    if (!emittedOutput && row.output && row.output !== '/dev/null' && file(row.output)) {
 +      result.push({ action: 'write', kind: 'writeText', source: at(row.output), conditional: true })
 +    }
 +    filter = nextPipe
@@ -44048,14 +44930,14 @@ index 0000000000000000000000000000000000000000..5e97e1f19b4973fae8bf2b7f26a961d2
 +}
 diff --git a/src/renderer/src/studio/command-preparation.ts b/src/renderer/src/studio/command-preparation.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8b8a90a7b4aae8ad6a6f7ac70b640915c30e2bc2
+index 0000000000000000000000000000000000000000..ea90fc7730cfdd15a637754800e8a1c5cbc67bbb
 --- /dev/null
 +++ b/src/renderer/src/studio/command-preparation.ts
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,139 @@
 +/** Facts about the requested shell scope, never the values of variables or per-step outcomes. */
 +export type Preparation =
 +  | { kind: 'export' | 'assign' | 'unset' | 'compute'; count: number }
-+  | { kind: 'directory' | 'resolve'; path?: string }
++  | { kind: 'directory' | 'resolve' | 'source'; path?: string }
 +  | { kind: 'mask'; mask?: string }
 +  | { kind: 'pwd' | 'flags' }
 +
@@ -44149,6 +45031,14 @@ index 0000000000000000000000000000000000000000..8b8a90a7b4aae8ad6a6f7ac70b640915
 +        : { kind: 'directory' }
 +    ]
 +  }
++  if ((first === 'source' || first === '.') && words.length >= 2) {
++    return [
++      ...nested,
++      !unknown && second && !second.startsWith('-')
++        ? { kind: 'source', path: second }
++        : { kind: 'source' }
++    ]
++  }
 +  if (unknown) {
 +    return []
 +  }
@@ -44183,17 +45073,237 @@ index 0000000000000000000000000000000000000000..8b8a90a7b4aae8ad6a6f7ac70b640915
 +    }
 +  }
 +}
+diff --git a/src/renderer/src/studio/command-sed.ts b/src/renderer/src/studio/command-sed.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6b2dca6deb3f1216ea4477ce6bd10a7f0de9907a
+--- /dev/null
++++ b/src/renderer/src/studio/command-sed.ts
+@@ -0,0 +1,207 @@
++import type { CommandPart } from './command-parts'
++import { file } from './command-ops'
++
++type SedSub = { before: string; after: string }
++type SedDelete = { first?: number; last?: number; query?: string }
++
++function parseSedSub(script: string): SedSub | undefined {
++  const match = /^s([/|#@:,])((?:\\.|(?!\1).)+)\1((?:\\.|(?!\1).)*)\1[gipI0-9]*$/.exec(
++    script.trim()
++  )
++  if (!match) {
++    return undefined
++  }
++  return { before: match[2]!, after: match[3]! }
++}
++
++function parseSedDelete(script: string): SedDelete | undefined {
++  const trimmed = script.trim()
++  const range = /^([1-9]\d*)(?:,([1-9]\d*))?d$/.exec(trimmed)
++  if (range) {
++    const first = Number(range[1])
++    const last = Number(range[2] ?? first)
++    if (Number.isSafeInteger(first) && Number.isSafeInteger(last) && first <= last) {
++      return { first, last }
++    }
++  }
++  const pat = /^\/([^/]+)\/d$/.exec(trimmed)
++  if (pat) {
++    return { query: pat[1]! }
++  }
++  if (/^\$d$|^d$/.test(trimmed)) {
++    return {}
++  }
++  return undefined
++}
++
++function parsePrintRanges(script: string): { first: number; last: number }[] | undefined {
++  const pieces = script
++    .split(';')
++    .map((s) => s.trim())
++    .filter(Boolean)
++  if (!pieces.length || pieces.length > 12) {
++    return undefined
++  }
++  const ranges: { first: number; last: number }[] = []
++  for (const part of pieces) {
++    const match = /^([1-9]\d*)(?:,([1-9]\d*))?p$/.exec(part)
++    if (!match) {
++      return undefined
++    }
++    const first = Number(match[1])
++    const last = Number(match[2] ?? first)
++    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first > last) {
++      return undefined
++    }
++    ranges.push({ first, last })
++  }
++  return ranges
++}
++
++/** Classify all six sed modes: read-only range, in-place replace, in-place delete, dry-run preview, save-as redirect, and multi-file operands. */
++export function parseSed(args: readonly string[], output?: string): CommandPart[] {
++  let quiet = false
++  let inPlace = false
++  let hasScriptFile = false
++  const scripts: string[] = []
++  const positionals: string[] = []
++  let afterDash = false
++  for (let i = 0; i < args.length; i++) {
++    const arg = args[i]!
++    if (!afterDash && arg === '--') {
++      afterDash = true
++      continue
++    }
++    if (!afterDash && arg.startsWith('-') && arg.length > 1) {
++      if (arg === '-e') {
++        if (args[i + 1] !== undefined) {
++          scripts.push(args[++i]!)
++        }
++        continue
++      }
++      if (arg.startsWith('--expression=')) {
++        scripts.push(arg.slice('--expression='.length))
++        continue
++      }
++      if (arg === '-f' || arg === '--file') {
++        hasScriptFile = true
++        i++
++        continue
++      }
++      if (arg.startsWith('--file=')) {
++        hasScriptFile = true
++        continue
++      }
++      if (arg === '-i' || arg === '--in-place') {
++        inPlace = true
++        const peek = args[i + 1]
++        if (
++          arg === '-i' &&
++          peek !== undefined &&
++          (peek === '' || (peek.startsWith('.') && args.length - i > 3))
++        ) {
++          i++
++        }
++        continue
++      }
++      if (arg.startsWith('-i') || arg.startsWith('--in-place=')) {
++        inPlace = true
++        continue
++      }
++      if (arg === '-n' || arg === '--quiet' || arg === '--silent') {
++        quiet = true
++        continue
++      }
++      if (/^-[Eruzlnsi]+$/.test(arg)) {
++        if (arg.includes('n')) {
++          quiet = true
++        }
++        if (arg.includes('i')) {
++          inPlace = true
++        }
++        continue
++      }
++      continue
++    }
++    positionals.push(arg)
++  }
++  if (!scripts.length && !hasScriptFile && positionals.length) {
++    scripts.push(positionals.shift()!)
++  }
++  const files = positionals.filter(file)
++  const sink = output && output !== '/dev/null' && file(output) ? output : undefined
++  const sub = scripts.map(parseSedSub).find(Boolean)
++  const del = scripts.map(parseSedDelete).find(Boolean)
++
++  if (inPlace) {
++    const targets = files.length ? files : [undefined]
++    if (del && !sub) {
++      return targets.map((source) => ({
++        action: 'write',
++        kind: 'deleteLines',
++        ...(source && { source }),
++        ...(del.first !== undefined && { first: del.first }),
++        ...(del.last !== undefined && { last: del.last }),
++        ...(del.query && { query: del.query })
++      }))
++    }
++    return targets.map((source) => ({
++      action: 'write',
++      kind: 'writeText',
++      ...(source && { source }),
++      ...(sub && { before: sub.before, after: sub.after })
++    }))
++  }
++
++  if (sink) {
++    return [
++      {
++        action: 'write',
++        kind: 'transformSave',
++        ...(files[0] && { source: files[0] }),
++        ...(files.length > 1 && { inputs: files.slice(1, 8) }),
++        next: sink,
++        ...(sub && { before: sub.before, after: sub.after }),
++        ...(del?.first !== undefined && { first: del.first }),
++        ...(del?.last !== undefined && { last: del.last }),
++        conditional: true
++      }
++    ]
++  }
++
++  if (quiet && scripts.length === 1) {
++    const ranges = parsePrintRanges(scripts[0]!)
++    if (ranges && files.length) {
++      const parts: CommandPart[] = []
++      for (const source of files) {
++        for (const range of ranges) {
++          parts.push({ action: 'read', source, first: range.first, last: range.last })
++        }
++      }
++      return parts.slice(0, 12)
++    }
++  }
++
++  if (files.length) {
++    return files.map((source) => ({
++      action: 'read',
++      kind: 'transform',
++      source,
++      ...(sub && { before: sub.before, after: sub.after }),
++      ...(del?.first !== undefined && { first: del.first }),
++      ...(del?.last !== undefined && { last: del.last }),
++      ...(del?.query && { query: del.query })
++    }))
++  }
++
++  return [
++    {
++      action: 'read',
++      kind: 'transform',
++      ...(sub && { before: sub.before, after: sub.after }),
++      ...(del?.first !== undefined && { first: del.first }),
++      ...(del?.last !== undefined && { last: del.last }),
++      ...(del?.query ? { query: del.query } : { query: 'sed' })
++    }
++  ]
++}
 diff --git a/src/renderer/src/studio/command-stages.ts b/src/renderer/src/studio/command-stages.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2486c8074
+index 0000000000000000000000000000000000000000..7e590c9dcc5f5b8451aaafd3db6553d401604d4b
 --- /dev/null
 +++ b/src/renderer/src/studio/command-stages.ts
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,280 @@
 +import { lookup, preparation, type OnSetup, type Preparation } from './command-preparation'
 +
-+export type Stage = { words: string[]; next: string; output?: string; conditional?: true }
++export type Stage = {
++  words: string[]
++  next: string
++  input?: string
++  output?: string
++  conditional?: true
++}
 +export const assignment = /^([A-Za-z_][A-Za-z_0-9]*)=(.*)$/
 +const privateName = /key|token|secret|pass|cookie|session|auth|cred|bearer|private/i
++const suppressedOnUnknown = new Set(['cat', 'head', 'tail', 'sed'])
 +
 +/** Skip a simple substitution as one opaque value. Never parse it as instructions for the outer directory. */
 +function afterSubstitution(input: string, at: number) {
@@ -44241,21 +45351,31 @@ index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2
 +    quote = '',
 +    after = '',
 +    sink = '',
-+    redirect = false,
-+    unknown = false
++    stdinFile = '',
++    redirectMode: '' | 'out' | 'err' | 'in' = '',
++    unknown = false,
++    firstUnknown = false
 +  let i = 0,
 +    words: string[] = [],
 +    started = false
++  const markUnknown = () => {
++    if (!words.length) {
++      firstUnknown = true
++    }
++    unknown = true
++  }
 +  const word = () => {
 +    if (!started) {
 +      return
 +    }
-+    if (redirect) {
++    if (redirectMode === 'out') {
 +      sink = value
-+      redirect = false
-+    } else {
++    } else if (redirectMode === 'in') {
++      stdinFile = value
++    } else if (!redirectMode) {
 +      words.push(value)
 +    }
++    redirectMode = ''
 +    value = ''
 +    started = false
 +  }
@@ -44277,13 +45397,15 @@ index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2
 +        words.shift()
 +      }
 +      const setup = !words.length && !conditional && after !== '|' && next !== '|'
++      let matchedPreparation = false
 +      if (leading) {
 +        const choices =
-+          !redirect && !sink && ['', '&&', ';', '\n'].includes(next)
++          !redirectMode && !sink && ['', '&&', ';', '\n'].includes(next)
 +            ? preparation(words, assignments.length, exportLine, unknown, nested, !next)
 +            : []
 +        leading = choices.length > 0
 +        if (leading) {
++          matchedPreparation = true
 +          onSetup?.(i, choices)
 +        }
 +      }
@@ -44298,21 +45420,33 @@ index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2
 +        }
 +      } else if (words[0] === 'unset') {
 +        words.slice(1).forEach((key) => vars.delete(key))
-+      } else if (!exportLine && words.length) {
++      } else if (!exportLine && words.length && !(matchedPreparation && words[0] !== 'cd')) {
++        const head = words[0] ?? ''
++        const headBase = head.split('/').at(-1) ?? ''
++        const safeWords = unknown
++          ? head === 'cd'
++            ? ['cd']
++            : !firstUnknown && head && !suppressedOnUnknown.has(headBase)
++              ? [head]
++              : []
++          : words
 +        rows.push({
-+          words: unknown ? (words[0] === 'cd' ? ['cd'] : []) : words,
++          words: safeWords,
 +          next,
 +          ...(conditional && { conditional: true }),
++          ...(!unknown && stdinFile && { input: stdinFile }),
 +          ...(!unknown && sink && { output: sink })
 +        })
 +      }
 +      after = next
 +    }
-+    redirect = false
++    redirectMode = ''
 +    sink = ''
++    stdinFile = ''
 +    words = []
 +    nested = []
 +    unknown = false
++    firstUnknown = false
 +  }
 +  while (i < input.length) {
 +    const c = input[i++]!
@@ -44350,7 +45484,7 @@ index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2
 +        }
 +        i = end
 +        started = true
-+        unknown = true
++        markUnknown()
 +        continue
 +      }
 +      if (c === '\x60') {
@@ -44360,7 +45494,7 @@ index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2
 +        const variable = /^(?:\{([A-Za-z_]\w*)\}|([A-Za-z_]\w*))/.exec(input.slice(i, i + 128))
 +        const literal = variable && vars.get(variable[1] ?? variable[2]!)
 +        if (literal == null || (!quote && /[\s*?[\]]/.test(literal))) {
-+          unknown = true
++          markUnknown()
 +        } else {
 +          value += literal
 +        }
@@ -44376,6 +45510,12 @@ index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2
 +        }
 +        continue
 +      }
++      if (c === '&' && input[i] === '>') {
++        word()
++        i += input[i + 1] === '>' ? 2 : 1
++        redirectMode = 'out'
++        continue
++      }
 +      if (c === ';' || c === '\n' || c === '|' || c === '&') {
 +        const pair = (c === '&' || c === '|') && input[i] === c
 +        if (pair) {
@@ -44388,31 +45528,45 @@ index 0000000000000000000000000000000000000000..20b26764a426382f493322a94be9a5b2
 +        word()
 +        continue
 +      }
-+      if (c === '>' && (value === '2' || value === '1') && input.slice(i, i + 2) === '&1') {
++      if (c === '>' && (value === '2' || value === '1') && /^&[12]/.test(input.slice(i, i + 2))) {
 +        value = ''
 +        started = false
 +        i += 2
 +        continue
 +      }
 +      if (c === '>') {
-+        word()
++        const isErr = value === '2'
++        if (isErr || value === '1') {
++          value = ''
++          started = false
++        } else {
++          word()
++        }
 +        if (input[i] === '>') {
 +          i++
 +        }
-+        redirect = true
++        redirectMode = isErr ? 'err' : 'out'
 +        continue
 +      }
-+      if (/[<()]/.test(c)) {
++      if (c === '<') {
++        if (input[i] === '<' || input[i] === '(') {
++          return []
++        }
++        word()
++        redirectMode = 'in'
++        continue
++      }
++      if (/[()]/.test(c)) {
 +        return []
 +      }
 +      if (/[*?[\]{}~]/.test(c)) {
-+        unknown = true
++        markUnknown()
 +      }
 +    }
 +    value += c
 +    started = true
 +  }
-+  if (quote || (redirect && !value)) {
++  if (quote || (redirectMode && !value)) {
 +    return []
 +  }
 +  push('')
@@ -45202,10 +46356,10 @@ index 0000000000000000000000000000000000000000..ef9e4b281ac0f3859f490ebf82be4bb3
 +}
 diff --git a/src/renderer/src/studio/follow.css b/src/renderer/src/studio/follow.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..4f9c55d1b3e9be9229fe856907583497cd877b61
+index 0000000000000000000000000000000000000000..60845e0b15b40a62d4b1fdb8ff36289d92f4d611
 --- /dev/null
 +++ b/src/renderer/src/studio/follow.css
-@@ -0,0 +1,971 @@
+@@ -0,0 +1,979 @@
 +@import '../../../../../../noven/src/controls/motion/work-glyph.css';
 +@import './stage.css';
 +@import './work-windows.css';
@@ -45540,6 +46694,14 @@ index 0000000000000000000000000000000000000000..4f9c55d1b3e9be9229fe856907583497
 +  left: 50%;
 +  transform: translateX(-50%);
 +  width: min(680px, 100vw - var(--studio-nav) - 24px);
++}
++[data-studio-status] .watch-matched {
++  position: absolute;
++  bottom: calc(100% + 8px);
++  left: 50%;
++  transform: translateX(-50%);
++  width: max-content;
++  max-width: min(680px, calc(100vw - var(--studio-nav) - 24px));
 +}
 +[data-studio-space='full'] > [data-noven-assistant]:has(> [data-studio-status]:not([hidden])) {
 +  padding-bottom: 58px;
@@ -46179,10 +47341,10 @@ index 0000000000000000000000000000000000000000..4f9c55d1b3e9be9229fe856907583497
 +}
 diff --git a/src/renderer/src/studio/follow.ts b/src/renderer/src/studio/follow.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2c7f5e6d873d476fc2744be558657e00c28c1177
+index 0000000000000000000000000000000000000000..5f6c6e1d489f6b5b2b72492e73004804c170426c
 --- /dev/null
 +++ b/src/renderer/src/studio/follow.ts
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,291 @@
 +import { screenIdentity } from './run-screen'
 +import type { FollowStep } from './follow-steps'
 +export { followSteps, projectSteps, type FollowStep } from './follow-steps'
@@ -46259,49 +47421,34 @@ index 0000000000000000000000000000000000000000..2c7f5e6d873d476fc2744be558657e00
 +    ].includes(action)
 +      ? commandDisplay(input)
 +      : { command: '', intent: undefined, setup: false, requests: [] }
-+  const plan = requests.map(
-+    ({
-+      action,
-+      kind,
-+      source,
-+      inputs,
-+      next,
-+      query,
-+      before,
-+      after,
-+      conditional,
-+      first,
-+      last,
-+      size,
-+      filtered
-+    }) => {
-+      const file = commandPath(root, input, source)
-+      const other = next ? projectPath(root, next, { cwd: data?.cwd ?? data?.workdir }) : null
-+      const short = (value?: string) =>
-+        value && safe(value.split(/[\\/]/).at(-1)?.slice(0, 180) ?? '')
-+      const extra = (inputs ?? []).map((name) => {
-+        const path = commandPath(root, input, name)
-+        return { file: path, label: path ?? short(name) }
-+      })
-+      return {
-+        action,
-+        kind,
-+        file,
-+        other,
-+        extra,
-+        subject: file ?? short(source),
-+        target: other ?? short(next),
-+        first,
-+        last,
-+        query: query ? safe(query).slice(0, 384) : '',
-+        conditional,
-+        filtered,
-+        size,
-+        before: before === undefined ? undefined : safe(before),
-+        after: after === undefined ? undefined : safe(after)
-+      }
++  const plan = requests.map((req) => {
++    const file = commandPath(root, input, req.source)
++    const other = req.next ? projectPath(root, req.next, { cwd: data?.cwd ?? data?.workdir }) : null
++    const short = (value?: string) =>
++      value && safe(value.split(/[\\/]/).at(-1)?.slice(0, 180) ?? '')
++    const extra = (req.inputs ?? []).map((name) => {
++      const path = commandPath(root, input, name)
++      return { file: path, label: path ?? short(name) }
++    })
++    return {
++      action: req.action,
++      kind: req.kind,
++      file,
++      other,
++      extra,
++      subject: file ?? short(req.source),
++      target: other ?? short(req.next),
++      first: req.first,
++      last: req.last,
++      query: req.query ? safe(req.query).slice(0, 384) : '',
++      conditional: req.conditional,
++      filtered: req.filtered,
++      size: req.size,
++      region: req.region,
++      before: req.before === undefined ? undefined : safe(req.before),
++      after: req.after === undefined ? undefined : safe(req.after)
 +    }
-+  )
++  })
 +  const single = requests.length === 1 && !requests[0]?.conditional ? requests[0] : undefined
 +  const picture =
 +    item.body.kind === 'message'
@@ -65465,10 +66612,10 @@ index 0000000000000000000000000000000000000000..04b53c600eadcc092ea8009e24e94d01
 +}
 diff --git a/src/renderer/src/studio/watch-copy.ts b/src/renderer/src/studio/watch-copy.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8eacadd52b8f5c96e5badfaebe10f651b4d1b3da
+index 0000000000000000000000000000000000000000..b3e66b25885b5d0f8ed4946e8f8554d35697de7e
 --- /dev/null
 +++ b/src/renderer/src/studio/watch-copy.ts
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,281 @@
 +import { deskGuidance } from '../../../../../../noven/src/protocol/desk-issues'
 +import { studioVerbs } from '../../../../../../noven/src/protocol/studio-verbs'
 +
@@ -65540,8 +66687,30 @@ index 0000000000000000000000000000000000000000..8eacadd52b8f5c96e5badfaebe10f651
 +    charCount: '统计字符数',
 +    byteCount: '统计字节数',
 +    writeText: '修改文件',
++    deleteLines: '删除指定行',
++    transform: '预览处理',
++    transformSave: '处理并另存',
 +    install: '安装依赖',
-+    server: '启动预览'
++    server: '启动预览',
++    gitPush: '推送到远程',
++    gitPull: '拉取远程更新',
++    gitStage: '暂存改动',
++    gitSwitch: '切换分支',
++    gitBranches: '查看分支',
++    gitDeleteBranch: '删除分支',
++    gitWorktree: '管理工作树',
++    httpSend: '发送请求',
++    processList: '查看进程',
++    stopProcess: '停止进程',
++    openTarget: '打开应用或文件',
++    dataProcess: '提取筛选数据',
++    remoteExec: '远程连接',
++    remoteTransfer: '远程传输',
++    archivePack: '打包压缩',
++    archiveUnpack: '解压归档',
++    codeSign: '应用签名',
++    codeSignVerify: '校验签名',
++    command: '执行命令'
 +  },
 +  verbs: studioVerbs(true),
 +  deskReasons: deskGuidance(true),
@@ -65730,10 +66899,10 @@ index 0000000000000000000000000000000000000000..8eacadd52b8f5c96e5badfaebe10f651
 +}
 diff --git a/src/renderer/src/studio/watch-en.ts b/src/renderer/src/studio/watch-en.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..eb976d892a4bfa5d47b40f848bd79f942179a79d
+index 0000000000000000000000000000000000000000..72330a47970545010ac7c5ed1311540a6f6ff4b2
 --- /dev/null
 +++ b/src/renderer/src/studio/watch-en.ts
-@@ -0,0 +1,260 @@
+@@ -0,0 +1,282 @@
 +import type { watchZH } from './watch-copy'
 +import { deskGuidance } from '../../../../../../noven/src/protocol/desk-issues'
 +import { studioVerbs } from '../../../../../../noven/src/protocol/studio-verbs'
@@ -65807,8 +66976,30 @@ index 0000000000000000000000000000000000000000..eb976d892a4bfa5d47b40f848bd79f94
 +    charCount: 'Count characters',
 +    byteCount: 'Count bytes',
 +    writeText: 'Edit file',
++    deleteLines: 'Delete lines',
++    transform: 'Preview transform',
++    transformSave: 'Transform and save',
 +    install: 'Install packages',
-+    server: 'Start preview'
++    server: 'Start preview',
++    gitPush: 'Push changes',
++    gitPull: 'Pull changes',
++    gitStage: 'Stage changes',
++    gitSwitch: 'Switch branch',
++    gitBranches: 'List branches',
++    gitDeleteBranch: 'Delete branch',
++    gitWorktree: 'Manage worktree',
++    httpSend: 'Send request',
++    processList: 'List processes',
++    stopProcess: 'Stop process',
++    openTarget: 'Open app or file',
++    dataProcess: 'Process data',
++    remoteExec: 'Remote SSH',
++    remoteTransfer: 'Remote transfer',
++    archivePack: 'Pack archive',
++    archiveUnpack: 'Extract archive',
++    codeSign: 'Code sign',
++    codeSignVerify: 'Verify signature',
++    command: 'Run command'
 +  },
 +  ungrouped: 'Turn unknown',
 +  sending: 'Sending',
@@ -66176,11 +67367,12 @@ index 0000000000000000000000000000000000000000..33c0a29cd52f7f4f7ab909908e265783
 +}
 diff --git a/src/renderer/src/studio/work-command.ts b/src/renderer/src/studio/work-command.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..80ee838c3cb5dc65496bb4cc2f5cb1f0ab1e9373
+index 0000000000000000000000000000000000000000..7f711ec8b980c5b0c092acb6a7415e4fa3036ad7
 --- /dev/null
 +++ b/src/renderer/src/studio/work-command.ts
-@@ -0,0 +1,294 @@
+@@ -0,0 +1,273 @@
 +import { searchOnly } from './command-actions'
++import { gitIntent } from './command-git'
 +import { commandParts, type CommandPart } from './command-parts'
 +import { resolveSetupDisplay, type Preparation } from './command-preparation'
 +import type { WorkEvent } from '../../../../../../noven/src/protocol/studio-work'
@@ -66396,29 +67588,7 @@ index 0000000000000000000000000000000000000000..80ee838c3cb5dc65496bb4cc2f5cb1f0
 +    case 'diff':
 +      return { action: 'compare', differencesAtOne: true }
 +    case 'git':
-+      if (sub === 'diff' || sub === 'show') {
-+        const flags = words.slice(2, words.includes('--') ? words.indexOf('--') : undefined)
-+        return {
-+          action: 'compare',
-+          ...(sub === 'diff' &&
-+            flags.some((arg) => ['--exit-code', '--quiet', '--no-index'].includes(arg)) && {
-+              differencesAtOne: true
-+            })
-+        }
-+      }
-+      if (sub === 'log' || sub === 'reflog' || sub === 'blame') {
-+        return { action: 'history' }
-+      }
-+      if (sub === 'status') {
-+        return { action: 'review' }
-+      }
-+      if (sub === 'commit') {
-+        return { action: 'commit' }
-+      }
-+      if ((sub === 'worktree' && words[2] === 'add') || (sub === 'switch' && words[2] === '-c')) {
-+        return { action: 'branch' }
-+      }
-+      return
++      return gitIntent(words)
 +    case 'make':
 +    case 'cargo':
 +    case 'go':
@@ -66476,10 +67646,10 @@ index 0000000000000000000000000000000000000000..80ee838c3cb5dc65496bb4cc2f5cb1f0
 +}
 diff --git a/src/renderer/src/studio/work-display.ts b/src/renderer/src/studio/work-display.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b55f264cde032ea70b0d1d727f2477afb46c297f
+index 0000000000000000000000000000000000000000..687cc2dd861e2c9472db2cb831ee850a143fbf8b
 --- /dev/null
 +++ b/src/renderer/src/studio/work-display.ts
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,125 @@
 +import {
 +  displayFamily,
 +  displayStyle,
@@ -66498,6 +67668,12 @@ index 0000000000000000000000000000000000000000..b55f264cde032ea70b0d1d727f2477af
 +  }
 +  const part = view.plan.find((p) => p.kind === 'writeText') ?? view.plan[0]
 +  if (part?.kind) {
++    if (part.kind === 'command' && part.query) {
++      const program = /^([a-z][a-z0-9_-]{1,24})$/.exec(part.query.toLowerCase())?.[1]
++      if (program && displayFamily(`program.${program}`)) {
++        return `program.${program}`
++      }
++    }
 +    return part.kind
 +  }
 +  if (!part && view.command && view.action === 'execute') {
@@ -66601,10 +67777,10 @@ index 0000000000000000000000000000000000000000..b55f264cde032ea70b0d1d727f2477af
 +}
 diff --git a/src/renderer/src/studio/work-event.ts b/src/renderer/src/studio/work-event.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..045faa40c31c02de2d73324b24475abef97411b2
+index 0000000000000000000000000000000000000000..d3aad59a35f02662d99f5222afc1fc7cb7ba57df
 --- /dev/null
 +++ b/src/renderer/src/studio/work-event.ts
-@@ -0,0 +1,253 @@
+@@ -0,0 +1,256 @@
 +import { screenResult } from './work-result'
 +import { itemBlocks } from '../../../shared/agent-session/view/structured-agent-session-item-blocks'
 +import {
@@ -66757,7 +67933,10 @@ index 0000000000000000000000000000000000000000..045faa40c31c02de2d73324b24475abe
 +        'review',
 +        'compare',
 +        'download',
-+        'preview'
++        'preview',
++        'branch',
++        'commit',
++        'stop'
 +      ].includes(first.action)
 +    ) {
 +      return first.action === 'read' && isImageFilePath(first.source) ? 'picture' : first.action
@@ -67530,10 +68709,10 @@ index 0000000000000000000000000000000000000000..e0eca13594ff7cf6912193a9e8e62697
 +export const active = { ...status, working: true }
 diff --git a/src/renderer/src/studio/work-status.ts b/src/renderer/src/studio/work-status.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..746d49b71509a51271e867cae6035d4a129cb6a9
+index 0000000000000000000000000000000000000000..b8f5f5b722ba0ed6ddf7019fca559f292600e3c7
 --- /dev/null
 +++ b/src/renderer/src/studio/work-status.ts
-@@ -0,0 +1,278 @@
+@@ -0,0 +1,277 @@
 +import { operationName } from './preview/operation'
 +import type { View } from './follow-scene'
 +import type { useStudioCopy } from './locales'
@@ -67697,9 +68876,8 @@ index 0000000000000000000000000000000000000000..746d49b71509a51271e867cae6035d4a
 +  }
 +  const request = view.plan.find((part) => part.kind === 'writeText') ?? view.plan[0]
 +  if (request?.kind) {
-+    return [copy.actions[request.kind], (request.target || request.subject)?.split('/').at(-1)]
-+      .filter(Boolean)
-+      .join(' · ')
++    const detail = (request.target || request.subject)?.split('/').at(-1) || request.query
++    return [copy.actions[request.kind], detail].filter(Boolean).join(' · ')
 +  }
 +  if (view.plan.length > 1) {
 +    return copy.request
@@ -70757,10 +71935,10 @@ index eca977e74a7627792a74f15a9f7b77181911a7c2..c8405e54ac215a6679eba47f88a5337e
    /** Off hides the banner on a typed `codex` that joined Codex's shared server. Absent reads as on. */
 diff --git a/src/shared/studio-display.ts b/src/shared/studio-display.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6a6137e885b152112a09275b0d6d2f416d1fc439
+index 0000000000000000000000000000000000000000..aa7a3d9dc118e1cc75c58023eaeed1e18fb757c3
 --- /dev/null
 +++ b/src/shared/studio-display.ts
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,141 @@
 +/** A view instruction has no path, free text, markup, executable code or access to the work itself. */
 +export const arrangements = ['pair', 'stack', 'focus', 'steps'] as const
 +export const accents = ['dimensions', 'change', 'files', 'output'] as const
@@ -70794,6 +71972,9 @@ index 0000000000000000000000000000000000000000..6a6137e885b152112a09275b0d6d2f41
 +  'convert',
 +  'record',
 +  'writeText',
++  'deleteLines',
++  'transform',
++  'transformSave',
 +  'inspect',
 +  'lineCount',
 +  'wordCount',
@@ -70803,7 +71984,26 @@ index 0000000000000000000000000000000000000000..6a6137e885b152112a09275b0d6d2f41
 +  'register',
 +  'browser',
 +  'install',
-+  'server'
++  'server',
++  'gitPush',
++  'gitPull',
++  'gitStage',
++  'gitSwitch',
++  'gitBranches',
++  'gitDeleteBranch',
++  'gitWorktree',
++  'httpSend',
++  'processList',
++  'stopProcess',
++  'openTarget',
++  'dataProcess',
++  'remoteExec',
++  'remoteTransfer',
++  'archivePack',
++  'archiveUnpack',
++  'codeSign',
++  'codeSignVerify',
++  'command'
 +] as const
 +
 +export const families = [

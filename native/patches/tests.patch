@@ -7300,6 +7300,636 @@ index 0000000000000000000000000000000000000000..c2444c0c8fea523e40390fb9721f7efa
 +    expect(view).toMatchObject({ path: null, command: 'cat a; cat b', unspecified: true })
 +  })
 +})
+diff --git a/src/renderer/src/studio/command-semantics-v26.test.ts b/src/renderer/src/studio/command-semantics-v26.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..75e536763b29233f4343fc82097203ad1201126b
+--- /dev/null
++++ b/src/renderer/src/studio/command-semantics-v26.test.ts
+@@ -0,0 +1,624 @@
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { describe, expect, it } from 'vitest'
++import { commandDisplay } from './work-command'
++import { followSteps, showStep } from './follow'
++import { projectWork } from './activity'
++import { actionLabel } from './work-status'
++import { workFamily } from './work-display'
++import { watchZH } from './watch-copy'
++import { active, root, run, start } from './work-samples'
++
++function parse(command: string) {
++  return commandDisplay({ command })
++}
++
++function viewOf(command: string) {
++  const rows = [start, run(2, command, '')]
++  const work = projectWork(root, rows, active)
++  return showStep(root, followSteps(rows, work)[0]!)
++}
++
++describe('v26 semantic shell command parser regression matrix (90+ cases)', () => {
++  it('1. splits compound commands & preserves preparation without swallowing trailing actions', () => {
++    const cdSemi = parse('cd noven; cat README.md')
++    expect(cdSemi.setup).toBe(true)
++    expect(cdSemi.preparation).toEqual([{ kind: 'directory', path: 'noven' }])
++    expect(cdSemi.command).toBe('cat README.md')
++    expect(cdSemi.requests).toEqual([{ action: 'read', source: 'noven/README.md' }])
++
++    const cdAnd = parse('cd docs && cat guide.md')
++    expect(cdAnd.preparation).toEqual([{ kind: 'directory', path: 'docs' }])
++    expect(cdAnd.requests).toEqual([{ action: 'read', source: 'docs/guide.md', conditional: true }])
++
++    const cdNewline = parse('cd src\ncat index.ts')
++    expect(cdNewline.requests).toEqual([{ action: 'read', source: 'src/index.ts' }])
++
++    const exp = parse('export FOO=1 && rg bar src')
++    expect(exp.setup).toBe(true)
++    expect(exp.preparation).toEqual([{ kind: 'export', count: 1 }])
++    expect(exp.requests).toMatchObject([
++      { action: 'search', query: 'bar', source: 'src', conditional: true }
++    ])
++
++    const umaskCmd = parse('umask 022 && mkdir out')
++    expect(umaskCmd.setup).toBe(true)
++    expect(umaskCmd.preparation).toEqual([{ kind: 'mask', mask: '022' }])
++    expect(umaskCmd.requests).toEqual([{ action: 'create', source: 'out', conditional: true }])
++
++    const srcCmd = parse('source .env && pnpm test')
++    expect(srcCmd.setup).toBe(true)
++    expect(srcCmd.preparation).toEqual([{ kind: 'source', path: '.env' }])
++    expect(srcCmd.requests).toEqual([{ action: 'test', conditional: true }])
++
++    const dotSrc = parse('. ./env.sh; git status')
++    expect(dotSrc.preparation).toEqual([{ kind: 'source', path: './env.sh' }])
++    expect(dotSrc.requests).toEqual([{ action: 'review' }])
++
++    const multiPrep = parse('export NODE_ENV=test; umask 022; cd noven && npm test')
++    expect(multiPrep.preparation).toEqual([
++      { kind: 'export', count: 1 },
++      { kind: 'mask', mask: '022' },
++      { kind: 'directory', path: 'noven' }
++    ])
++    expect(multiPrep.requests).toEqual([{ action: 'test', conditional: true }])
++
++    const chain = parse('mkdir dist && touch dist/a.txt && rm dist/a.txt')
++    expect(chain.requests.map((r) => [r.action, r.source])).toEqual([
++      ['create', 'dist'],
++      ['write', 'dist/a.txt'],
++      ['delete', 'dist/a.txt']
++    ])
++
++    const orChain = parse('git status || echo failed')
++    expect(orChain.requests).toMatchObject([
++      { action: 'review' },
++      { action: 'execute', kind: 'command', query: 'echo', conditional: true }
++    ])
++
++    const stderrRedirect = parse('cat README.md 2>/dev/null')
++    expect(stderrRedirect.requests).toEqual([{ action: 'read', source: 'README.md' }])
++
++    const stdoutAndErr = parse('ls src > out.txt 2>&1')
++    expect(stdoutAndErr.requests).toMatchObject([
++      { action: 'list', source: 'src' },
++      { action: 'write', kind: 'writeText', source: 'out.txt', conditional: true }
++    ])
++
++    const bothRedirect = parse('echo hi &> combined.log')
++    expect(bothRedirect.requests).toMatchObject([
++      { action: 'execute', kind: 'command', query: 'echo' },
++      { action: 'write', kind: 'writeText', source: 'combined.log', conditional: true }
++    ])
++
++    const quotedOps = parse("rg 'a && b | c ; d' notes.md")
++    expect(quotedOps.intent).toMatchObject({
++      action: 'search',
++      query: 'a && b | c ; d',
++      source: 'notes.md'
++    })
++
++    const pipeTee = parse('cat a.txt | tee b.txt')
++    expect(pipeTee.requests).toMatchObject([
++      { action: 'read', source: 'a.txt', filtered: true },
++      { action: 'write', source: 'b.txt' }
++    ])
++  })
++
++  it('2. distinguishes all git semantics and NEVER misclassifies git push or branch -d as review', () => {
++    expect(parse('git status').intent?.action).toBe('review')
++    expect(parse('git status --short').intent?.action).toBe('review')
++    expect(parse('git diff').intent?.action).toBe('compare')
++    expect(parse('git diff --exit-code').intent).toEqual({
++      action: 'compare',
++      differencesAtOne: true
++    })
++    expect(parse('git show HEAD').intent?.action).toBe('compare')
++    expect(parse('git log -n 10 --oneline').intent?.action).toBe('history')
++    expect(parse('git reflog -n 5').intent?.action).toBe('history')
++    expect(parse('git blame src/app.ts').intent?.action).toBe('history')
++    expect(parse('git commit -m "v26"').intent?.action).toBe('commit')
++    expect(parse('git -C sub status').intent?.action).toBe('review')
++
++    // Critical historical bug: git push was misclassified as 'review'
++    for (const cmd of [
++      'git push',
++      'git push origin main',
++      'git push -u origin feat/v26',
++      'git -C repo push --force-with-lease origin main'
++    ]) {
++      const res = parse(cmd)
++      expect(res.intent, cmd).toBeUndefined()
++      expect(res.requests[0]?.action, cmd).not.toBe('review')
++      expect(res.requests[0]?.kind, cmd).toBe('gitPush')
++    }
++    expect(parse('git push origin main').requests[0]?.query).toBe('origin main')
++
++    // Pull / fetch / clone
++    expect(parse('git pull origin main').requests).toEqual([
++      { action: 'download', kind: 'gitPull', query: 'origin main' }
++    ])
++    expect(parse('git fetch --all').requests).toEqual([{ action: 'download', kind: 'gitPull' }])
++    expect(parse('git clone https://github.com/org/repo').requests).toMatchObject([
++      { action: 'download', kind: 'gitPull' }
++    ])
++
++    // Add (stage)
++    expect(parse('git add a.ts b.ts c.ts').requests).toEqual([
++      { action: 'execute', kind: 'gitStage', source: 'a.ts', inputs: ['b.ts', 'c.ts'] }
++    ])
++    expect(parse('git add -A').requests).toEqual([
++      { action: 'execute', kind: 'gitStage', query: 'all' }
++    ])
++
++    // Branch: list vs delete vs switch
++    expect(parse('git branch').requests).toEqual([{ action: 'list', kind: 'gitBranches' }])
++    expect(parse('git branch -a').requests).toEqual([{ action: 'list', kind: 'gitBranches' }])
++    expect(parse('git branch --list').requests).toEqual([{ action: 'list', kind: 'gitBranches' }])
++    expect(parse('git branch -d old-feat').requests).toEqual([
++      { action: 'delete', kind: 'gitDeleteBranch', query: 'old-feat' }
++    ])
++    expect(parse('git branch -D feat1 feat2').requests).toEqual([
++      { action: 'delete', kind: 'gitDeleteBranch', query: 'feat1 feat2' }
++    ])
++    expect(parse('git branch --delete tmp').requests).toEqual([
++      { action: 'delete', kind: 'gitDeleteBranch', query: 'tmp' }
++    ])
++
++    // Checkout / switch / restore
++    expect(parse('git checkout main').requests).toEqual([
++      { action: 'branch', kind: 'gitSwitch', query: 'main' }
++    ])
++    expect(parse('git checkout -b feat/v26').requests).toEqual([
++      { action: 'branch', kind: 'gitSwitch', query: 'feat/v26' }
++    ])
++    expect(parse('git switch main').requests).toEqual([
++      { action: 'branch', kind: 'gitSwitch', query: 'main' }
++    ])
++    expect(parse('git switch -c feat/v26').requests).toEqual([
++      { action: 'branch', kind: 'gitSwitch', query: 'feat/v26' }
++    ])
++    expect(parse('git checkout -- a.ts b.ts').requests).toEqual([
++      { action: 'restore', source: 'a.ts' },
++      { action: 'restore', source: 'b.ts' }
++    ])
++    expect(parse('git restore a.ts b.ts').requests).toEqual([
++      { action: 'restore', source: 'a.ts' },
++      { action: 'restore', source: 'b.ts' }
++    ])
++
++    // Worktree
++    expect(parse('git worktree list').requests).toEqual([
++      { action: 'list', kind: 'gitWorktree', query: 'list' }
++    ])
++    expect(parse('git worktree add ../wt feat').requests).toEqual([
++      { action: 'branch', kind: 'gitWorktree', source: '../wt', query: 'add' }
++    ])
++    expect(parse('git worktree remove ../wt').requests).toEqual([
++      { action: 'delete', kind: 'gitWorktree', source: '../wt', query: 'remove' }
++    ])
++    expect(parse('git worktree prune').requests).toEqual([
++      { action: 'delete', kind: 'gitWorktree', query: 'prune' }
++    ])
++
++    // Other git subcommands degrade honestly
++    expect(parse('git stash pop').requests).toEqual([
++      { action: 'execute', kind: 'command', query: 'git stash' }
++    ])
++  })
++
++  it('3. distinguishes curl/wget GET download vs POST/PUT/PATCH/DELETE/payload send', () => {
++    // Critical historical bug: curl -X POST was misclassified as 'download'
++    for (const cmd of [
++      'curl -X POST https://api.example.com/v1/items -d \'{"a":1}\'',
++      'curl -X PUT https://api.example.com/v1/items/1 --data-raw "{}"',
++      'curl -X PATCH https://api.example.com/v1/items/1 --json \'{"ok":true}\'',
++      'curl -X DELETE https://api.example.com/v1/items/1',
++      'curl -d "foo=bar" https://hook.example.com/notify',
++      'curl -F "file=@a.png" https://upload.example.com/files',
++      'curl --upload-file dist.zip https://upload.example.com/bin',
++      'wget --post-data="a=1" https://api.example.com/submit'
++    ]) {
++      const res = parse(cmd)
++      expect(res.requests[0]?.action, cmd).toBe('execute')
++      expect(res.requests[0]?.kind, cmd).toBe('httpSend')
++      expect(res.requests[0]?.query, cmd).toContain('example.com')
++    }
++
++    // Pure GET / download
++    expect(parse('curl https://example.com/data.json').requests).toEqual([
++      { action: 'download', query: 'example.com' }
++    ])
++    expect(parse('curl -sL https://dl.example.com/pkg.zip -o pkg.zip').requests).toEqual([
++      { action: 'download', query: 'dl.example.com', next: 'pkg.zip' }
++    ])
++    expect(parse('curl -X GET https://api.example.com/health').requests).toEqual([
++      { action: 'download', query: 'api.example.com' }
++    ])
++    expect(parse('curl -G -d "q=test" https://api.example.com/search').requests).toEqual([
++      { action: 'download', query: 'api.example.com' }
++    ])
++    expect(parse('wget https://cdn.example.com/a.tgz -O a.tgz').requests).toEqual([
++      { action: 'download', query: 'cdn.example.com', next: 'a.tgz' }
++    ])
++  })
++
++  it('4. distinguishes all 6 sed behaviors accurately including multi-file operands', () => {
++    // 1. Read-only range
++    expect(parse("sed -n '2,3p' file.txt").intent).toEqual({
++      action: 'read',
++      source: 'file.txt',
++      first: 2,
++      last: 3
++    })
++    expect(parse("sed -n '2,3p' a.txt b.txt").requests).toEqual([
++      { action: 'read', source: 'a.txt', first: 2, last: 3 },
++      { action: 'read', source: 'b.txt', first: 2, last: 3 }
++    ])
++    expect(parse("sed -n '1,3p;8,10p' file.txt").requests).toEqual([
++      { action: 'read', source: 'file.txt', first: 1, last: 3 },
++      { action: 'read', source: 'file.txt', first: 8, last: 10 }
++    ])
++
++    // 2. In-place replace (BSD & GNU)
++    expect(parse("sed -i '' 's/a/b/' file.txt").requests).toEqual([
++      { action: 'write', kind: 'writeText', source: 'file.txt', before: 'a', after: 'b' }
++    ])
++    expect(parse("sed -i 's/foo/bar/g' file.txt").requests).toEqual([
++      { action: 'write', kind: 'writeText', source: 'file.txt', before: 'foo', after: 'bar' }
++    ])
++
++    // 3. In-place delete lines
++    expect(parse("sed -i '' '2d' file.txt").requests).toEqual([
++      { action: 'write', kind: 'deleteLines', source: 'file.txt', first: 2, last: 2 }
++    ])
++    expect(parse("sed -i '' '2,5d' file.txt").requests).toEqual([
++      { action: 'write', kind: 'deleteLines', source: 'file.txt', first: 2, last: 5 }
++    ])
++    expect(parse("sed -i '' '/TODO/d' file.txt").requests).toEqual([
++      { action: 'write', kind: 'deleteLines', source: 'file.txt', query: 'TODO' }
++    ])
++
++    // 4. Dry-run preview transform (no -i, no redirect -> NEVER write!)
++    const dryRun = parse("sed 's/a/b/' file.txt")
++    expect(dryRun.requests).toEqual([
++      { action: 'read', kind: 'transform', source: 'file.txt', before: 'a', after: 'b' }
++    ])
++    const dryDel = parse("sed '2d' file.txt")
++    expect(dryDel.requests).toEqual([
++      { action: 'read', kind: 'transform', source: 'file.txt', first: 2, last: 2 }
++    ])
++
++    // 5. Redirected save-as (not in-place)
++    expect(parse("sed 's/a/b/' a.txt > b.txt").requests).toEqual([
++      {
++        action: 'write',
++        kind: 'transformSave',
++        source: 'a.txt',
++        next: 'b.txt',
++        before: 'a',
++        after: 'b',
++        conditional: true
++      }
++    ])
++    expect(parse("sed -E 's|http://|https://|g' a.txt b.txt > out.txt").requests).toEqual([
++      {
++        action: 'write',
++        kind: 'transformSave',
++        source: 'a.txt',
++        inputs: ['b.txt'],
++        next: 'out.txt',
++        before: 'http://',
++        after: 'https://',
++        conditional: true
++      }
++    ])
++
++    // 6. Multi-file in-place replace & delete
++    expect(parse("sed -i '' 's/a/b/g' a.txt b.txt c.txt").requests).toEqual([
++      { action: 'write', kind: 'writeText', source: 'a.txt', before: 'a', after: 'b' },
++      { action: 'write', kind: 'writeText', source: 'b.txt', before: 'a', after: 'b' },
++      { action: 'write', kind: 'writeText', source: 'c.txt', before: 'a', after: 'b' }
++    ])
++    expect(parse("sed -i '' '2d' a.txt b.txt").requests).toEqual([
++      { action: 'write', kind: 'deleteLines', source: 'a.txt', first: 2, last: 2 },
++      { action: 'write', kind: 'deleteLines', source: 'b.txt', first: 2, last: 2 }
++    ])
++  })
++
++  it('5. extracts all operands for multi-file operations (rm, cp, mv, cat, touch, mkdir, head/tail)', () => {
++    expect(parse('rm a b c').requests).toEqual([
++      { action: 'delete', source: 'a' },
++      { action: 'delete', source: 'b' },
++      { action: 'delete', source: 'c' }
++    ])
++    expect(parse('rm -rf dir1 dir2 file3').requests.map((r) => r.source)).toEqual([
++      'dir1',
++      'dir2',
++      'file3'
++    ])
++    expect(parse('cp a b dir/').requests).toEqual([
++      { action: 'copy', source: 'a', inputs: ['b'], next: 'dir/' }
++    ])
++    expect(parse('cp -R a b c dest/').requests).toEqual([
++      { action: 'copy', source: 'a', inputs: ['b', 'c'], next: 'dest/' }
++    ])
++    expect(parse('cp -t dest/ a b').requests).toEqual([
++      { action: 'copy', source: 'a', inputs: ['b'], next: 'dest/' }
++    ])
++    expect(parse('mv a b dir/').requests).toEqual([
++      { action: 'move', source: 'a', inputs: ['b'], next: 'dir/' }
++    ])
++    expect(parse('mv a b c out/').requests).toEqual([
++      { action: 'move', source: 'a', inputs: ['b', 'c'], next: 'out/' }
++    ])
++    expect(parse('cat a b c').requests).toEqual([
++      { action: 'read', source: 'a' },
++      { action: 'read', source: 'b' },
++      { action: 'read', source: 'c' }
++    ])
++    expect(parse('cat -n a b').requests).toEqual([
++      { action: 'read', source: 'a' },
++      { action: 'read', source: 'b' }
++    ])
++    expect(parse('touch a b c').requests).toEqual([
++      { action: 'write', source: 'a' },
++      { action: 'write', source: 'b' },
++      { action: 'write', source: 'c' }
++    ])
++    expect(parse('mkdir -p d1 d2 d3').requests).toEqual([
++      { action: 'create', source: 'd1' },
++      { action: 'create', source: 'd2' },
++      { action: 'create', source: 'd3' }
++    ])
++    expect(parse('head -n 5 a.txt b.txt').requests).toEqual([
++      { action: 'read', source: 'a.txt' },
++      { action: 'read', source: 'b.txt' }
++    ])
++    expect(parse('tail -n 10 a.txt b.txt').requests).toEqual([
++      { action: 'read', source: 'a.txt' },
++      { action: 'read', source: 'b.txt' }
++    ])
++  })
++
++  it('6. retains region coordinates & output file for screencapture -R', () => {
++    expect(parse('screencapture -R 10,20,300,400 out.png').requests).toEqual([
++      {
++        action: 'execute',
++        kind: 'record',
++        next: 'out.png',
++        region: '10,20,300,400',
++        size: '300x400'
++      }
++    ])
++    expect(parse('screencapture -x -R100,200,640,480 shot.png').requests).toEqual([
++      {
++        action: 'execute',
++        kind: 'record',
++        next: 'shot.png',
++        region: '100,200,640,480',
++        size: '640x480'
++      }
++    ])
++    expect(parse('screencapture full.png').requests).toEqual([
++      { action: 'execute', kind: 'record', next: 'full.png' }
++    ])
++    expect(parse('scrot -a 0,0,800,600 cap.png').requests).toEqual([
++      { action: 'execute', kind: 'record', next: 'cap.png', region: '0,0,800,600', size: '800x600' }
++    ])
++  })
++
++  it('7. covers process management, data processing, remote transfer, archive & codesign', () => {
++    // Process & app management
++    expect(parse('ps aux').requests).toEqual([{ action: 'list', kind: 'processList', query: 'ps' }])
++    expect(parse('pgrep -f node').requests).toEqual([
++      { action: 'list', kind: 'processList', query: 'node' }
++    ])
++    expect(parse('lsof -i :3000').requests).toEqual([
++      { action: 'list', kind: 'processList', query: ':3000' }
++    ])
++    expect(parse('lsof -iTCP:8080').requests).toEqual([
++      { action: 'list', kind: 'processList', query: 'TCP:8080' }
++    ])
++    expect(parse('lsof README.md').requests).toEqual([
++      { action: 'list', kind: 'processList', source: 'README.md' }
++    ])
++    expect(parse('kill -9 12345').requests).toEqual([
++      { action: 'stop', kind: 'stopProcess', query: '12345' }
++    ])
++    expect(parse('kill 111 222').requests).toEqual([
++      { action: 'stop', kind: 'stopProcess', query: '111 222' }
++    ])
++    expect(parse('pkill -f vite').requests).toEqual([
++      { action: 'stop', kind: 'stopProcess', query: 'vite' }
++    ])
++    expect(parse('killall Safari').requests).toEqual([
++      { action: 'stop', kind: 'stopProcess', query: 'Safari' }
++    ])
++    expect(parse('open README.md').requests).toEqual([
++      { action: 'preview', kind: 'openTarget', source: 'README.md' }
++    ])
++    expect(parse('open -a Safari').requests).toEqual([
++      { action: 'preview', kind: 'openTarget', query: 'Safari' }
++    ])
++    expect(parse('open -a "Noven Desk" note.md').requests).toEqual([
++      { action: 'preview', kind: 'openTarget', source: 'note.md', query: 'Noven Desk' }
++    ])
++    expect(parse('open https://example.com/docs').requests).toEqual([
++      { action: 'preview', kind: 'openTarget', query: 'example.com' }
++    ])
++
++    // Data processing
++    expect(parse("awk '{print $1}' data.csv").requests).toEqual([
++      { action: 'read', kind: 'dataProcess', source: 'data.csv', query: 'awk' }
++    ])
++    expect(parse("awk -F, '{print $2}' a.csv b.csv").requests).toEqual([
++      { action: 'read', kind: 'dataProcess', source: 'a.csv', inputs: ['b.csv'], query: 'awk' }
++    ])
++    expect(parse("awk '{print $1}' a.csv > out.txt").requests).toEqual([
++      {
++        action: 'write',
++        kind: 'transformSave',
++        source: 'a.csv',
++        next: 'out.txt',
++        query: 'awk',
++        conditional: true
++      }
++    ])
++    expect(parse("jq '.items[]' data.json").requests).toEqual([
++      { action: 'read', kind: 'dataProcess', source: 'data.json', query: '.items[]' }
++    ])
++    expect(parse("cat data.json | jq '.id'").requests).toEqual([
++      { action: 'read', source: 'data.json', filtered: true },
++      { action: 'read', kind: 'dataProcess', query: '.id' }
++    ])
++    expect(parse('sort names.txt').requests).toEqual([
++      { action: 'read', kind: 'dataProcess', source: 'names.txt', query: 'sort' }
++    ])
++    expect(parse('sort -u a.txt -o sorted.txt').requests).toEqual([
++      {
++        action: 'write',
++        kind: 'transformSave',
++        source: 'a.txt',
++        next: 'sorted.txt',
++        query: 'sort',
++        conditional: true
++      }
++    ])
++    expect(parse('uniq -c counts.txt').requests).toEqual([
++      { action: 'read', kind: 'dataProcess', source: 'counts.txt', query: 'uniq' }
++    ])
++    expect(parse('cut -d, -f1 table.csv').requests).toEqual([
++      { action: 'read', kind: 'dataProcess', source: 'table.csv', query: 'cut' }
++    ])
++    expect(parse('diff -u old.txt new.txt | head -5').requests).toEqual([
++      { action: 'compare', source: 'old.txt', next: 'new.txt', filtered: true }
++    ])
++
++    // Remote transfer
++    expect(parse('ssh prod.example.com').requests).toEqual([
++      { action: 'execute', kind: 'remoteExec', query: 'prod.example.com' }
++    ])
++    expect(parse('ssh -i key.pem -p 2222 deploy@10.0.0.5 "uptime"').requests).toEqual([
++      { action: 'execute', kind: 'remoteExec', query: '10.0.0.5' }
++    ])
++    expect(parse('scp a.txt b.txt user@host.example:/tmp/').requests).toEqual([
++      {
++        action: 'copy',
++        kind: 'remoteTransfer',
++        source: 'a.txt',
++        inputs: ['b.txt'],
++        next: 'user@host.example:/tmp/',
++        query: 'host.example'
++      }
++    ])
++    expect(parse('rsync -avz dist/ user@cdn.example:/srv/www/').requests).toEqual([
++      {
++        action: 'copy',
++        kind: 'remoteTransfer',
++        source: 'dist/',
++        next: 'user@cdn.example:/srv/www/',
++        query: 'cdn.example'
++      }
++    ])
++    expect(parse('rsync -av src/ dst/').requests).toEqual([
++      { action: 'copy', source: 'src/', next: 'dst/' }
++    ])
++
++    // Archive & code signing
++    expect(parse('zip -r out.zip a.txt b.txt').requests).toEqual([
++      { action: 'create', kind: 'archivePack', source: 'a.txt', inputs: ['b.txt'], next: 'out.zip' }
++    ])
++    expect(parse('unzip out.zip -d extracted/').requests).toEqual([
++      { action: 'create', kind: 'archiveUnpack', source: 'out.zip', next: 'extracted/' }
++    ])
++    expect(parse('tar -czf release.tar.gz dist/ README.md').requests).toEqual([
++      {
++        action: 'create',
++        kind: 'archivePack',
++        source: 'dist/',
++        inputs: ['README.md'],
++        next: 'release.tar.gz'
++      }
++    ])
++    expect(parse('tar -xzf release.tar.gz -C out/').requests).toEqual([
++      { action: 'create', kind: 'archiveUnpack', source: 'release.tar.gz', next: 'out/' }
++    ])
++    expect(parse('tar -tf release.tar.gz').requests).toEqual([
++      { action: 'list', kind: 'inspect', source: 'release.tar.gz' }
++    ])
++    expect(parse('hdiutil create -srcfolder app/ out.dmg').requests).toEqual([
++      { action: 'create', kind: 'archivePack', source: 'app/', next: 'out.dmg' }
++    ])
++    expect(parse('hdiutil attach out.dmg').requests).toEqual([
++      { action: 'execute', kind: 'archiveUnpack', source: 'out.dmg' }
++    ])
++    expect(parse('hdiutil verify out.dmg').requests).toEqual([
++      { action: 'verify', kind: 'inspect', source: 'out.dmg' }
++    ])
++    expect(
++      parse('codesign --force --sign "Noven Desk Local Code Signing" App.app').requests
++    ).toEqual([
++      {
++        action: 'execute',
++        kind: 'codeSign',
++        source: 'App.app',
++        query: 'Noven Desk Local Code Signing'
++      }
++    ])
++    expect(parse('codesign -s - App.app').requests).toEqual([
++      { action: 'execute', kind: 'codeSign', source: 'App.app', query: 'ad-hoc' }
++    ])
++    expect(parse('codesign --verify --deep --strict App.app').requests).toEqual([
++      { action: 'verify', kind: 'codeSignVerify', source: 'App.app' }
++    ])
++    expect(parse('codesign -dv App.app').requests).toEqual([
++      { action: 'verify', kind: 'codeSignVerify', source: 'App.app' }
++    ])
++  })
++
++  it('8. degrades honestly for unknown commands, eval, and unrecognized inline scripts', () => {
++    for (const [cmd, expectedExe] of [
++      ['my-custom-cli --flag value', 'my-custom-cli'],
++      ['./scripts/deploy.sh --prod', 'deploy.sh'],
++      ['docker compose up -d', 'docker'],
++      ['kubectl get pods', 'kubectl'],
++      ['eval "echo hi"', 'eval'],
++      ['eval "$(ssh-agent -s)"', 'eval'],
++      ['python3 -c "import sys; print(sys.version)"', 'python3'],
++      ['node -e "console.log(1+1)"', 'node'],
++      ["bash -c 'for i in 1 2; do echo $i; done'", 'sh']
++    ] as const) {
++      const res = parse(cmd)
++      expect(res.requests, cmd).toEqual([
++        { action: 'execute', kind: 'command', query: expectedExe }
++      ])
++    }
++  })
++
++  it('9. renders accurate Chinese UI labels, workFamily, and retains Round 2 P1 fixes', () => {
++    expect(actionLabel(watchZH, viewOf('git push origin main'))).toBe('推送到远程 · origin main')
++    expect(
++      actionLabel(watchZH, viewOf('curl -X POST https://api.example.com/v1/items -d "{}"'))
++    ).toBe('发送请求 · api.example.com')
++    expect(actionLabel(watchZH, viewOf('ssh deploy@prod.example.com "uptime"'))).toBe(
++      '远程连接 · prod.example.com'
++    )
++    expect(actionLabel(watchZH, viewOf('my-custom-cli --run'))).toBe('执行命令 · my-custom-cli')
++    expect(workFamily(viewOf('docker ps'))).toBe('program.docker')
++    expect(actionLabel(watchZH, viewOf("sed -i '' '2d' notes.md"))).toBe('删除指定行 · notes.md')
++    expect(actionLabel(watchZH, viewOf("sed 's/a/b/' notes.md"))).toBe('预览处理 · notes.md')
++    expect(actionLabel(watchZH, viewOf("sed 's/a/b/' a.txt > b.txt"))).toBe('处理并另存 · b.txt')
++
++    const followCss = readFileSync(resolve(__dirname, 'follow.css'), 'utf8')
++    expect(followCss).toMatch(
++      /\[data-studio-status\]\s+\.watch-matched\s*\{[^}]*position:\s*absolute;[^}]*bottom:\s*calc\(100%\s*\+\s*8px\)/s
++    )
++    const nativeRoom = readFileSync(
++      resolve(__dirname, '../../../../../../noven/src/frontend/assistant/native-room.ts'),
++      'utf8'
++    )
++    expect(nativeRoom).not.toContain('.nv-shelf-search')
++    expect(nativeRoom).toContain('finderReturnFocus')
++  })
++})
 diff --git a/src/renderer/src/studio/library-excerpt.test.ts b/src/renderer/src/studio/library-excerpt.test.ts
 new file mode 100644
 index 0000000000000000000000000000000000000000..0ab83084f6aef6c5281d2591583aae43c44143c6

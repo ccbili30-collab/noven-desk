@@ -37,10 +37,9 @@ const closed: View = { following:false, compact:false, visible: false, waiting: 
 export function nativeRoom(token: string) {
   const activity = nativeActivity()
   const finder=createSnapshotStore(false)
-  const closeFinder = (event:PointerEvent)=>{
-    if(!(event.target instanceof Element && event.target.closest('.nv-shelf-search'))) {
-      port?.postMessage({kind:'find-work',dismiss:true})
-    }
+  let finderReturnFocus: HTMLElement | null = null
+  const closeFinder = ()=>{
+    port?.postMessage({kind:'find-work',dismiss:true})
   }
   const shelf = createSnapshotStore<ShelfIndex>({bots:[],computers:[],places:[]})
   let shownRemote:ShelfIndex['folder']
@@ -250,8 +249,23 @@ export function nativeRoom(token: string) {
       if(data?.kind==='finder'){
         window.removeEventListener('pointerdown',closeFinder,true)
         finder.set(data.open===true)
-        if(data.open===true)window.addEventListener('pointerdown',closeFinder,true)
-        else if(data.focus===true)document.querySelector<HTMLButtonElement>('.nv-shelf-search')?.focus({preventScroll:true})
+        if(data.open===true){
+          finderReturnFocus=document.activeElement instanceof HTMLElement ? document.activeElement : null
+          window.addEventListener('pointerdown',closeFinder,true)
+        } else if(data.focus===true){
+          const target=finderReturnFocus
+          finderReturnFocus=null
+          const canFocus=!!target && target.isConnected && target!==document.body &&
+            !target.hasAttribute('disabled') && !target.closest('[inert],[hidden],[aria-hidden="true"]')
+          if(canFocus) target.focus({preventScroll:true})
+          if(!canFocus || document.activeElement!==target){
+            document.querySelector<HTMLElement>(
+              '.nv-workspace [tabindex]:not([tabindex="-1"]), .nv-side button:not([disabled]), button:not([disabled])'
+            )?.focus({preventScroll:true})
+          }
+        } else {
+          finderReturnFocus=null
+        }
         return
       }
       if ((data?.kind === 'find-files' || data?.kind === 'find-open') && ports?.[0]) {
